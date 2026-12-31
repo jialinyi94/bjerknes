@@ -17,7 +17,8 @@ namespace Bjerknes.Column
 
 open Finset
 
-/-- Exact geopotential at pressure `q` in an isothermal column with surface pressure `ps`. -/
+/-- Exact geopotential at pressure `q` in an isothermal column with surface pressure `ps`.
+Meaningful for `0 < ps` and `0 < q` only. -/
 noncomputable def isothermalGeopotential (R T phis ps q : ℝ) : ℝ :=
   phis + R * T * Real.log (ps / q)
 

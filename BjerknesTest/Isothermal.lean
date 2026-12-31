@@ -32,10 +32,19 @@ example (phis : ℝ) := layerGeopotential_between_of_not_special (n := 2) (i := 
   (not_special 1) (by norm_num [p]) (increasing (by norm_num) 1 (by norm_num))
 
 /-- D2 for the special top layer: `alphaTop = 1` lies between 0 and `delta`. -/
-example : (0 : ℝ) < 1 ∧ 1 < delta (1 / 10) (p 0) 0 := by
-  refine ⟨one_pos, ?_⟩
-  rw [delta, ite_eq_left ⟨rfl, by norm_num [p]⟩, Real.lt_log_iff_exp_lt (by norm_num [p])]
-  exact Real.exp_one_lt_d9.trans (by norm_num [p])
+example (phis : ℝ) :=
+  have h : 1 < delta (1 / 10) (p 0) 0 := by
+    rw [delta, ite_eq_left ⟨rfl, by norm_num [p]⟩, Real.lt_log_iff_exp_lt (by norm_num [p])]
+    exact Real.exp_one_lt_d9.trans (by norm_num [p])
+  layerGeopotential_between (n := 2) (i := 0) (R := 287) (phis := phis) (T := fun _ => 250)
+    (δ := delta (1 / 10) (p 0)) (α := fun _ => 1) (by norm_num) (by norm_num) (by norm_num)
+    one_pos h
+
+/-- D2 for the whole column. -/
+example (phis : ℝ) := halfGeopotential_lt (n := 2) (j := 0) (k := 2) (R := 287) (phis := phis)
+  (T := fun _ => 250) (δ := delta (1 / 10) (p 1)) (by norm_num) le_rfl (by norm_num)
+  (fun _ _ => by norm_num) fun i hi => delta_pos (not_special i)
+    (by rw [p]; positivity) (increasing (by norm_num) i hi)
 
 /-- D3 for half levels, up to the top. -/
 example (phis : ℝ) := halfGeopotential_isothermal (n := 2) (k := 0) (R := 287) (T := 250)
@@ -46,6 +55,11 @@ example (phis : ℝ) := halfGeopotential_isothermal (n := 2) (k := 0) (R := 287)
 example (phis : ℝ) := layerGeopotential_isothermal_error (n := 2) (i := 0) (R := 287) (T := 250)
   (phis := phis) (alphaTop := 1) (by norm_num) (by norm_num) (by norm_num [p])
   (increasing (top := 1) (by norm_num)) (not_special 0)
+
+/-- D3 for the upper layer with `LAPRXPK` false. -/
+example (phis : ℝ) := layerGeopotential_isothermal_alphaPressure (n := 2) (i := 0) (R := 287)
+  (T := 250) (phis := phis) (toppres := 1 / 10) (by norm_num) (by norm_num [p])
+  (increasing (top := 1) (by norm_num)) (alpha (1 / 10) 1 (p 1))
 
 /-- D3 for the special top layer: no error with `alphaTop = log 2`. -/
 example (phis : ℝ) :
