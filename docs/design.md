@@ -49,6 +49,8 @@ Half levels run from 0 (top) to L (surface); layer k lies between half levels k-
 
 **The top layer is special.** If p[0] ≤ `TOPPRES` (0.1 Pa), the code uses δ[1] = ln(p[1]/`TOPPRES`) and α[1] = `RHYDR0`. The default `RHYDR0` is ln 2 when `LECMWF` is true and 1 otherwise. The definitions take α[1] as a parameter so that both choices can be studied.
 
+Fortran makes this choice once per call: if any column in the batch has p[0] ≤ `TOPPRES`, every column gets the special top layer. We assume B[0] = 0. Then p[0] = A[0] is the same for all columns, and the choice cannot differ between them.
+
 ## 3. Conventions
 
 - **Units.** SI, as plain real numbers: Pa, K, m, J kg⁻¹. Units are stated in docstrings, not in types.
@@ -72,12 +74,12 @@ Half levels run from 0 (top) to L (surface); layer k lies between half levels k-
 **Properties of the discrete column**
 
 - **D2, ordering.** If p[k] increases with k and T > 0, then φ½[k] < φ[k] < φ½[k-1]. The top layer needs its own condition, α[1] < δ[1].
-- **D3, isothermal error.** Half-level values are exact below the special top layer. With `LAPRXPK` true, the layer value differs from the exact φ at the layer pressure by an amount between 0 and (1 - ln 2) R T (Δp/p⁺)². In a top layer with p[0] = 0, the error is zero for α[1] = ln 2 and (1 - ln 2) R T for α[1] = 1.
+- **D3, isothermal error.** Half-level values are exact below the special top layer. With `LAPRXPK` true, the layer value differs from the exact φ at the layer pressure by an amount between 0 and (1 - ln 2) R T (Δp/p⁺)². In a top layer with p[0] = 0, the error is zero for α[1] = ln 2 and (1 - ln 2) R T for α[1] = 1. With `LAPRXPK` false, the layer pressure is exp(-α) p⁺ and the isothermal layer error is exactly zero.
 - **D4, energy conversion.** For any numbers D[k], and for any α and δ,
   Σ φ[k] D[k] = φₛ Σ D[k] + Σ R T[k] (δ[k] Σ_{j<k} D[j] + α[k] D[k]).
   With D[k] the mass divergence of layer k, the right-hand bracket is the one used for vertical motion in `gpcty.F90`. This is the single-column part of energy conservation, and it holds for either value of `RHYDR0`.
 - **D5, pressure gradient.** The coefficient `rtgr` satisfies rtgr[k] Δp[k] = δ[k] B[k-1] + α[k] ΔB[k]. With D4 and B[0] = 0 this gives Σ φ[k] ΔB[k] = φₛ + Σ R T[k] rtgr[k] Δp[k], the single-column part of the angular-momentum argument. In the special top layer it needs B[0] = 0 and (1 - α[1]) B[1] = 0.
-- **D6, column energy.** If p[0] = 0, then
+- **D6, column energy identity.** If p[0] = 0, then
   Σ φ[k] Δp[k] = φₛ pₛ + Σ R T[k] Δp[k] - (1 - α[1]) R T[1] p[1].
   The continuous identity has no last term, so the discrete one matches it exactly when α[1] = 1. A second form covers p[0] > `TOPPRES`, with the term φ½[0] p[0] on the left and no defect.
 
@@ -89,10 +91,14 @@ D3 to D6 were checked numerically before being listed here, D4 to D6 on columns 
 
 Replace constant T in each layer by T linear in pressure, keeping the layer mean T[k] and taking the slope from neighbouring layers. Define φ[k] as the mass-weighted mean of φ over the layer. Assume p[0] > 0 and at least two layers. To prove:
 
-- **N1.** The second form of D6 still holds exactly.
+- **N1.** The column energy identity (second form of D6) still holds exactly.
 - **N2.** If T is linear in pressure, the new half-level values are exact, while the old ones have a non-zero error whenever the slope is non-zero.
 
 In a numerical trial with T proportional to p^0.19, the largest half-level error fell from 2273 to 727 J kg⁻¹ with 40 layers, and from 590 to 84 with 80. N1 and N2 do not show that the new scheme is better inside a full model: φ then depends on neighbouring layers, so vertical motion and the pressure gradient would need matching changes. If the proof fails, we record what was tried.
+
+Optional, if it stays short:
+
+- **N3, matching vertical motion.** In both schemes φ is linear in temperature, φ = φₛ + G T. Hence Σ φ[k] D[k] = φₛ Σ D[k] + Σ T[k] (Gᵀ D)[k], and D4 is the case where G comes from δ and α. Writing out Gᵀ for the new scheme gives the vertical-motion term that must go with it.
 
 ## 5. Comparison with Fortran
 
@@ -100,7 +106,9 @@ In a numerical trial with T proportional to p^0.19, the largest half-level error
 2. **Lean side.** Real logarithms cannot be executed, so Lean computes rational lower and upper bounds, with a proof that the real-valued definition lies between them. This needs no floating-point library.
 3. **Comparison.** Inputs and Fortran outputs are exchanged as exact binary values. The report gives, for each quantity, the largest distance from the Lean interval, in absolute and relative terms.
 
-Cases: 10, 60 and 137 layers; p[0] = 0 and p[0] > `TOPPRES`; isothermal and varying temperature; both values of `LAPRXPK` and `RHYDR0`; several columns in one call. Level coefficients are synthetic, not ECMWF's operational tables.
+Cases: 10, 60 and 137 layers; p[0] = 0 and p[0] > `TOPPRES`; isothermal and varying temperature; both values of `LAPRXPK` and `RHYDR0`; several columns in one call, with B[0] = 0. Level coefficients are synthetic, not ECMWF's operational tables.
+
+The comparison runs on GitHub Actions, whose Ubuntu images include `gfortran`. The same script works on any machine that has the compiler.
 
 Agreement on these cases is a test, not a proof about the Fortran program. Tolerances will be set per quantity from a rounding estimate, before looking at the results: α is computed by subtraction, so thin layers lose digits.
 
@@ -152,6 +160,7 @@ Each pull request does one thing and gets one independent review, which asks whe
 
 ## 9. Open questions
 
-1. Is the D6 identity the right meaning of "conservation" for the last item? It is exact and easy to state, but D4 and D5 are closer to what the full model conserves.
-2. How tight must the logarithm bounds be for 137 layers, and does Lean compute them quickly enough? To be measured early.
-3. Can the two Fortran files be compiled with only small stand-ins? Their module dependencies look manageable, but this has not been tried.
+These two are tried first, because either could change the plan:
+
+1. How tight must the logarithm bounds be for 137 layers, and does Lean compute them quickly enough?
+2. Can the two Fortran files be compiled with only small stand-ins? Their module dependencies look manageable, but this has not been tried.
