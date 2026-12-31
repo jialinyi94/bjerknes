@@ -6,17 +6,24 @@
 
 <!-- Look for existing code before writing. Name the module or theorem for each item. "Reused existing code" is not enough. -->
 
-- Existing code you looked at: <!-- e.g. `Bjerknes.Column.Defs`, `Real.log_le_sub_one_of_pos`, a Mathlib lemma -->
+- Existing code you looked at: <!-- in this library, Mathlib, Physlib or PaperLib -->
 - Where each new item comes from. Pick one:
   - Reused: which definition or theorem it calls.
   - Moved to a shared module: from where to where, and whether the old callers now use it.
   - New: why the existing code does not fit.
-- Should anything here be shared: would another method or example need it?
+- Should anything here be shared: would another topic or model need it?
 - Removed: existing code merged or deleted along the way.
 
 ## Definitions, statements and axioms
 
-<!-- If none changed, say so, and explain below how you checked. Otherwise list each definition or theorem statement that changed, how and why. A changed definition can change what every theorem about it means. List any new axiom or dependency. -->
+<!-- If none changed, say so, and explain below how you checked. Otherwise list each definition or theorem statement that changed, how and why. List any new axiom or dependency. -->
+
+- Source: <!-- for each new definition: the paper or textbook equation, or the OpenIFS / OOPS file and commit. Say where it differs. -->
+- Assumptions: <!-- units, sign and index conventions, and the physical approximations. Name the example that meets all hypotheses at once. -->
+
+## Comparison with the reference code
+
+<!-- "Not affected", or: which routine and commit, which cases, and the largest differences. If a recorded difference changed, say why. -->
 
 ## Size
 
@@ -24,4 +31,4 @@
 
 ## How it was checked
 
-<!-- Which commands ran, and on which commit. For proofs that should not change, how you confirmed that. Also list what was not checked. -->
+<!-- Which commands ran, and on which commit. For proofs that should not change, how you confirmed that. What the independent review found and what was done. Also list what was not checked. -->
