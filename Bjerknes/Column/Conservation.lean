@@ -12,6 +12,10 @@ public import Bjerknes.Column.Defs
 D6 is a statement about the energy *stored* in one column. The defect it shows for
 `alphaTop ≠ 1` does not mean that the model fails to conserve energy: what the model's energy
 conservation needs from a single column is D4, which holds for every `alphaTop`.
+
+D5 and D6 are algebraic. They hold because of how `alpha` and `rtgr` are built from `delta`,
+whatever number `delta` is, so they do not assume that pressure is positive. In a physical column
+`0 ≤ toppres` and pressure is positive below the top.
 -/
 
 @[expose] public section
@@ -73,7 +77,8 @@ theorem column_energy_identity {toppres alphaTop : ℝ} {p : ℕ → ℝ} (htop 
   ring
 
 /-- **D6, column energy identity**, when the pressure at the top is zero. The last term is the
-defect caused by the special top layer. It vanishes when `alphaTop = 1`. -/
+defect caused by the special top layer. It vanishes when `alphaTop = 1`. It is a defect in stored
+energy only, not a failure of the model's energy conservation (see the top of this file). -/
 theorem column_energy_identity_zero_top {toppres alphaTop : ℝ} {p : ℕ → ℝ} (hn : 0 < n)
     (htoppres : 0 ≤ toppres) (h0 : p 0 = 0) (hp : ∀ i < n, p i < p (i + 1)) :
     let δ := delta toppres p

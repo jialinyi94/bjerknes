@@ -33,7 +33,10 @@ it is `DELP`; applied to `B` it is `VDELB`. -/
 def diff (x : ℕ → ℝ) (i : ℕ) : ℝ := x (i + 1) - x i
 
 /-- Whether layer `i` gets the special treatment of the top layer: it is the first layer, and the
-pressure above it is at most `toppres` (`TOPPRES`, 0.1 Pa). -/
+pressure above it is at most `toppres` (`TOPPRES`, 0.1 Pa).
+
+Fortran decides this once per call: one such column makes the top layer special in every column of
+the batch. The two rules agree when `B 0 = 0`, because all columns then have the same `p 0`. -/
 def IsSpecialTop (toppres : ℝ) (p : ℕ → ℝ) (i : ℕ) : Prop := i = 0 ∧ p 0 ≤ toppres
 
 open Classical in
