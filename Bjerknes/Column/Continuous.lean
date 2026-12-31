@@ -19,8 +19,8 @@ open Set
 
 /-- A dry column in hydrostatic balance between heights `z₁` and `z₂`.
 
-Temperature is given as a function of pressure. This loses nothing: hydrostatic pressure is
-strictly decreasing in height, so each pressure occurs at one height. -/
+Temperature is given as a function of pressure. For `0 < g` and `0 < R` this loses nothing:
+pressure is then strictly decreasing in height, so each pressure occurs at one height. -/
 structure IsHydrostatic (g R z₁ z₂ : ℝ) (p ρ T : ℝ → ℝ) : Prop where
   /-- Hydrostatic balance, `dp/dz = -ρ g`. -/
   balance : ∀ z ∈ Icc z₁ z₂, HasDerivWithinAt p (-(ρ z * g)) (Icc z₁ z₂) z
@@ -31,6 +31,16 @@ structure IsHydrostatic (g R z₁ z₂ : ℝ) (p ρ T : ℝ → ℝ) : Prop wher
   temperature_continuous : ContinuousOn T (p '' Icc z₁ z₂)
 
 variable {g R z₁ z₂ : ℝ} {p ρ T : ℝ → ℝ}
+
+/-- Part of a hydrostatic column is a hydrostatic column, so C1 and C2 hold between any two
+heights in it. -/
+theorem IsHydrostatic.mono (h : IsHydrostatic g R z₁ z₂ p ρ T) {a b : ℝ}
+    (hab : Icc a b ⊆ Icc z₁ z₂) : IsHydrostatic g R a b p ρ T where
+  balance z hz := (h.balance z (hab hz)).mono hab
+  gas z hz := h.gas z (hab hz)
+  pressure_pos z hz := h.pressure_pos z (hab hz)
+  temperature_pos z hz := h.temperature_pos z (hab hz)
+  temperature_continuous := h.temperature_continuous.mono (image_mono hab)
 
 /-- **C1, hypsometric equation.** The geopotential difference between two heights is the integral
 of `R T / p` over pressure. -/
@@ -83,7 +93,8 @@ theorem IsHydrostatic.isothermal_thickness {T₀ : ℝ}
   rw [h.hypsometric hR hz, ← integral_one_div_of_pos h₂ h₁, ← intervalIntegral.integral_const_mul]
   simp only [mul_one_div]
 
-/-- **C2, isothermal column.** Pressure decreases exponentially with height. -/
+/-- **C2, isothermal column.** Pressure decreases exponentially with height. For heights inside
+the column, combine this with `IsHydrostatic.mono`. -/
 theorem IsHydrostatic.isothermal_pressure {T₀ : ℝ}
     (h : IsHydrostatic g R z₁ z₂ p ρ fun _ => T₀) (hR : 0 < R) (hz : z₁ ≤ z₂) :
     p z₂ = p z₁ * Real.exp (-(g * (z₂ - z₁)) / (R * T₀)) := by

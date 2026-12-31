@@ -46,9 +46,26 @@ theorem isothermal : IsHydrostatic 10 287 0 10000
 /-- C2 applies to it. -/
 example := isothermal.isothermal_pressure (by norm_num) (by norm_num)
 
-/-- D1 for a layer between 200 and 1000 hPa. -/
-example := integral_eq_delta (toppres := 1 / 10) (R := 287) (i := 0)
-  (p := fun k => 20000 + 80000 * k) (fun h => by norm_num at h; exact absurd h.2 (by norm_num))
-  (by norm_num) (by norm_num) 250
+/-- C2 holds at a height inside the column too. -/
+example := (isothermal.mono (Set.Icc_subset_Icc_right (by norm_num : (3000 : ℝ) ≤ 10000)))
+  |>.isothermal_pressure (by norm_num) (by norm_num)
+
+/-- Half levels at 200 hPa and 1000 hPa. -/
+noncomputable def p (k : ℕ) : ℝ := 20000 + 80000 * k
+
+theorem not_special (i : ℕ) : ¬ IsSpecialTop (1 / 10) p i := by
+  rintro ⟨-, h⟩
+  norm_num [p] at h
+
+/-- D1, thickness, for the layer between them. -/
+example := integral_eq_delta (R := 287) (not_special 0) (by norm_num [p]) (by norm_num [p]) 250
+
+/-- D1, layer mean, for the same layer. -/
+example := layerMean_eq_alpha (R := 287) (alphaTop := 1) (not_special 0) (by norm_num [p])
+  (by norm_num [p]) 250
+
+/-- D1 for a top layer that starts at zero pressure. -/
+example := layerMean_of_zero_top (R := 287) (p := fun k => 20000 * k) (i := 0) (by simp)
+  (by norm_num) 250
 
 end BjerknesTest.Continuous

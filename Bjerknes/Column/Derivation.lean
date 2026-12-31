@@ -27,14 +27,14 @@ theorem integral_eq_delta (hs : ¬ IsSpecialTop toppres p i) (h0 : 0 < p i)
   rw [delta_of_not_special hs, ← integral_one_div_of_pos h0 (h0.trans hp), ← integral_const_mul]
   simp only [mul_one_div]
 
-/-- **D1, layer mean.** `R T α` is the mean over the layer, weighted by mass, of geopotential
-relative to the base of the layer. The pressure at the top of the layer may be zero. -/
-theorem mean_eq_alpha (hs : ¬ IsSpecialTop toppres p i) (h0 : 0 ≤ p i)
-    (hp : p i < p (i + 1)) (T : ℝ) :
-    (∫ q in p i..p (i + 1), ∫ s in q..p (i + 1), R * T / s) / diff p i
-      = alpha toppres alphaTop p i * (R * T) := by
+/-- The mean over a layer, weighted by mass, of geopotential relative to the base of the layer. -/
+noncomputable def layerMean (R T : ℝ) (p : ℕ → ℝ) (i : ℕ) : ℝ :=
+  (∫ q in p i..p (i + 1), ∫ s in q..p (i + 1), R * T / s) / diff p i
+
+private theorem layerMean_mul_diff (h0 : 0 ≤ p i) (hp : p i < p (i + 1)) (T : ℝ) :
+    layerMean R T p i * diff p i
+      = R * T * (diff p i - p i * (Real.log (p (i + 1)) - Real.log (p i))) := by
   have hb : 0 < p (i + 1) := h0.trans_lt hp
-  have hd : 0 < diff p i := sub_pos.2 hp
   have inner : ∫ q in p i..p (i + 1), ∫ s in q..p (i + 1), R * T / s
       = ∫ q in p i..p (i + 1), R * T * (Real.log (p (i + 1)) - Real.log q) := by
     refine integral_congr_ae (Filter.Eventually.of_forall fun q hq => ?_)
@@ -42,14 +42,26 @@ theorem mean_eq_alpha (hs : ¬ IsSpecialTop toppres p i) (h0 : 0 ≤ p i)
     have hq0 : 0 < q := h0.trans_lt hq.1
     rw [← Real.log_div hb.ne' hq0.ne', ← integral_one_div_of_pos hq0 hb, ← integral_const_mul]
     simp only [mul_one_div]
-  have hα := alpha_mul_diff (alphaTop := alphaTop) hs hd.ne'
-  rw [inner, integral_const_mul, integral_sub (by simp) intervalIntegrable_log', integral_log,
-    integral_const, smul_eq_mul, div_eq_iff hd.ne', mul_right_comm (alpha _ _ _ _), hα,
-    delta_of_not_special hs]
-  rcases h0.eq_or_lt with h | h
-  · rw [diff, ← h]
-    ring
-  · rw [Real.log_div hb.ne' h.ne', diff]
-    ring
+  have hd : diff p i ≠ 0 := (sub_pos.2 hp).ne'
+  rw [layerMean, div_mul_cancel₀ _ hd, inner, integral_const_mul,
+    integral_sub (by simp) intervalIntegrable_log', integral_log, integral_const, smul_eq_mul, diff]
+  ring
+
+/-- **D1, layer mean.** `R T α` is the mass-weighted layer mean of geopotential relative to the
+base of the layer. -/
+theorem layerMean_eq_alpha (hs : ¬ IsSpecialTop toppres p i) (h0 : 0 < p i)
+    (hp : p i < p (i + 1)) (T : ℝ) :
+    layerMean R T p i = alpha toppres alphaTop p i * (R * T) := by
+  have hd : diff p i ≠ 0 := (sub_pos.2 hp).ne'
+  rw [← mul_left_inj' hd, layerMean_mul_diff h0.le hp, mul_right_comm (alpha _ _ _ _),
+    alpha_mul_diff hs hd, delta_of_not_special hs, Real.log_div (h0.trans hp).ne' h0.ne']
+  ring
+
+/-- **D1, top layer.** If the pressure at the top of a layer is zero, the mass-weighted mean is
+exactly `R T`. So `alphaTop = 1` is the mass-weighted mean, and `alphaTop = log 2` is not. -/
+theorem layerMean_of_zero_top (h0 : p i = 0) (hp : p i < p (i + 1)) (T : ℝ) :
+    layerMean R T p i = R * T := by
+  have hd : diff p i ≠ 0 := (sub_pos.2 hp).ne'
+  rw [← mul_left_inj' hd, layerMean_mul_diff h0.ge hp, h0, zero_mul, sub_zero]
 
 end Bjerknes.Column
