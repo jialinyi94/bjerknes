@@ -2,7 +2,16 @@
 
 A Lean 4 library of meteorology. It starts from basic atmospheric physics and works towards the dynamical core of OpenIFS and incremental 4D-Var data assimilation.
 
-**Status:** design stage. There are no proofs here yet. The first version covers a single column of air: pressure and geopotential from surface pressure and layer temperatures, compared with two OpenIFS routines. See [the design](docs/design.md).
+**Status:** early development. So far there are proved rational bounds for the logarithm and a harness that runs two OpenIFS routines; no meteorology is proved yet. The first version covers a single column of air: pressure and geopotential from surface pressure and layer temperatures, compared with two OpenIFS routines. See [the design](docs/design.md).
+
+## Checking the proofs
+
+Install [elan](https://github.com/leanprover/elan), then run:
+
+```
+lake exe cache get
+./check.sh
+```
 
 ## Name
 

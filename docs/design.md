@@ -158,9 +158,9 @@ As in OOPS, assimilation is separate from the model, so 4D-Var is proved once. A
 
 Each pull request does one thing and gets one independent review, which asks whether the definitions are right, whether any theorem is empty, and whether the hypotheses can hold together.
 
-## 9. Open questions
+## 9. Early trials
 
-These two are tried first, because either could change the plan:
+Two questions could have changed the plan, so they were tried first. Neither did.
 
-1. How tight must the logarithm bounds be for 137 layers, and does Lean compute them quickly enough?
-2. Can the two Fortran files be compiled with only small stand-ins? Their module dependencies look manageable, but this has not been tried.
+1. **Logarithm bounds.** With 128-bit rounding and 42 series terms, the bounds are about 2^-122 apart or closer for ratios up to 10^5. Computing 411 of them, enough for three columns of 137 layers, takes about 0.25 seconds in the Lean interpreter.
+2. **Compiling the Fortran files.** Both routines compile unmodified, together with four original OpenIFS modules and small stand-ins. All 64 cases run.
