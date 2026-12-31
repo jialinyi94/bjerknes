@@ -30,6 +30,11 @@ def levels(n, top):
     return a, b
 
 
+def sigma_levels(n, top):
+    """All levels follow the surface, so B[1] > 0 and rtgr is not zero at the top."""
+    return [top * (1 - k / n) for k in range(n + 1)], [k / n for k in range(n + 1)]
+
+
 def temperature(n, kind, column):
     if kind == "isothermal":
         return [250.0 + 10.0 * column] * n
@@ -43,9 +48,11 @@ def main():
     out = pathlib.Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     columns = [(101325.0, 0.0), (85000.0, 14000.0), (52000.0, 50000.0)]
-    for n in (10, 60, 137):
+    grids = [(f"L{n}", levels, n) for n in (10, 60, 137)] + [("L10sigma", sigma_levels, 10)]
+    for grid, coefficients, n in grids:
         for top in (0.0, 1.0):
-            a, b = levels(n, top)
+            a, b = coefficients(n, top)
+            assert b[0] == 0.0 and (a[n], b[n]) == (0.0, 1.0)
             for ps, _ in columns:
                 p = [x + y * ps for x, y in zip(a, b)]
                 assert all(u < v for u, v in zip(p, p[1:])), (n, top, ps)
@@ -55,7 +62,7 @@ def main():
                         numbers = [TOPPRES, alpha, RD, *a, *b]
                         for i, (ps, phis) in enumerate(columns):
                             numbers += [ps, phis, *temperature(n, kind, i)]
-                        case = f"L{n}-top{top:g}-{kind}-mean{mean}-{name}"
+                        case = f"{grid}-top{top:g}-{kind}-mean{mean}-{name}"
                         lines = [f"{n} {len(columns)} {mean}", *map(bits, numbers)]
                         (out / f"{case}.in").write_text("\n".join(lines) + "\n")
 

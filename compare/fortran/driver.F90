@@ -9,6 +9,7 @@
 ! Output: for each column, one line per number: name column level value
 program driver
   use, intrinsic :: iso_fortran_env, only : int64, real64
+  use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
   use parkind1, only : jpim, jprb
   use yomcver, only : tcver
   use yomvert, only : tvab, tvertical_geom, toppres, vp00, alloc_init_tvab
@@ -114,6 +115,7 @@ contains
     integer, intent(in) :: first
     real(kind=jprb), intent(in) :: x(:)
     integer :: i
+    if (.not. all(ieee_is_finite(x))) error stop "non-finite output"
     do i = 1, size(x)
       write (*, '(A,1X,I0,1X,I0,1X,Z16.16)') name, jc, first + i - 1, transfer(x(i), 1_int64)
     end do
