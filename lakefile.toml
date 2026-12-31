@@ -12,6 +12,7 @@ rev = "v4.37.1"
 
 [[lean_lib]]
 name = "Bjerknes"
+globs = ["Bjerknes.*"]
 
 [[lean_lib]]
 name = "BjerknesTest"

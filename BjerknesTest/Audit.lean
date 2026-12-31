@@ -1,16 +1,26 @@
-module
-
 import Bjerknes
+import Lean.Util.CollectAxioms
 
 /-!
 # Axiom audit
 
-Each main theorem may use only Lean's three standard axioms. If one uses anything else,
-including `sorry`, the message changes and the build fails.
+Every declaration in the library may use only Lean's three standard axioms. Anything else,
+including `sorry`, fails the build.
 -/
 
-open Bjerknes
+open Lean Elab Command
 
-/-- info: 'Bjerknes.Numeric.logBounds_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Numeric.logBounds_spec
+run_cmd
+  let env ← getEnv
+  let mut checked := 0
+  for (name, data) in env.header.moduleNames.zip env.header.moduleData do
+    if (`Bjerknes).isPrefixOf name then
+      for constant in data.constNames do
+        let extra := (← collectAxioms constant).filter fun a =>
+          a ∉ [``propext, ``Classical.choice, ``Quot.sound]
+        unless extra.isEmpty do
+          logError m!"{constant} uses {extra.toList}"
+        checked := checked + 1
+  -- The audit must not pass because it looked at nothing.
+  unless env.contains ``Bjerknes.Numeric.logBounds_spec && checked > 0 do
+    logError "no declarations were audited"
