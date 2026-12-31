@@ -27,10 +27,13 @@ module yomct0
 end module yomct0
 
 ! Read by gphpre only when NDLNPR = 1, which is not covered here.
+! The values are those of yomcst.F90.
 module yomcst
   use parkind1, only : jprb
   implicit none
-  real(kind=jprb), parameter :: rd = 0.0_jprb, rcvd = 0.0_jprb
+  real(kind=jprb), parameter :: &
+    & rd = 1000.0_jprb * (6.0221367e23_jprb * 1.380658e-23_jprb) / 28.9644_jprb, &
+    & rcvd = 2.5_jprb * rd
 end module yomcst
 
 ! Reached only on branches that are not covered here.
