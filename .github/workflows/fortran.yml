@@ -1,0 +1,22 @@
+name: Fortran
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash compare/fortran/build.sh "$RUNNER_TEMP/build"
+      - run: python3 compare/make_cases.py "$RUNNER_TEMP/cases"
+      - name: Run every case
+        run: |
+          for f in "$RUNNER_TEMP"/cases/*.in; do
+            "$RUNNER_TEMP/build/driver" < "$f" > "${f%.in}.out"
+          done
+          wc -l "$RUNNER_TEMP"/cases/*.out | tail -n 1
+          cat "$RUNNER_TEMP/cases/L10-top0-varying-mean1-ln2.out"
