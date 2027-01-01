@@ -34,6 +34,7 @@ To repeat the comparisons with OpenIFS, which also need `gfortran`, LAPACK, `pyt
 ```
 compare/run.sh WORK_DIR    # version 1, layer sums
 vertical/run.sh WORK_DIR   # default branch, finite elements
+solver/run.sh WORK_DIR     # implicit Coriolis terms and pentadiagonal solver
 ```
 
 ## Name
