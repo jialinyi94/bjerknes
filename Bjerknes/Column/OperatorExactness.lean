@@ -12,13 +12,14 @@ public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 OpenIFS integrates a profile in three steps: fit a cubic spline `f` with zero slope at the top and at
 the surface; integrate it; project the integral onto a space `W` of cubic splines (see
 `Bjerknes.Column.TwoLevels` for the sources and the two-layer case). This file is about the last two
-steps, for any number of layers and any knots.
+steps, for any number of layers and any simple interior knots.
 
 * `projectedIntegral_exact_iff`: the result equals the integral of `f` on the whole column exactly
   when `f` is constant.
 
 The reason is that the integral of a cubic spline is in general a quartic spline. If it is a cubic
-spline, its third derivative is constant, and zero slope at both ends makes that constant zero.
+spline, its third derivative is piecewise constant. That derivative is `f''`, which is continuous, so
+it is constant, and zero slope at both ends makes it zero.
 
 This is about the function returned by the projection. At single levels the result may still be exact
 for other profiles. It says nothing about the size of the error.
