@@ -113,10 +113,14 @@ namespace Cplx
 
 instance : Add Cplx := ⟨fun x y => ⟨x.re + y.re, x.im + y.im⟩⟩
 instance : Sub Cplx := ⟨fun x y => ⟨x.re - y.re, x.im - y.im⟩⟩
+instance : Mul Cplx := ⟨fun x y => ⟨x.re * y.re - x.im * y.im, x.re * y.im + x.im * y.re⟩⟩
 instance : Zero Cplx := ⟨⟨0, 0⟩⟩
 def scale (c : Fix) (x : Cplx) : Cplx := ⟨c * x.re, c * x.im⟩
 /-- Multiplication by `i m`. -/
 def rotate (m : Nat) (x : Cplx) : Cplx := ⟨-((m : Fix) * x.im), (m : Fix) * x.re⟩
+def inv (x : Cplx) : Cplx :=
+  let d := x.re * x.re + x.im * x.im
+  ⟨x.re / d, -(x.im / d)⟩
 def size (x : Cplx) : Float := x.re.float.abs + x.im.float.abs
 
 end Cplx
@@ -165,13 +169,15 @@ def radius : Nat := 6371229
 def inverseLaplacian (n : Nat) : Fix :=
   if n = 0 then 0 else -(Fix.ofInt (radius ^ 2) / Fix.ofInt (n * (n + 1)))
 
-/-! ### From spectral coefficients to grid-point values -/
+/-! ### Between spectral coefficients and grid-point values -/
 
 /-- What the transform needs for truncation `N` on `rows` latitudes, from north to south, and `2 * rows` longitudes. -/
 structure Transform where
   N : Nat
   rows : Nat
   μ : Array Fix
+  /-- The Gaussian weights; their sum is 1. -/
+  weight : Array Fix
   /-- One over the radius of the earth times the cosine of latitude. -/
   invCos : Array Fix
   /-- `epsilon m n`, and 0 for `n ≤ m`. -/
@@ -187,7 +193,15 @@ namespace Transform
 def make (N rows : Nat) : Transform :=
   let μ := latitudes rows
   let ε := tabulate (N + 1) fun m => tabulate (N + 4) fun n => if n ≤ m then 0 else epsilon m n
-  { N, rows, μ, ε
+  let weight := μ.map fun x => Id.run do
+    let mut s : Fix := 0
+    let mut a : Fix := 0
+    let mut b : Fix := 1
+    for n in [0:rows] do
+      s := s + (2 * n + 1 : Nat) * b * b
+      (a, b) := (b, ((2 * n + 1 : Nat) * x * b - (n : Fix) * a) / (n + 1 : Nat))
+    return 1 / s
+  { N, rows, μ, weight, ε
     invCos := μ.map fun x => 1 / Fix.sqrt (1 - x * x) / (radius : Fix)
     P := tabulate rows fun j => tabulate (N + 1) fun m => legendreColumn ε[m]! (N + 2) m μ[j]!
     wave := tabulate (2 * rows) fun i => Fix.cosSin (2 * Fix.pi * (i : Fix) / ((2 * rows : Nat) : Fix)) }
@@ -219,6 +233,31 @@ def toGrid (x : Array (Array Cplx)) (scaled : Bool) (rotated : Bool := false) : 
 def wind (ψ χ : Nat → Nat → Cplx) (m n : Nat) : Cplx :=
   (χ m n).rotate m + (if n = 0 then 0 else (ψ m (n - 1)).scale ((n - 1 : Nat) * (t.ε[m]!)[n]!))
     - (ψ m (n + 1)).scale ((n + 2 : Nat) * (t.ε[m]!)[n + 1]!)
+
+/-- The coefficients of a field, for `n ≤ N + 1`. If `scaled`, the field is first divided by the radius and the cosine
+of latitude. -/
+def toSpectral (g : Array Fix) (scaled : Bool) : Array (Array Cplx) :=
+  let L := 2 * t.rows
+  let fourier := tabulate t.rows fun j => tabulate (t.N + 1) fun m => Id.run do
+    let mut re : Fix := 0
+    let mut im : Fix := 0
+    for i in [0:L] do
+      let (c, s) := t.wave[m * i % L]!
+      let v := g[j * L + i]!
+      re := re + v * c
+      im := im - v * s
+    let f := (if scaled then t.invCos[j]! else 1) / (L : Fix)
+    return (⟨f * re, f * im⟩ : Cplx)
+  t.once fun m n => Id.run do
+    let mut s : Cplx := 0
+    for j in [0:t.rows] do s := s + (fourier[j]!)[m]!.scale (t.weight[j]! * ((t.P[j]!)[m]!)[n]!)
+    return s
+
+/-- `vorticity m U V n` for `n ≤ N`, from the coefficients of the scaled wind. The divergence is `curl (-V) U`. -/
+def curl (U V : Array (Array Cplx)) : Array (Array Cplx) :=
+  t.once fun m n => if t.N < n then 0 else
+    ((V[m]!)[n]!).rotate m - ((U[m]!)[n + 1]!).scale (n * (t.ε[m]!)[n + 1]!)
+      + if n = 0 then 0 else ((U[m]!)[n - 1]!).scale ((n + 1 : Nat) * (t.ε[m]!)[n]!)
 
 end Transform
 
