@@ -179,10 +179,10 @@ theorem growth_tangent {c b T d : ℝ} (hb : b < T) (hd : 0 ≤ d) (h : 2 * (T +
   linarith
 
 /-- So does humidity as a function of the ratio of pressures. -/
-theorem humidity_tangent {r x d : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d) (h : r * (x + d) < 1) :
+theorem humidity_tangent {r x d : ℝ} (hr : 0 ≤ r) (h : r * x < 1) (h' : r * (x + d) < 1) :
     humidity r x + d * (1 / (1 - r * x)) ^ 2 ≤ humidity r (x + d) := by
   have a : 0 < 1 - r * (x + d) := by linarith
-  have b : 0 < 1 - r * x := by nlinarith [mul_nonneg hr hd]
+  have b : 0 < 1 - r * x := by linarith
   have : humidity r (x + d) - (humidity r x + d * (1 / (1 - r * x)) ^ 2)
       = r * d ^ 2 / ((1 - r * (x + d)) * (1 - r * x) ^ 2) := by
     rw [humidity, humidity]
@@ -361,7 +361,7 @@ theorem check_warm_uncapped (hc : c.Valid) (hε : 0 ≤ ε) (ha : a ≤ 1) (hT :
       rw [m]
       exact min_eq_right (by linarith)
     refine le_trans ?_ (humidity_mono hr hc.r_lt (add_nonneg x0 s0) x1 hp)
-    refine le_trans (le_of_eq ?_) (humidity_tangent hr s0 (by nlinarith [hc.r_lt]))
+    refine le_trans (le_of_eq ?_) (humidity_tangent hr (by nlinarith [hc.r_lt]) (by nlinarith [hc.r_lt]))
     have i : c.inCloud T = humidity c.r (c.e₀ * G / c.p) := by rw [inCloud, satur, saturationHumidity, cap]
     have cor : c.correction T = 1 + humidity c.r (c.e₀ * G / c.p) * (1 / (1 - c.r * (c.e₀ * G / c.p))) * (u * c.Lv) := by
       rw [correction, cap, l, i, hu]

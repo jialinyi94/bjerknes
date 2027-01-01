@@ -1,4 +1,4 @@
-! Random numbers and output for the two drivers. Written for this project.
+! Random numbers and output for the drivers. Written for this project.
 module columns
   use, intrinsic :: iso_fortran_env, only : int64
   use parkind1, only : jpim, jprb
