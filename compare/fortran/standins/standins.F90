@@ -18,7 +18,7 @@ end module yomhook
 module yomlun
   use parkind1, only : jpim
   implicit none
-  integer(kind=jpim), parameter :: nulout = 6, nulnam = 4
+  integer(kind=jpim), parameter :: nulout = 20, nulnam = 4, nulerr = 0
 end module yomlun
 
 module yomct0
@@ -26,27 +26,29 @@ module yomct0
   logical :: lr2d = .false., lecmwf = .true.
 end module yomct0
 
-! Read by gphpre only when NDLNPR = 1, which is not covered here.
+! RPI enters the vertical coordinate in suvert. RD and RCVD are read by gphpre only when NDLNPR = 1, which is not covered here.
 ! The values are those of yomcst.F90.
 module yomcst
   use parkind1, only : jprb
   implicit none
   real(kind=jprb), parameter :: &
     & rd = 1000.0_jprb * (6.0221367e23_jprb * 1.380658e-23_jprb) / 28.9644_jprb, &
-    & rcvd = 2.5_jprb * rd
+    & rcvd = 2.5_jprb * rd, rpi = 2.0_jprb * asin(1.0_jprb)
 end module yomcst
 
+subroutine abor1(message)
+  character(len=*), intent(in) :: message
+  write (0, *) message
+  error stop 1
+end subroutine abor1
+
+#ifndef FINITE_ELEMENTS
 ! Reached only on branches that are not covered here.
 subroutine verdisint()
   error stop "verdisint: finite elements are not covered"
 end subroutine verdisint
 
-subroutine abor1(message)
-  character(len=*), intent(in) :: message
-  write (*, *) message
-  error stop 1
-end subroutine abor1
-
 subroutine posnam()
   error stop "posnam: namelists are not covered"
 end subroutine posnam
+#endif
