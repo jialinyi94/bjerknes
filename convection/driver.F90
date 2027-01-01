@@ -3,21 +3,19 @@
 ! The fluxes of the draughts are random numbers of realistic size. They do not come from a computation of draughts, and
 ! they do not fit together. So a term that is missing or has the wrong sign shows. Double precision only.
 program driver
-  use, intrinsic :: iso_fortran_env, only : int64
   use parkind1, only : jpim, jprb
   use yomcst, only : rcpd, rlvtt, rlstt, rlmlt, rg
   use yoephli, only : tephli
   use yophnc, only : tphnc
   use yoecumf, only : tecumf
   use yoephy, only : tephy
+  use columns, only : nc, nl, u, rand, put, put2
   implicit none
-  integer(kind=jpim), parameter :: nc = 40, nl = 60
   type(tephli) :: phli
   type(tphnc) :: phnc
   type(tecumf) :: cumf
   type(tephy) :: phy
-  integer(kind=jpim) :: i, k, u, ktype(nc), ktop(nc), kbase(nc), kdown(nc)
-  integer(kind=int64) :: seed = 1
+  integer(kind=jpim) :: i, k, ktype(nc), ktop(nc), kbase(nc), kdown(nc)
   logical :: active(nc), down(nc), shallow(nc)
   real(kind=jprb) :: dt, s, mu, md, tu, td
   real(kind=jprb), dimension(nc,nl) :: p, geo, t, q, th, qh, qs, glac, plude, mfu, mfd, mfus, mfds, mfuq, mfdq, mful, &
@@ -95,31 +93,4 @@ program driver
   call put2('tent0', tent0); call put2('tenq0', tenq0)
   call put2('tent', tent); call put2('tenq', tenq); call put2('enth', enth)
   close(u)
-
-contains
-
-  ! Numbers between 0 and 1, the same with every compiler.
-  function rand() result(x)
-    real(kind=jprb) :: x
-    seed = mod(seed * 48271_int64, 2147483647_int64)
-    x = real(seed, jprb) / 2147483647.0_jprb
-  end function rand
-
-  subroutine put(name, k, c, a)
-    character(len=*), intent(in) :: name
-    integer(kind=jpim), intent(in) :: k, c
-    real(kind=jprb), intent(in) :: a
-    write(u, '(a,2(1x,i0),1x,z16.16)') name, k, c, transfer(a, 0_int64)
-  end subroutine put
-
-  subroutine put2(name, a)
-    character(len=*), intent(in) :: name
-    real(kind=jprb), intent(in) :: a(nc,nl)
-    integer(kind=jpim) :: i, k
-    do i = 1, nc
-      do k = 1, nl
-        call put(name, k - 1, i, a(i,k))
-      end do
-    end do
-  end subroutine put2
 end program driver

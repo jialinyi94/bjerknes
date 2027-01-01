@@ -60,4 +60,25 @@ example : let x := (1 : ℚ) * rainLoss 10 (1 / 6 * max 0 (1 * 1 - 0) * (3 / 1))
 example : rainLoss 10 (1 / 3 * max 0 (1 * 1 - 0) * (3 / 1)) 10 = (1 : ℚ) := by
   norm_num [rainLoss]
 
+/-- At 20 °C and 900 hPa, 4 g/kg below saturation, the approximate wet-bulb temperature is 2.5 K lower. -/
+example : |wetBulb (293.16 : ℚ) 90000 0.016 0.012 - 290.64| < 0.01 := by
+  norm_num [wetBulb, abs_lt]
+
+example : wetBulb (293.16 : ℚ) 90000 0.016 0.012 ≤ 293.16 :=
+  wetBulb_le (by norm_num)
+
+/-- **At 40 °C and 900 hPa the formula gives more than the temperature.** -/
+example : (313.16 : ℚ) < wetBulb 313.16 90000 0.053 0.012 := by
+  norm_num [wetBulb]
+
+/-- Saturated air at the base and the top of a shallow cloud: it rains in 45 % of the area, the largest value. -/
+example : rainArea false (0.05 : ℚ) 0.6 1 = 9 * 0.05 := by
+  norm_num [rainArea]
+
+example : rainArea false (0.05 : ℚ) 0.6 1 ≤ 9 * 0.05 :=
+  rainArea_le (by norm_num) (by norm_num) le_rfl
+
+example : 0 ≤ evaporationRate 9.80665 0.05 0.016 0.012 90000 100000 1e-4 2000 :=
+  evaporationRate_nonneg (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+
 end BjerknesTest.ConvectivePrecipitation
