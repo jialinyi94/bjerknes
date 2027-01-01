@@ -139,7 +139,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let float (x : ℚ) := (toFloat x).abs
   let mut acts := #[0, 0, 0, 0]
   -- For `CLOUD_SATADJ` all columns together, by quantity: results, exact values and estimates.
-  let mut all : Array (Array ℚ × Array ℚ × Array Float) := Array.replicate 15 (#[], #[], #[])
+  let mut all : Array (Array ℚ × Array ℚ × Array Float) := Array.replicate 20 (#[], #[], #[])
   for c in columns do
     let get (name : String) := d.values path name c 0 levels
     let p ← get "p"
@@ -188,17 +188,18 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         passed := passed.push throughput
       check rows path "QNEGAT" "flux" (← get s!"flux{n}") flux (fun k => 10 * (k.toFloat + 10) * u * passed[k]!)
         (limit := 1e-10)
-    let t ← get "t"
-    let a ← get "a"
-    let l ← get "l"
-    let i ← get "i"
-    let tt ← get "tt"
-    let qt ← get "qt"
-    let at' ← get "at"
     let sw ← get "sw"
     let lw ← get "lw"
     let ps := (← d.values path "ps" c 0 1)[0]!
-    for n in [1, 2, 3] do
+    for n in [1, 2, 3, 4] do
+      let t ← get s!"bt{n}"
+      let q ← get s!"bq{n}"
+      let a ← get s!"ba{n}"
+      let l ← get s!"bl{n}"
+      let i ← get s!"bi{n}"
+      let tt ← get s!"tt{n}"
+      let qt ← get s!"qt{n}"
+      let at' ← get s!"at{n}"
       let sl ← get s!"sl{n}"
       let si ← get s!"si{n}"
       let w ← get s!"w{n}"
@@ -238,7 +239,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         let got ← get s!"{name}{n}"
         all := all.modify (5 * (n - 1) + j) fun (x, y, z) =>
           (x ++ got, y ++ want.map (·[j]!.toRat), z ++ (Array.range levels).map estimate)
-  for n in [0, 1, 2] do
+  for n in [0, 1, 2, 3] do
     for (j, what) in [(0, "temperature"), (1, "vapour"), (2, "cloudy area"), (3, "liquid"), (4, "ice")] do
       let (got, want, estimates) := all[5 * n + j]!
       check rows path "CLOUD_SATADJ" what got want (fun k => estimates[k]!) (limit := 1e-8)

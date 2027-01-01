@@ -131,9 +131,9 @@ program driver
 
   ! 1: the rates of cloud water and ice as they are in the data. 2: only the part from the dynamics, converted from new
   ! values as in GPMKTEND. 3: the same with made-up forcing by turbulence and convection, which the data do not contain,
-  ! and five times the vertical velocity.
+  ! and five times the vertical velocity. 4: made up, for the limits in the routine.
   open(newunit=b, file=trim(out)//'/satadj.bin', access='stream', form='unformatted', action='write', status='replace')
-  do n = 1, 3
+  do n = 1, 4
     if (n == 1) then
       cl = real(tclv(:,:,1), jprb); ci = real(tclv(:,:,2), jprb)
     else
@@ -141,6 +141,7 @@ program driver
       ci = (real(max(0.0_real64, i8 + dt * di8), jprb) - real(i8, jprb)) * (1.0_jprb / dt)
     end if
     if (n == 3) call forcing
+    if (n == 4) call adjustment_limits
     call cloud_satadj(cld, phli, cumf, phy, spp, 1, nc, nc, nl, ktype, dt, p, ph, t, q, a, real(l8, jprb), &
       & real(i8, jprb), tt, qt, at, cl, ci, sw, lw, tv, qv, mu, md, detrained, w, pattern, ot, oq, oa, ol, oi, extra, 1)
     write(b) real(ot, real64), real(oq, real64), real(oa, real64), real(ol, real64), real(oi, real64)
@@ -149,13 +150,14 @@ program driver
       call put2('sl'//tag, cl); call put2('si'//tag, ci); call put2('w'//tag, w); call put2('tv'//tag, tv)
       call put2('qv'//tag, qv); call put2('dq'//tag, detrained(:,:,3)); call put2('dt'//tag, detrained(:,:,4))
       call put2('rT'//tag, ot); call put2('rQ'//tag, oq); call put2('rA'//tag, oa); call put2('rL'//tag, ol)
-      call put2('rI'//tag, oi)
+      call put2('rI'//tag, oi); call put2('bt'//tag, t); call put2('bq'//tag, q); call put2('ba'//tag, a)
+      call put2('bl'//tag, real(l8, jprb)); call put2('bi'//tag, real(i8, jprb)); call put2('tt'//tag, tt)
+      call put2('qt'//tag, qt); call put2('at'//tag, at)
     end if
   end do
   close(b)
   if (compare) then
-    call put2('l', real(l8, jprb)); call put2('i', real(i8, jprb)); call put2('a', a); call put2('tt', tt)
-    call put2('qt', qt); call put2('at', at); call put2('sw', sw); call put2('lw', lw)
+    call put2('sw', sw); call put2('lw', lw)
     do c = 1, nc
       call put('ps', 0, c, ph(c,nl+1))
     end do
@@ -177,6 +179,31 @@ contains
       end do
     end do
   end subroutine forcing
+
+  ! Four kinds of columns: colder than 160 K; cooled from above to below -38 C; cloudy area that grows beyond 1; cloudy
+  ! area that falls below 0. All are near saturation before the step.
+  subroutine adjustment_limits
+    integer(kind=jpim) :: i, j
+    l8 = 1.0e-5_real64; i8 = 2.0e-5_real64; cl = 0.0_jprb; ci = 0.0_jprb; tt = 0.0_jprb; at = 0.0_jprb
+    qv = 0.0_jprb; detrained = 0.0_jprb
+    do j = 1, nl
+      do i = 1, nc
+        tv(i,j) = merge(1.0_jprb, -1.0_jprb, mod(i / 4 + j, 2) == 0) / dt
+        select case (mod(i, 4))
+        case (0)
+          t(i,j) = 150.0_jprb; a(i,j) = 0.5_jprb
+        case (1)
+          t(i,j) = 235.5_jprb; a(i,j) = 0.5_jprb; tt(i,j) = -1.0_jprb / dt
+        case (2)
+          t(i,j) = 270.0_jprb; a(i,j) = 0.9_jprb; at(i,j) = 0.3_jprb / dt
+        case (3)
+          t(i,j) = 270.0_jprb; a(i,j) = 0.1_jprb; at(i,j) = -0.3_jprb / dt
+        end select
+      end do
+    end do
+    call satur(1, nc, nc, 1, nl, .false., p, t, q, 2)
+    q = 0.95_jprb * q; qt = 0.3_jprb * q / dt
+  end subroutine adjustment_limits
 
   ! Six kinds of columns: colder than 160 K; cloudy area below 0; cloudy area above 1; a little colder than -38 C, so that
   ! the condensation warms the air beyond it; pressure so low that the cap of the ratio of the pressures acts; humidity
