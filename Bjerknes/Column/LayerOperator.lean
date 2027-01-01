@@ -2,6 +2,7 @@ module
 
 public import Bjerknes.Column.SplineFit
 public import Bjerknes.Column.SplineOperator
+public import Bjerknes.Column.VerticalOperator
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
@@ -26,6 +27,7 @@ knots are written at their final places, not by the formula of the program.
 * `isLevels_etaFull`: the default levels meet the only assumption, that levels increase.
 * `layerIntegral_exact_iff`: with zero slope at both ends, as the program prescribes, it is exact on the
   whole column only for a constant fit.
+* `layerMatrix`: the same operator as a matrix on layer values, for the theorems of `VerticalOperator`.
 -/
 
 @[expose] public section
@@ -538,5 +540,50 @@ theorem isLevels_etaFull (n : ℕ) : IsLevels n (etaFull (n + 2)) where
     have := etaHalf_lt (N := n + 2) (i := i + 1) (j := i + 2) (by omega) (by omega)
     unfold etaFull
     linarith
+
+/-! ### The matrix without the two slope columns -/
+
+/-- The operator for zero slope at both ends, which the program always prescribes, in the form that
+`VerticalOperator` uses: column `j` is layer `j`, row `n + 2` is the surface. -/
+noncomputable def layerMatrix (n : ℕ) (x : ℕ → ℝ) (k j : ℕ) : ℝ :=
+  if h : k < n + 3 ∧ j < n + 2 then layerOperator n x ⟨k, h.1⟩ ⟨j + 1, by omega⟩ else 0
+
+/-- The data for layer values `v` and zero slope at both ends. -/
+def layerValues (n : ℕ) (v : ℕ → ℝ) (i : Fin (n + 4)) : ℝ :=
+  if (i : ℕ) = 0 then 0 else if (i : ℕ) = n + 3 then 0 else v (i - 1)
+
+theorem integralAbove_layerMatrix (v : ℕ → ℝ) (k : Fin (n + 3)) :
+    integralAbove (n + 2) (layerMatrix n x) v k = (layerOperator n x *ᵥ layerValues n v) k := by
+  have e (j : Fin (n + 2)) : layerMatrix n x k j * v j
+      = layerOperator n x k j.castSucc.succ * layerValues n v j.castSucc.succ := by
+    rw [layerMatrix, dite_eq_left ⟨k.2, j.2⟩, layerValues, ite_eq_right (by simp),
+      ite_eq_right (by simp; omega)]
+    rfl
+  have e0 : layerValues n v 0 = 0 := by simp [layerValues]
+  have e1 : layerValues n v (Fin.last (n + 2)).succ = 0 := by simp [layerValues]
+  rw [mulVec, dotProduct, Fin.sum_univ_succ, Fin.sum_univ_castSucc, integralAbove,
+    ← Fin.sum_univ_eq_sum_range (fun j => layerMatrix n x k j * v j), e0, e1, mul_zero, mul_zero,
+    zero_add, add_zero]
+  exact sum_congr rfl fun j _ => e j
+
+/-- The weights of each row add up to the coordinate of its output point. -/
+theorem sum_layerMatrix (hx : IsLevels n x) (k : Fin (n + 3)) :
+    ∑ j ∈ range (n + 2), layerMatrix n x k j = outputPoint n x k := by
+  have h := integralAbove_layerMatrix (x := x) (fun _ => 1) k
+  have e : layerValues n (fun _ => 1) = fun i => 1 * layerData n x i fun _ => 1 := by
+    funext i
+    simp only [layerValues, layerData, deriv_const, one_mul]
+  rw [e, layerOperator_const hx] at h
+  simpa [integralAbove] using h
+
+/-- With the default levels, row `k` adds up to the layers above level `k` and half of layer `k`. -/
+theorem sum_layerMatrix_etaFull {k : ℕ} (hk : k < n + 2) :
+    ∑ j ∈ range (n + 2), layerMatrix n (etaFull (n + 2)) k j
+      = ∑ j ∈ range k, (etaHalf (n + 2) (j + 1) - etaHalf (n + 2) j)
+        + (etaHalf (n + 2) (k + 1) - etaHalf (n + 2) k) / 2 := by
+  rw [sum_range_sub, sum_layerMatrix (isLevels_etaFull n) ⟨k, by omega⟩, outputPoint,
+    ite_eq_right (by simp; omega)]
+  simp [etaFull, etaHalf]
+  ring
 
 end Bjerknes.Column

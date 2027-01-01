@@ -30,6 +30,17 @@ The reference takes the level coefficients, the half levels in eta and the tempe
 
 Full-level pressure, from the program's own coefficients, lies strictly between the pressures at the two sides of its layer in all six cases. This is checked at surface pressures of 500 and 1100 hPa. Pressure is linear in surface pressure, so it holds everywhere between them. It is a check of these levels, not a general property: `Bjerknes/Column/LevelPressure.lean` has levels for which it fails.
 
+The same file proves a sufficient condition on the thicknesses (`levelPressure_mem`): the influence of the other layers, with every term taken as positive, plus the difference between the program's half-level pressures and the sums of the thicknesses above, must be smaller than half the thickness of the layer. All six cases meet it at 500 and 1100 hPa. The table gives this total as a share of the half thickness, for the layer where it is largest. The run fails if it reaches 100 %.
+
+| Layers | 500 hPa | 1100 hPa |
+|---|---|---|
+| 2 | 5.2 % | 14.1 % |
+| 5 | 11.1 % | 25.9 % |
+| 19 | 83.9 % | 79.6 % |
+| 31 | 69.1 % | 50.8 % |
+| 60 | 24.7 % | 24.7 % |
+| 137 | 30.5 % | 30.5 % |
+
 ## Size of the energy error
 
 | Layers | Error, uniform divergence | Largest error, any divergence | Worst layer |

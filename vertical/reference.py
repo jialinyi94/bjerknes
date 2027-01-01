@@ -184,8 +184,23 @@ def energy(m, r, dp, p, t):
     return float(sum(parts) / total), float(sum(abs(e) for e in parts) / total), largest + 1
 
 
+def share(m, r, da, db, sides, ps):
+    """Left side of the sufficient condition `levelPressure_mem` in Bjerknes/Column/LevelPressure.lean,
+    divided by half the thickness of the layer: the largest value over all layers. Below 1, every
+    level pressure lies inside its layer."""
+    dp = [x + y * ps for x, y in zip(da, db)]
+    if min(dp) <= 0:
+        sys.exit("a layer has no positive thickness")
+    rate = [x * y for x, y in zip(dp, r)]
+    above = [sum(dp[:k], D(0)) for k in range(len(dp) + 1)]
+    gap = [abs(x - y) for x, y in zip(sides, above, strict=True)]
+    return max((sum(abs(m[k][j] - (1 / r[j] if j < k else 0)) * abs(rate[j] - rate[k])
+                    for j in range(len(dp))) + max(gap[k], gap[k + 1])) / (dp[k] / 2)
+               for k in range(len(dp)))
+
+
 def main():
-    worst, rows = {}, []
+    worst, rows, shares = {}, [], []
     # Copied from `twoLevelMatrix` in Bjerknes/Column/TwoLevels.lean.
     two = [["81129/283360", "-10289/283360"], ["21717/40480", "8643/40480"],
            ["1767/3542", "1775/3542"]]
@@ -215,11 +230,14 @@ def main():
         da, db = [x / c for x, c in zip(da, r)], [x / c for x, c in zip(db, r)]
         for name, want in (("dela", da), ("delb", db), ("a_full", af), ("b_full", bf)):
             check(f"`{name}`", d[name, 0], want)
-        for ps in SURFACE:  # linear in ps, so the two ends cover every value between them
+        for ps in SURFACE:  # level and sides are linear in ps, so the two ends are enough
             sides = [x + y * ps for x, y in zip(d["a_half", 0], d["b_half", 0], strict=True)]
             level = [x + y * ps for x, y in zip(d["a_full", 0], d["b_full", 0], strict=True)]
             if not all(x < p < y for x, p, y in zip(sides[:-1], level, sides[1:], strict=True)):
                 sys.exit(f"{path}: a level pressure is outside its layer at {ps} Pa")
+            shares.append((n, ps, share(m, r, da, db, sides, ps)))
+            if shares[-1][2] >= 1:
+                sys.exit(f"{path}: the sufficient condition fails at {ps} Pa")
         row = [str(n)]
         for c in (1, 2):
             t = d["temperature", c]
@@ -239,6 +257,9 @@ def main():
     for name, gap in worst.items():
         print(f"| {name} | {gap:.1e} |")
     print(f"\nLevel pressures lie inside their layers from {SURFACE[0]} to {SURFACE[1]} Pa.")
+    print("\n| Layers | Surface pressure (Pa) | Share of the half layer |\n|---|---|---|")
+    for n, ps, x in shares:
+        print(f"| {n} | {ps} | {100 * x:.1f} % |")
     print("\n| Layers | Error, uniform divergence | Largest error, any divergence | Worst layer |")
     print("|---|---|---|---|")
     for row in rows:
