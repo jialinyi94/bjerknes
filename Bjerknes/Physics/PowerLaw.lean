@@ -5,8 +5,9 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 /-!
 # Growth and decay by a power of the amount
 
-The solution of `y' = a * y ^ (1 - s)` in closed form. The cloud scheme uses this equation for cloud droplets that merge
-(`CloudConversion`, `s` = -1.47 and `a` < 0) and for ice crystals that grow (`VapourGrowth`, `s` = 2/3 and `a` > 0).
+The solution of `y' = a * y ^ (1 - s)` in closed form. The cloud scheme uses this equation for cloud droplets that
+merge or are collected by rain (`CloudConversion`, `s` = -1.47 and -0.15, `a` < 0) and for ice crystals that grow
+(`VapourGrowth`, `s` = 2/3 and `a` > 0).
 -/
 
 @[expose] public section
