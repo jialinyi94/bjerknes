@@ -2,9 +2,9 @@ name: Coupling of physics and dynamics in OpenIFS
 on:
   push:
     branches: [main]
-    paths: [coupling/**, cloud/standins.F90, cloud/cloud_supersatcheck.intfb.h, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/coupling.yml]
+    paths: [coupling/**, cloud/standins.F90, cloud/yoecldp.F90, cloud/cloud_supersatcheck.intfb.h, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/coupling.yml]
   pull_request:
-    paths: [coupling/**, cloud/standins.F90, cloud/cloud_supersatcheck.intfb.h, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/coupling.yml]
+    paths: [coupling/**, cloud/standins.F90, cloud/yoecldp.F90, cloud/cloud_supersatcheck.intfb.h, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/coupling.yml]
 permissions:
   contents: read
 jobs:

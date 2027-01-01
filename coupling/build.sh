@@ -24,9 +24,9 @@ fetch "$raw/dwarf-p-cloudsc/f7ba9f85ebd91c710496c680db037f3d46f8e82b" "$here/dat
 cd "$out"
 "$fc" --version | head -n 1
 mkdir -p double
-# standins.F90 and the interface of CLOUD_SUPERSATCHECK are those of the cloud routines.
+# Some stand-ins and the interface of CLOUD_SUPERSATCHECK are those of the cloud routines.
 "$fc" -O2 -ffree-line-length-none -I "$here/../cloud" -I src/arpifs/function -J double -o double/driver \
-  src/contrib/fiat/src/parkind/parkind1.F90 "$here"/{../cloud,.}/standins.F90 \
+  src/contrib/fiat/src/parkind/parkind1.F90 "$here"/../cloud/{standins,yoecldp}.F90 "$here/standins.F90" \
   src/arpifs/adiab/{gpmktend,gpaddslphy}.F90 \
   src/arpifs/phys_ec/{state_update,state_increment,cloud_supersatcheck,sltend}.F90 "$here/driver.F90"
 echo "Built $out/double/driver"

@@ -27,7 +27,7 @@ for precision in double single; do
   mkdir -p "$precision"
   flags=(-O2 -ffree-line-length-none -I "$here" -I src/arpifs/function -J "$precision")
   if [ "$precision" = single ]; then flags+=(-DPARKIND1_SINGLE); fi
-  "$fc" "${flags[@]}" -o "$precision/driver" src/contrib/fiat/src/parkind/parkind1.F90 "$here/standins.F90" \
+  "$fc" "${flags[@]}" -o "$precision/driver" src/contrib/fiat/src/parkind/parkind1.F90 "$here"/{standins,yoecldp}.F90 \
     src/arpifs/phys_ec/{satur,cloud_supersatcheck,cloud_satadj,qnegat}.F90 "$here/driver.F90"
 done
 echo "Built $out/double/driver and $out/single/driver"

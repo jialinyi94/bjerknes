@@ -1,0 +1,120 @@
+! Call the cloud scheme of OpenIFS with its default settings. Written for this project.
+! Usage: driver DATA_DIR OUTPUT_FILE. DATA_DIR holds the files of data.sha256, which belong to
+! ecmwf-ifs/dwarf-p-cloudsc: 100 columns with 137 levels in binary64. Double precision only.
+! The calls that build.sh adds to CLOUDSC write the output.
+program driver
+  use parkind1, only : jpim, jprb
+  use yomlun, only : nulnam
+  use yomcst, only : rtt
+  use yoecldp, only : tecldp
+  use yoephli, only : tephli
+  use yoerad, only : terad
+  use yoephy, only : tephy
+  use yoecumf, only : tecumf
+  use yoevdf, only : tvdf
+  use yomsta, only : tsta
+  use yomdimv, only : tdimv
+  use yomphy2, only : tphy2
+  use spp_mod, only : tspp_config
+  use recorder, only : unit, tag, put, made_up
+  implicit none
+  integer(kind=jpim), parameter :: nc = 100, nl = 137
+  real(kind=jprb), parameter :: dt = 3600.0_jprb
+  type(tecldp) :: cld
+  type(tephli) :: phli
+  type(terad) :: rad
+  type(tephy) :: phy
+  type(tecumf) :: cumf
+  type(tvdf) :: vdf
+  type(tspp_config) :: spp
+  type(tsta) :: sta
+  real(kind=jprb), dimension(nc,nl) :: t, q, a, p, tt, tq, ta, ot, oq, oa, lude, cover, fsd
+  real(kind=jprb) :: ph(nc,nl+1), clv(nc,nl,5), tclv(nc,nl,5), oclv(nc,nl,5), ludeli(nc,nl,4), snde(nc,nl,2), &
+    & zero(nc,nl), lsm(nc), gaw(nc), eis(nc), rainfrac(nc), pattern(nc,1), extra(nc,nl,1), flux(nc,nl+1,14), warm(nc,nl)
+  integer(kind=jpim) :: ktype(nc), kctop(nc), kpbl(nc), n, k, w
+  integer(kind=1) :: cum(nc)
+  character(len=512) :: dir, path
+
+  call get_command_argument(1, dir)
+  call get_command_argument(2, path)
+  p = field('PAP')
+  open(newunit=w, file=trim(dir)//'/input_PAPH.dat', access='stream', form='unformatted', action='read', status='old')
+  read(w) ph
+  close(w)
+  open(newunit=w, file=trim(dir)//'/input_KTYPE.dat', access='stream', form='unformatted', action='read', status='old')
+  read(w) ktype
+  close(w)
+  open(newunit=w, file=trim(dir)//'/input_LDCUM.dat', access='stream', form='unformatted', action='read', status='old')
+  read(w) cum
+  close(w)
+  open(newunit=w, file=trim(dir)//'/input_PLSM.dat', access='stream', form='unformatted', action='read', status='old')
+  read(w) lsm
+  close(w)
+
+  open(unit=nulnam, status='scratch', action='readwrite')
+  write(nulnam, '(a)') '&NAMCLDP /'
+  allocate(sta%stpre(nl))
+  sta%stpre = p(1,:)
+  ! The model sets this in su0phy.F90 first: the lowest pressure at which the scheme is used.
+  cld%rcldtopp = 100.0_jprb
+  call sucldp(sta, tdimv(nl), tphy2(dt), cld)
+
+  open(newunit=unit, file=path, action='write', status='replace')
+  call put('const', 0, 0, real(cld%ncldtop, jprb))
+  ! These are not in the data.
+  zero = 0.0_jprb; pattern = 0.0_jprb; extra = 0.0_jprb; kctop = 1; kpbl = 0; eis = 5.0_jprb; gaw = 1.0e-5_jprb
+  ! 1: the state and the rates in the data. 2: warmer and moister, with rain, and with more water from convection.
+  ! 3: as 2, with little vapour and made-up exchanges before the limiter.
+  do n = 1, 3
+    write(tag, '(i1)') n
+    t = field('PT'); q = field('PQ'); a = field('PA')
+    tt = field('TENDENCY_CML_T'); tq = field('TENDENCY_CML_Q'); ta = field('TENDENCY_CML_A')
+    clv = species('PCLV'); tclv = species('TENDENCY_CML_CLD')
+    lude = field('PLUDE')
+    snde = 0.0_jprb
+    snde(:,:,2) = field('PSNDE')
+    made_up = n == 3
+    if (n >= 2) then
+      t = t + 10.0_jprb; q = 2.0_jprb * q; clv = 20.0_jprb * clv; lude = 20.0_jprb * lude
+      clv(:,:,3) = 0.5_jprb * clv(:,:,4)
+      snde(:,:,1) = snde(:,:,2)
+    end if
+    if (n == 3) then
+      q = 0.01_jprb * q; tq = 0.01_jprb * tq
+    end if
+    ! Water from convection is liquid above 0 C and ice below -23 C.
+    warm = min(1.0_jprb, max(0.0_jprb, (t - rtt + 23.0_jprb) / 23.0_jprb))
+    ludeli = 0.0_jprb
+    ludeli(:,:,1) = lude * warm; ludeli(:,:,2) = lude * (1.0_jprb - warm)
+    call cloudsc(cld, cumf, phli, rad, phy, vdf, spp, 1, nc, nc, nl, dt, t, q, tt, tq, ta, tclv, ot, oq, oa, oclv, &
+      & field('PVFA'), field('PVFL'), field('PVFI'), field('PDYNA'), field('PDYNL'), field('PDYNI'), zero, zero, &
+      & field('PHRSW'), field('PHRLW'), field('PVERVEL'), p, ph, lsm, gaw, cum /= 0, kctop, ktype, kpbl, eis, &
+      & field('PLU'), lude, ludeli, snde, field('PMFU'), field('PMFD'), pattern, .true., a, clv, field('PLCRIT_AER'), &
+      & field('PICRIT_AER'), field('PRE_ICE'), field('PCCN'), field('PNICE'), cover, fsd, rainfrac, flux(:,:,1), &
+      & flux(:,:,2), flux(:,:,3), flux(:,:,4), flux(:,:,5), flux(:,:,6), flux(:,:,7), flux(:,:,8), flux(:,:,9), &
+      & flux(:,:,10), flux(:,:,11), flux(:,:,12), flux(:,:,13), flux(:,:,14), extra, 1)
+  end do
+  close(unit)
+
+contains
+
+  function field(name) result(x)
+    character(len=*), intent(in) :: name
+    real(kind=jprb) :: x(nc,nl)
+    integer :: w
+    open(newunit=w, file=trim(dir)//'/input_'//name//'.dat', access='stream', form='unformatted', action='read', &
+      & status='old')
+    read(w) x
+    close(w)
+  end function field
+
+  function species(name) result(x)
+    character(len=*), intent(in) :: name
+    real(kind=jprb) :: x(nc,nl,5)
+    integer :: w
+    open(newunit=w, file=trim(dir)//'/input_'//name//'.dat', access='stream', form='unformatted', action='read', &
+      & status='old')
+    read(w) x
+    close(w)
+  end function species
+end program driver
