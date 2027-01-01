@@ -12,12 +12,14 @@ writes them for the default settings and shows that they span the spaces of `Lay
 
 * `inputKnots_eq`, `outputKnots_eq`: the formula of the program puts the knots at the full
   levels except the first and the last, or halfway between neighbouring full levels.
-* `bspline_eq`: a B-spline of any degree `p` is a polynomial plus one truncated power for each interior
-  knot inside its support.
+* `bspline_eq`: a B-spline is a polynomial plus one truncated power for each interior knot among its
+  own knots.
 * `span_inputSpline`, `span_outputSpline`: the spaces are the same.
 * `programOperator_eq`: so the program's construction gives `layerOperator`, in exact arithmetic.
 
-A B-spline is continued beyond the column by its end polynomials.
+The program samples each B-spline at four points of every interval between knots and stores the cubic
+through them. In exact arithmetic that is the same function, so the recursion is the definition here. A
+B-spline is continued beyond the column by its end polynomials.
 -/
 
 @[expose] public section
@@ -29,9 +31,11 @@ open Finset Set
 /-- Knots: four at 0, then `τ 0, ..., τ (m - 1)`, then 1. Indices start at 0. -/
 def knots (m : ℕ) (τ : ℕ → ℝ) (i : ℕ) : ℝ := if i < 4 then 0 else if i < m + 4 then τ (i - 4) else 1
 
-/-- B-spline number `i` of degree `p` with `m` interior knots (`SUVFE_BASIS`; its order is `p + 1`).
-Degree 0 is 1 on one interval between neighbouring knots; the first and the last interval are extended
-to infinity. Lean takes `x / 0 = 0`, where the program skips the term. -/
+/-- B-spline number `i` of degree `p` with `m` interior knots (`SUVFE_BASIS`; its order is `p + 1`). The
+knots are those of cubic splines, so `p = 3` gives the splines of the program and smaller `p` the
+intermediate steps of its recursion. Degree 0 is 1 on one interval between neighbouring knots. The first
+and the last interval are extended to infinity, so at the surface the last cubic spline is 1, which the
+program sets by hand. Lean takes `x / 0 = 0`, where the program skips the term. -/
 noncomputable def bspline (m : ℕ) (τ : ℕ → ℝ) : ℕ → ℕ → ℝ → ℝ
   | 0, i, s =>
     if 3 ≤ i ∧ i ≤ m + 3 ∧ (i = 3 ∨ knots m τ i ≤ s) ∧ (i = m + 3 ∨ s < knots m τ (i + 1)) then 1 else 0
@@ -449,8 +453,8 @@ theorem outputKnots_eq (hx : IsLevels n x) {j : ℕ} (hj : j < n + 1) :
 noncomputable def inputSpline (n : ℕ) (x : ℕ → ℝ) (i : Fin (n + 4)) : ℝ → ℝ :=
   bspline n (inputKnots n x) 3 i
 
-/-- The output splines of the program. `SUVFE_IMPLICITBC` removes the first one, the only one that is
-not zero at the top. -/
+/-- The output splines of the program. `SUVFE_IMPLICITBC` sets the first one to zero and
+the matrices leave it out; it is the only one that is not zero at the top. -/
 noncomputable def outputSpline (n : ℕ) (x : ℕ → ℝ) (i : Fin (n + 4)) : ℝ → ℝ :=
   bspline (n + 1) (outputKnots n x) 3 (i + 1)
 
