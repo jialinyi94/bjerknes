@@ -1,8 +1,7 @@
 module
 
 public import Bjerknes.Physics.SaturationAdjustment
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # The adjustment to saturation in the draughts
@@ -10,7 +9,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 `CUADJTQ` (`arpifs/phys_ec/cuadjtq.F90`, CY48R1.1) lets vapour condense, or water evaporate, until the air is about
 saturated, and changes the temperature by the heat of this. It does two steps of Newton's method. `f` is the liquid
 part of the mix of liquid and ice as a function of temperature. In the draughts it is `liquidPart 38`, with a mix down
-to -38 °C (`LMFGLAC`), and in the updraught of shallow convection it is 1 (`LSCVLIQ`).
+to -38 °C (`LMFGLAC`). In the main ascent (`CUASCN`) of shallow and mid-level convection it is 1 (`LSCVLIQ`).
 
 * `adjust`: both directions, for the air around the draughts (`KCALL = 3`).
 * `condense`: only condensation, for the updraught (`KCALL = 1` and 6). `evaporate`: only evaporation, for the
@@ -25,10 +24,12 @@ to -38 °C (`LMFGLAC`), and in the updraught of shallow convection it is 1 (`LSC
 * `condense_mem`: after condensation the air is at most saturated too. The first step condenses too much or just
   enough, and the second one evaporates a part of it again.
 
-All is liquid above 0 °C, and for shallow convection at any temperature. The last three statements are for
-temperatures from `a`, at least 33 K, to 328 K (55 °C), where the cap on the vapour pressure does not act. They are
-not proved for a mix with ice. The branch with smooth formulas (`LPHYLIN`) is not treated. Everything is in exact
-arithmetic.
+In the last three, all must be liquid before, between and after the steps, so above 0 °C if `f` is `liquidPart 38`.
+The cap on the vapour pressure must not act. **For a mix with ice the statement is false**: in the comparison with the
+Fortran (`convection/results.md`) the air is often left slightly supersaturated, by up to 0.15 %. There is no proof of
+this here.
+
+The branch with smooth formulas (`LPHYLIN`) is not treated. Everything is in exact arithmetic.
 -/
 
 @[expose] public section
@@ -38,23 +39,15 @@ namespace Bjerknes.Physics
 open Real
 
 theorem exp_neg_ge {t : ℝ} (ht : 0 ≤ t) : 1 - t / 2 ≤ exp (-t) * (1 + t / 2) := by
-  let g : ℝ → ℝ := fun t => exp (-t) * (1 + t / 2) + t / 2
-  have hd (x : ℝ) : HasDerivAt g (-exp (-x) * (1 + x / 2) + exp (-x) * (1 / 2) + 1 / 2) x := by
-    have h1 : HasDerivAt (fun x : ℝ => exp (-x)) (-exp (-x)) x := by
-      simpa using (hasDerivAt_neg x).exp
-    have h2 : HasDerivAt (fun x : ℝ => x / 2) (1 / 2) x := (hasDerivAt_id x).div_const 2
-    exact (h1.mul (h2.const_add 1)).add h2
-  have m : MonotoneOn g (Set.Ici 0) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Ici 0) (fun x _ => (hd x).continuousAt.continuousWithinAt)
-      (fun x _ => (hd x).differentiableAt.differentiableWithinAt) fun x _ => ?_
-    rw [(hd x).deriv]
-    have : exp (-x) * (1 + x) ≤ 1 := by
-      rw [exp_neg, inv_mul_le_iff₀ (exp_pos x), mul_one]
-      linarith [add_one_le_exp x]
+  rcases le_or_gt 2 t with h | h
+  · exact (by linarith : 1 - t / 2 ≤ 0).trans (by positivity)
+  · have p : 0 < 1 - t / 2 := by linarith
+    have l := le_log_one_add_of_nonneg (x := t / (1 - t / 2)) (by positivity)
+    have e : 2 * (t / (1 - t / 2)) / (t / (1 - t / 2) + 2) = t := by field_simp; ring
+    have e' : 1 + t / (1 - t / 2) = (1 + t / 2) / (1 - t / 2) := by field_simp; ring
+    rw [e, e', le_log_iff_exp_le (by positivity), le_div_iff₀ p] at l
+    rw [exp_neg, inv_mul_eq_div, le_div_iff₀ (exp_pos t)]
     linarith
-  have := m (Set.mem_Ici.2 le_rfl) (Set.mem_Ici.2 ht) ht
-  simp only [g, neg_zero, exp_zero] at this
-  linarith
 
 /-- The tangent also lies below at lower temperatures. -/
 theorem growth_tangent_left {c b T d : ℝ} (hb : b < T - d) (hd : 0 ≤ d) (h : 2 * (T - b) ≤ c * (273.16 - b)) :
@@ -84,20 +77,6 @@ theorem growth_tangent_left {c b T d : ℝ} (hb : b < T - d) (hd : 0 ≤ d) (h :
     have : 0 ≤ k - 2 * (T - b) := by linarith
     positivity
   linarith
-/-- `humidity_tangent` for either direction. -/
-theorem humidity_tangent' {r x d : ℝ} (h : 0 < 1 - r * (x + d)) (h' : 0 < 1 - r * x) (hr : 0 ≤ r) :
-    humidity r x + d * (1 / (1 - r * x)) ^ 2 ≤ humidity r (x + d) := by
-  have : humidity r (x + d) - (humidity r x + d * (1 / (1 - r * x)) ^ 2)
-      = r * d ^ 2 / ((1 - r * (x + d)) * (1 - r * x) ^ 2) := by
-    rw [humidity, humidity]
-    generalize hA : 1 - r * (x + d) = A at h
-    generalize hB : 1 - r * x = B at h'
-    field_simp
-    rw [← hA, ← hB]
-    ring
-  have : 0 ≤ r * d ^ 2 / ((1 - r * (x + d)) * (1 - r * x) ^ 2) := by positivity
-  linarith
-
 namespace Layer
 
 variable (c : Layer) (f : ℝ → ℝ)
@@ -185,8 +164,8 @@ theorem surplus_nonpos (hc : c.Valid) (h0 : 0 ≤ f y.1) (h1 : f y.1 ≤ 1) (h :
     c.surplus f y ≤ 0 := not_lt.1 fun k => h.not_gt ((surplus_pos_iff hc h0 h1).1 k)
 
 /-- **After a step the air is at most saturated.** -/
-theorem step_le (hc : c.Valid) (hf : f y.1 = 1) (hf' : f (c.step f y).1 = 1) (hT : 32.19 < y.1) (hT' : y.1 ≤ 328)
-    (h : 32.19 < (c.step f y).1) (h' : (c.step f y).1 ≤ 328) (hp : c.e₀ * overLiquid y.1 / c.p ≤ 1 / 2)
+theorem step_le (hc : c.Valid) (hf : f y.1 = 1) (hf' : f (c.step f y).1 = 1) (hT : 32.19 < y.1) (hT' : y.1 ≤ 2000)
+    (h : 32.19 < (c.step f y).1) (h' : (c.step f y).1 ≤ 2000) (hp : c.e₀ * overLiquid y.1 / c.p ≤ 1 / 2)
     (hp' : c.e₀ * overLiquid (c.step f y).1 / c.p ≤ 1 / 2) :
     (c.step f y).2 ≤ c.saturated f (c.step f y).1 := by
   obtain ⟨T, q⟩ := y
@@ -226,7 +205,7 @@ theorem step_le (hc : c.Valid) (hf : f y.1 = 1) (hf' : f (c.step f y).1 = 1) (hT
   rw [q']
   rcases le_total 0 (x + x * (u * (c.Lv * z))) with s | s
   · refine le_trans ?_ (humidity_mono hr hc.r_lt s x1 hp')
-    exact humidity_tangent' (by nlinarith [hc.r_lt]) rx hr
+    exact humidity_tangent hr (by linarith) (by nlinarith [hc.r_lt])
   · have i : 1 ≤ 1 / (1 - c.r * x) := by rw [le_div_iff₀ rx]; nlinarith
     have : 0 ≤ humidity c.r (c.e₀ * overLiquid (T + c.Lv * z) / c.p) := by
       have := overLiquid_pos (T + c.Lv * z)
@@ -253,7 +232,7 @@ theorem pressure_le (hc : c.Valid) (ha : 32.19 < a) {T T' : ℝ} (hT : a ≤ T) 
     (growth_mono (by norm_num) (by norm_num) (ha.trans_le hT) h) hc.e₀_pos.le) hc.p_pos.le).trans hp
 
 /-- **Evaporation makes the air moister and colder, and never supersaturated.** The temperature stays at least `a`. -/
-theorem evaporate_mem (hc : c.Valid) (ha : 32.19 < a) (hf : ∀ T, a ≤ T → f T = 1) (hT : y.1 ≤ 328)
+theorem evaporate_mem (hc : c.Valid) (ha : 32.19 < a) (hf : ∀ T, a ≤ T → f T = 1) (hT : y.1 ≤ 2000)
     (hp : c.e₀ * overLiquid y.1 / c.p ≤ 1 / 2) (h1 : a ≤ (c.step f y).1) (h2 : a ≤ (c.adjust f y).1)
     (h0 : a ≤ y.1) (hq : y.2 ≤ c.saturated f y.1) :
     (c.evaporate f y).1 ≤ y.1 ∧ y.2 ≤ (c.evaporate f y).2 ∧
@@ -283,7 +262,7 @@ theorem evaporate_mem (hc : c.Valid) (ha : 32.19 < a) (hf : ∀ T, a ≤ T → f
 /-- **Condensation makes the air drier and warmer, and leaves no supersaturation.** The second step evaporates a part of
 what the first one condensed. -/
 theorem condense_mem (hc : c.Valid) (ha : 32.19 < a) (hf : ∀ T, a ≤ T → f T = 1) (h0 : a ≤ y.1)
-    (h1 : (c.step f y).1 ≤ 328) (h2 : a ≤ (c.adjust f y).1) (hp : c.e₀ * overLiquid (c.step f y).1 / c.p ≤ 1 / 2)
+    (h1 : (c.step f y).1 ≤ 2000) (h2 : a ≤ (c.adjust f y).1) (hp : c.e₀ * overLiquid (c.step f y).1 / c.p ≤ 1 / 2)
     (hq : c.saturated f y.1 < y.2) :
     y.1 ≤ (c.condense f y).1 ∧ (c.step f y).2 ≤ (c.condense f y).2 ∧ (c.condense f y).2 ≤ y.2 ∧
       (c.condense f y).2 ≤ c.saturated f (c.condense f y).1 := by

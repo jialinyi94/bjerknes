@@ -69,6 +69,8 @@ The estimates of this table are chosen in the same way. For the precipitation th
 
 796 of 2800 points must stay as they are. Of the others, 416 start with a mix of liquid and ice and 785 with ice only. At 134 the cap on the vapour pressure acts. At 989 the second step goes back.
 
+Where all is liquid and the cap does not act, no supersaturation is left. With a mix of liquid and ice before, between or after the steps, some is left at 321 of 487 points. The humidity is up to 1.50e-1 % above saturation.
+
 | Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
 |---|---|---|---|---|---|
 | `CUADJTQ` | temperature, `KCALL = 0` | 400 | 1.75e-16 | 8.89e-15 | 2.75e-1 |
@@ -86,8 +88,8 @@ The estimates of this table are chosen in the same way. For the precipitation th
 | `CUADJTQ` | temperature, `KCALL = 6` | 400 | 1.66e-16 | 4.11e-15 | 2.79e-1 |
 | `CUADJTQ` | humidity, `KCALL = 6` | 400 | 9.43e-17 | 6.71e-16 | 1.77e-1 |
 
-Errors and estimates are divided by the largest value of the 400 points. The points that must stay as they are did so exactly.
+Errors and estimates are divided by the largest value of the 400 points. The points that must stay as they are did so exactly, and so did the levels above and below, which have other values. The supersaturation is that of the exact results, not of the Fortran.
 
-**What it shows.** On these points the routine computes what the formulas say, up to rounding, in each of the three cases: liquid, ice, and a mix. We put 11 errors into the Lean program, such as the temperature range of the cloud scheme for the mix, a single step, or no limit to condensation. The comparison rejected each of them.
+**What it shows.** On these points the routine computes what the formulas say, up to rounding, in each of the three cases: liquid, ice, and a mix. We put 11 errors into the Lean program, such as the temperature range of the cloud scheme for the mix, a single step, or no limit to condensation. The comparison rejected each of them. It also rejected a copy of the Fortran that reads the level above and the one below in the first step.
 
-**What it does not show.** The points are not states of a draught. The formulas with `LPHYLIN` were not run.
+**What it does not show.** The points are not states of a draught, so how often supersaturation is left in the model is not known. The formulas with `LPHYLIN` were not run.

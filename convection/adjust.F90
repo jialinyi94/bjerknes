@@ -11,7 +11,7 @@ program adjust
     subroutine cuadjtq(ydephli, kidia, kfdia, klon, klev, kk, psp, pt, pq, ldflag, kcall, ldoflag)
       use parkind1, only : jpim, jprb
       use yoephli, only : tephli
-      type(tephli), intent(inout) :: ydephli
+      type(tephli), intent(in) :: ydephli
       integer(kind=jpim), intent(in) :: kidia, kfdia, klon, klev, kk, kcall
       real(kind=jprb), intent(in) :: psp(klon)
       real(kind=jprb), intent(inout) :: pt(klon,klev), pq(klon,klev)
@@ -22,7 +22,8 @@ program adjust
   integer(kind=jpim), parameter :: n = 400
   type(tephli) :: phli
   integer(kind=jpim) :: i, kcall
-  real(kind=jprb) :: p(n), t(n,3), q(n,3), e
+  real(kind=jprb) :: p(n), e
+  real(kind=jprb), dimension(n,3) :: t, q, t0, q0
   logical :: active(n), liquid(n)
   character(len=512) :: path
 
@@ -48,16 +49,19 @@ program adjust
       active(i) = mod(i, 7) /= 0
       liquid(i) = rand() < 0.5_jprb
     end do
-    ! The level above and the one below must stay as they are.
+    ! The level above and the one below have other values, and must stay as they are.
+    t(:,1) = t(:,2) + 1.0_jprb; t(:,3) = t(:,2) - 2.0_jprb; q(:,1) = 0.5_jprb * q(:,2); q(:,3) = 2.0_jprb * q(:,2)
+    t0 = t; q0 = q
     if (kcall == 6) then
       call cuadjtq(phli, 1, n, n, 3, 2, p, t, q, active, kcall, liquid)
     else
       call cuadjtq(phli, 1, n, n, 3, 2, p, t, q, active, kcall)
     end if
     do i = 1, n
-      if (t(i,1) /= t(i,3) .or. q(i,1) /= q(i,3)) error stop 'another level has changed'
+      if (t(i,1) /= t0(i,1) .or. t(i,3) /= t0(i,3) .or. q(i,1) /= q0(i,1) .or. q(i,3) /= q0(i,3)) &
+        & error stop 'another level has changed'
       call put('p', i - 1, kcall + 1, p(i))
-      call put('t0', i - 1, kcall + 1, t(i,1)); call put('q0', i - 1, kcall + 1, q(i,1))
+      call put('t0', i - 1, kcall + 1, t0(i,2)); call put('q0', i - 1, kcall + 1, q0(i,2))
       call put('t', i - 1, kcall + 1, t(i,2)); call put('q', i - 1, kcall + 1, q(i,2))
       call put('active', i - 1, kcall + 1, merge(1.0_jprb, 0.0_jprb, active(i)))
       call put('liquid', i - 1, kcall + 1, merge(1.0_jprb, 0.0_jprb, liquid(i)))
