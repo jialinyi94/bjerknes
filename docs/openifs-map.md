@@ -43,7 +43,9 @@ Line counts include comments and declarations. Another 55 control routines (22,0
 
 **Version 1 is not on this path.** It covers the finite-difference branch of `GPHPRE` and `GPGEO`. The default is finite elements (`LVERTFE=.TRUE.`, with the newer spline operators, `LVFE_ECMWF=.FALSE.`), where even the layer quantity `delta` has a different formula: Δp/p at the full level instead of a logarithm. Version 1's definitions and continuous theorems can be reused; its discrete theorems do not carry over automatically.
 
-**Options not reached, and not planned:** non-hydrostatic dynamics, Eulerian advection, predictor-corrector steps, stretched grids and limited-area versions, fast Legendre transforms (only above wavenumber 1280), mass fixers, atmospheric chemistry and prognostic aerosol, stochastic physics, the ocean model, urban surfaces, the older and simplified physics schemes, and other radiation solvers.
+**Options not reached, and not planned:** non-hydrostatic dynamics, Eulerian advection, predictor-corrector steps, stretched grids and limited-area versions, fast Legendre transforms (only above wavenumber 1280), atmospheric chemistry and prognostic aerosol, stochastic physics, the ocean model, urban surfaces, the older and simplified physics schemes, and other radiation solvers.
+
+**Mass fixers are off by default but used in operations.** According to the documentation (Part III, 3.2.6), operational forecasts correct the total mass of air, and ensemble forecasts also correct water vapour and cloud. We keep to the defaults for now. They would make a good later addition: that the corrected field has exactly the required mass is a clean theorem.
 
 ## 3. Block by block
 
@@ -51,7 +53,7 @@ Line counts include comments and declarations. Another 55 control routines (22,0
 
 ### Vertical
 
-- **Targets.** The integral operator is exact on its spline space. Setup rescales the layer coefficients so that the coefficient of surface pressure integrates to one; show that the surface pressure tendency is then exactly the integrated mass divergence. Full-level pressures are ordered. Decide whether the column energy identity of version 1 survives with finite elements; if not, give a counterexample and bound the error.
+- **Targets.** Find the functions on which the integral operator is exact; the new operators assume zero slope at the top and at the surface (Part III, 2.2.2). The two layer coefficients must integrate to 0 and to 1 (eq. 2.28), and setup rescales both (`SUVFE_ADJUST_AB`). Show that the rescaling achieves this exactly in real arithmetic, so that layer pressure thicknesses integrate to the surface pressure, and that the surface pressure tendency is the integrated mass divergence. Full-level pressures are ordered. Decide whether the column energy identity of version 1 survives with finite elements; if not, give a counterexample and bound the error.
 - **Comparison.** Most routines take plain arrays and small derived types, so they can be compiled alone, as `GPHPRE` and `GPGEO` are now. The matrices from setup are compared first.
 - **Hardest.** The mass matrix of the spline basis must be invertible, and its inverse is only computed in floating point.
 
@@ -69,13 +71,13 @@ Line counts include comments and declarations. Another 55 control routines (22,0
 
 ### Semi-Lagrangian advection
 
-- **Targets.** Interpolation weights sum to one and reproduce cubic polynomials. With the limiter, no new maximum or minimum appears, so non-negative water stays non-negative. The iteration for the departure point converges when the time step times the wind gradient is small enough; the code does a fixed number of iterations, so bound the remaining error. Advection does **not** conserve mass exactly; show this with an example.
+- **Targets.** Interpolation weights sum to one and reproduce cubic polynomials. With the limiter, no new maximum or minimum appears, so non-negative water stays non-negative. The departure point is found in Cartesian coordinates by a fixed number of iterations, starting from the result of the previous step (Part III, 3.2.3). The iteration converges when the time step times the wind gradient is small enough; bound the remaining error, and the effect of moving the point back onto the sphere. In the stratosphere the vertical part switches smoothly between a first-order and a second-order formula (3.2.4); show that the result always lies between the two. The vertical filter on temperature (3.2.5) keeps constants and creates no new extremes before interpolation. Advection does **not** conserve mass exactly (3.2.6); show this with an example.
 - **Comparison.** The weight and interpolation routines take plain arrays and can be tested alone. The trajectory needs more of the model's data types.
 - **Hardest.** Departure points on the sphere, and the largest routines of the dynamical core (`LARCINB`, `LAPINEB`, `LASCAW`).
 
 ### Horizontal diffusion, filter and friction
 
-- **Targets.** Every wave is multiplied by a factor between 0 and 1. Check that the factor is 1 for the global mean. Temperature needs care: its diffusion includes a surface pressure term.
+- **Targets.** Every wave is multiplied by a factor between 0 and 1. The spectral diffusion, including the extra damping near the top, leaves the zonal mean alone (Part III, 2.2.11; the code agrees, `LM0DAMP=.FALSE.`). With 91 levels or fewer a separate friction does slow the zonal-mean wind. Temperature needs care: its diffusion includes a surface pressure term.
 - **Comparison.** `SPFILT`, `FSPGLH` and the unstretched branch of `SPCHOR`, on random coefficients.
 - **Hardest.** Nothing deep; the setup of the coefficients has many special cases.
 
@@ -130,6 +132,7 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 
 All entries are 0 because version 1 covers a branch that is not the default; the list marks `GPHPRE` and `GPGEO` as `other branch`. Every later pull request that changes a count updates this table, the list and the README.
 
-## 6. Documents we need
+## 6. Documents
 
-The source comments refer to the *IFS Documentation* for most formulas. We have not read it. We need, for cycle 48r1, the part on dynamics and numerical procedures now, and the part on physical processes before step 7. The newer finite-element operators are referred to the ALADIN-NH documentation.
+- *IFS Documentation – Cy48r1, Part III: Dynamics and Numerical Procedures*, ECMWF, 2023, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cited above as "Part III" with the section number; its content is paraphrased. We checked sections 2.2.2, 2.2.4, 2.2.7, 2.2.11, 3.1.6 and 3.2.3 to 3.2.7 against this map. Where the documentation and the code differ, we follow the code and say so. It describes the operational setup, which is not always the default. One difference found so far: section 3.1.6 puts the Coriolis terms into the advected wind and names the implicit treatment only as an alternative, while the code's default is the implicit one (`LIMPF=.TRUE.`, `LADVF=.FALSE.` in `sudyn.F90`). It leaves the construction of the new finite-element operators to Vivoda et al. (2018).
+- The part on physical processes is needed before step 7, and the part on waves before step 8. We have not read them.
