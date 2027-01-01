@@ -13,7 +13,7 @@ open Bjerknes.Physics
 
 namespace BjerknesTest.CloudConversion
 
-/-- A step in which a third of what is there at the start would merge, at the rate of the start, per amount left. -/
+/-- At the rate of the start, a third of the droplets would merge in the step. The program leaves 3/4. -/
 example : left (1 / 3 * 1 * 1 ^ (2 : ℝ)) 1 = 3 / 4 := by norm_num [left]
 
 example : left (1 / 3 * 1 * 1 ^ (2 : ℝ)) 1 ≤ exactLeft 2 (1 / 3) 1 1 :=
@@ -33,8 +33,16 @@ example : left (1 * 2 ^ (2 : ℝ)) 2 < left (1 * 1 ^ (2 : ℝ)) 1 :=
 example : left (1 * 2 ^ (2 : ℝ)) 2 = 2 / 5 := by norm_num [left]
 example : left (1 * 1 ^ (2 : ℝ)) 1 = 1 / 2 := by norm_num [left]
 
-/-- Snow collects with the largest number that the program allows. -/
+/-- Below the amount 1, more at the start leaves more at the end. -/
+example : left (1 * (1 / 2) ^ (2 : ℝ)) (1 / 2) < left (1 * 1 ^ (2 : ℝ)) 1 :=
+  left_strictMonoOn (p := 2) (c := 1) (q := 1) (by norm_num) (by norm_num) (by norm_num)
+    ⟨by norm_num, by norm_num⟩ ⟨by norm_num, le_rfl⟩ (by norm_num)
+
+/-- Snow that collects droplets with a number below the largest, 1. -/
 example : (4 : ℝ) / (1 + 1) ≤ left (3 / 4) 4 := le_left (by norm_num) (by norm_num) (by norm_num)
+
+example : 0 < left 1 4 := left_pos (by norm_num) (by norm_num)
+example : 4 * Real.exp (-1) ≤ left 1 4 := exp_le_left (by norm_num) (by norm_num)
 
 /-- Ice at the critical amount, in a step of 3600 s at 0 °C: at least 1 of 4.6 parts is left. -/
 example : (1 : ℝ) / (1 + 3.6) ≤ left (aggregation 3.6 1 1) 1 :=

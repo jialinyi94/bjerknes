@@ -7,18 +7,21 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 /-!
 # Cloud water that becomes rain or snow in the cloud scheme
 
-In `CLOUDSC` (`arpifs/phys_ec/cloudsc.F90`, CY48R1.1) cloud droplets merge into rain (4.3, by default `IWARMRAIN =
-3`), ice crystals merge into snow (4.8), and snow collects droplets (4.9). Each process gives a number `r` to the
-implicit solve, which alone would leave `q / (1 + r)` of the amount `q` (`left`). So no step uses up the cloud water.
+In `CLOUDSC` (`arpifs/phys_ec/cloudsc.F90`, CY48R1.1) cloud droplets merge into rain (4.3, with the default setting
+`IWARMRAIN = 3`), ice crystals merge into snow (4.8), and snow collects droplets (4.9). Each process gives a number `r`
+to the implicit solve, which alone would leave `q / (1 + r)` of the amount `q` (`left`). So none of them alone uses up
+the cloud water (`left_pos`).
 
-**Droplets that merge.** The rate is that of Khairoutdinov and Kogan (2000): the water `q` per area of cloud decreases
-by `c * q ^ (p + 1)` per second, with `p` = 1.47. The program takes `r = c * t * q ^ p` from the start of the step
-`t`.
+**Droplets that merge.** The rate is that of Khairoutdinov and Kogan (2000): the droplets `q`, per kg of cloudy air,
+decrease by `c * q ^ (p + 1)` per second, with `p` = 1.47. The program takes `r = c * t * q ^ p` for the step `t`, with
+the `q` from the start of the scheme.
 * `exactLeft_hasDerivAt`, `exactLeft_zero`: the exact solution of this equation.
-* `left_le_exactLeft`: **the program never leaves more cloud water than the exact solution**, so this process alone
-  never makes too little rain.
-* `exactLeft_le`: with the exact solution, more water at the start leaves more at the end. `left_strictAntiOn`: **with
-  the program, more water at the start leaves less at the end**, once `(p - 1) * r` is at least 1.
+* `left_le_exactLeft`: **the program never leaves more droplets than the exact solution**, so this process alone never
+  makes too little rain. This needs `p ≥ 1`. For a rate proportional to the amount, as for snow that collects droplets,
+  it is the other way round (`exp_le_left`).
+* `exactLeft_le`: with the exact solution, more droplets at the start leave more at the end. With the program this holds
+  only as long as `(p - 1) * r` is at most 1 (`left_strictMonoOn`). **Beyond that, more droplets at the start leave less
+  at the end** (`left_strictAntiOn`).
 
 Over the sea and with a time step of 3600 s this begins at about 4 g of droplets per kg of cloudy air, and with 900 s
 at about 11 g. This is much for a cloud. At 1 g and 3600 s the program leaves 79.5 % and the exact solution 80.4 %.
@@ -26,9 +29,8 @@ at about 11 g. This is much for a cloud. At 1 g and 3600 s the program leaves 79
 **Limited rates.**
 * `aggregation_mem`: the number for ice that becomes snow is at most the time step divided by 1000 s. The program
   limits the number for snow that collects droplets to 1.
-* `le_left`: if `r` is at most `R`, at least `q / (1 + R)` is left. So snow alone collects at most half of the
-  droplets in a step, and the merging of crystals alone leaves at least `1 / (1 + 3.6)` of the ice in a step of 3600
-  s.
+* `le_left`: if `r` is at most `R`, at least `q / (1 + R)` is left. So snow alone collects at most half of the droplets
+  in a step, and in a step of 3600 s the merging of crystals alone leaves at least `1 / (1 + 3.6)` of the ice.
 
 Rain that falls through the cloud also collects droplets (4.3). Its number depends on the rain, and it is not treated
 here. Each statement is about one process alone, without what the other processes add or remove in the step, and in
@@ -48,14 +50,22 @@ noncomputable def left (r q : ℝ) : ℝ := q / (1 + r)
 noncomputable def exactLeft (p c q t : ℝ) : ℝ := (q ^ (-p) + p * c * t) ^ (-p⁻¹)
 
 /-- `ZSNOWAUT` in 4.8: `z` is the time step divided by 1000 s, times a factor that decreases with cooling, and `l` is
-the critical amount `RLCRITSNOW`. -/
+the critical amount `RLCRITSNOW`. `q` is the ice per kg of cloudy air, after growth and what falls in from above. -/
 noncomputable def aggregation (z l q : ℝ) : ℝ := z * (1 - exp (-(q / l) ^ 2))
 
 variable {p c q q' t r R z l : ℝ}
 
-/-- Less than `R` takes place, so more is left. -/
+theorem left_pos (hq : 0 < q) (hr : 0 ≤ r) : 0 < left r q := div_pos hq (by linarith)
+
+/-- If the number is at most `R`, at least `q / (1 + R)` is left. -/
 theorem le_left (hq : 0 ≤ q) (hr : 0 ≤ r) (h : r ≤ R) : q / (1 + R) ≤ left r q :=
   div_le_div_of_nonneg_left hq (by linarith) (by linarith)
+
+/-- For a rate proportional to the amount, the exact solution `q * exp (-r)` leaves less than the program. -/
+theorem exp_le_left (hq : 0 ≤ q) (hr : 0 ≤ r) : q * exp (-r) ≤ left r q := by
+  rw [left, div_eq_mul_inv, exp_neg]
+  gcongr
+  linarith [add_one_le_exp r]
 
 theorem aggregation_mem (hz : 0 ≤ z) : 0 ≤ aggregation z l q ∧ aggregation z l q ≤ z := by
   have h : exp (-(q / l) ^ 2) ≤ 1 := exp_le_one_iff.2 (neg_nonpos.2 (sq_nonneg _))
@@ -101,25 +111,40 @@ theorem left_le_exactLeft (hp : 1 ≤ p) (hc : 0 ≤ c) (hq : 0 < q) (ht : 0 ≤
         rw [← rpow_mul l0.le, neg_mul_neg, mul_inv_cancel₀ p0.ne', rpow_one]
     _ ≤ exactLeft p c q t := rpow_le_rpow_of_nonpos b key (by simpa using p0.le)
 
-/-- **With the program, more cloud water at the start leaves less at the end**, from the amount `q` on for which
-`(p - 1) * r` is 1. -/
+private theorem left_hasDerivAt (hc : 0 ≤ c) {x : ℝ} (hx : 0 < x) :
+    HasDerivAt (fun x => left (c * x ^ p) x) ((1 - (p - 1) * (c * x ^ p)) / (1 + c * x ^ p) ^ 2) x := by
+  have n : 1 + c * x ^ p ≠ 0 := by positivity
+  have e : x ^ p = x * x ^ (p - 1) := by rw [rpow_sub_one hx.ne']; field_simp
+  refine ((hasDerivAt_id x).div (((hasDerivAt_rpow_const (Or.inl hx.ne')).const_mul c).const_add 1) n).congr_deriv ?_
+  congr 1
+  rw [e, id]
+  ring
+
+/-- With the program, more droplets at the start leave more at the end, up to an amount `q` for which `(p - 1) * r` is
+at most 1. `c` contains the time step. -/
+theorem left_strictMonoOn (hp : 1 < p) (hc : 0 < c) (h : (p - 1) * (c * q ^ p) ≤ 1) :
+    StrictMonoOn (fun x => left (c * x ^ p) x) (Ioc 0 q) := by
+  refine strictMonoOn_of_deriv_pos (convex_Ioc 0 q)
+    (fun x hx => (left_hasDerivAt hc.le hx.1).continuousAt.continuousWithinAt) fun x hx => ?_
+  rw [interior_Ioc] at hx
+  have x0 := hx.1
+  rw [(left_hasDerivAt hc.le x0).deriv]
+  have l : x ^ p < q ^ p := rpow_lt_rpow x0.le hx.2 (by linarith)
+  have : (p - 1) * (c * x ^ p) < (p - 1) * (c * q ^ p) := by
+    have := sub_pos.2 hp
+    gcongr
+  exact div_pos (by linarith) (by positivity)
+
+/-- **With the program, more droplets at the start leave less at the end**, from an amount `q` on for which
+`(p - 1) * r` is at least 1. `c` contains the time step. -/
 theorem left_strictAntiOn (hp : 1 < p) (hc : 0 < c) (hq : 0 < q) (h : 1 ≤ (p - 1) * (c * q ^ p)) :
     StrictAntiOn (fun x => left (c * x ^ p) x) (Ici q) := by
-  have d : ∀ x, 0 < x → HasDerivAt (fun x => left (c * x ^ p) x)
-      ((1 - (p - 1) * (c * x ^ p)) / (1 + c * x ^ p) ^ 2) x := by
-    intro x hx
-    have n : 1 + c * x ^ p ≠ 0 := by positivity
-    have e : x ^ p = x * x ^ (p - 1) := by rw [rpow_sub_one hx.ne']; field_simp
-    refine ((hasDerivAt_id x).div (((hasDerivAt_rpow_const (Or.inl hx.ne')).const_mul c).const_add 1) n).congr_deriv ?_
-    congr 1
-    rw [e, id]
-    ring
   refine strictAntiOn_of_deriv_neg (convex_Ici q)
-    (fun x hx => (d x (hq.trans_le hx)).continuousAt.continuousWithinAt) fun x hx => ?_
+    (fun x hx => (left_hasDerivAt hc.le (hq.trans_le hx)).continuousAt.continuousWithinAt) fun x hx => ?_
   rw [interior_Ici] at hx
   have x0 : 0 < x := hq.trans hx
-  rw [(d x x0).deriv]
-  have : q ^ p < x ^ p := rpow_lt_rpow hq.le hx (by linarith)
+  rw [(left_hasDerivAt hc.le x0).deriv]
+  have l : q ^ p < x ^ p := rpow_lt_rpow hq.le hx (by linarith)
   have : (p - 1) * (c * q ^ p) < (p - 1) * (c * x ^ p) := by
     have := sub_pos.2 hp
     gcongr
