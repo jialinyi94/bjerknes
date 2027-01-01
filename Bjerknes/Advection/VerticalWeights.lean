@@ -4,7 +4,6 @@ public import Bjerknes.Advection.Interpolation
 public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -19,7 +18,7 @@ filter acts where the model levels are levels of constant pressure. It multiplie
   multiple of the second divided difference of the values around it.
 * `smooth_linear`: constants and linear fields are not changed.
 * `smooth_mem`: smoothing makes **no new extremes** before interpolation, if the strength is at most the ratio of
-  neighbouring layer distances. The strength is at most 1/100 (`filterStrength_mem`; the program adds it at most twice).
+  neighbouring layer distances. The strength is at most 1/100 (`levelStrength_mem`).
 * `verticalWeight_linear`: with cubic or linear weights, linear fields are reproduced.
 -/
 
@@ -27,8 +26,8 @@ filter acts where the model levels are levels of constant pressure. It multiplie
 
 namespace Bjerknes.Advection
 
-/-- `VSLVF` of `SUVSLETA` times three weights. The strength `e` is `filterStrength` at the first of the four
-levels, times the number of half levels next to it, 0 to 2, that are levels of constant pressure. -/
+/-- `VSLVF` of `SUVSLETA` times three weights. The strength `e` is `levelStrength` at the first of the four
+levels. -/
 def filterWeights {K : Type*} [Field K] (x : Fin 4 → K) (e : K) (w : Fin 3 → K) : Fin 3 → K :=
   let d := x 1 - x 2
   ![(1 - e * d / (x 0 - x 1)) * w 0 + e * d / (x 1 - x 3) * w 1,
@@ -138,6 +137,23 @@ theorem filterStrength_mem (p : ℝ) : filterStrength p ∈ Set.Icc 0.0005 0.005
     exact div_le_self (by norm_num) (le_add_of_nonneg_right (by positivity))
   constructor <;> rw [filterStrength] <;> linarith
 
+open Classical in
+/-- `ZP_LEV_H`: one if the half levels from the top down to `k` are levels of constant pressure, so that `B` is zero. -/
+noncomputable def flat (B : ℕ → ℝ) (k : ℕ) : ℝ := if ∀ i ≤ k, B i = 0 then 1 else 0
+
+/-- The strength of the filter for four levels that start at `l ≥ 1`, with `p` the standard pressure. -/
+noncomputable def levelStrength (B p : ℕ → ℝ) (l : ℕ) : ℝ := filterStrength (p l) * (flat B (l - 1) + flat B l)
+
+theorem levelStrength_mem (B p : ℕ → ℝ) (l : ℕ) : levelStrength B p l ∈ Set.Icc 0 (1 / 100) := by
+  have h := filterStrength_mem (p l)
+  have f (k : ℕ) : flat B k ∈ Set.Icc 0 1 := by rw [flat]; split <;> simp
+  have f1 := f (l - 1); have f2 := f l
+  have h0 : 0 ≤ filterStrength (p l) := le_trans (by norm_num) h.1
+  refine ⟨mul_nonneg h0 (add_nonneg f1.1 f2.1), ?_⟩
+  calc filterStrength (p l) * (flat B (l - 1) + flat B l) ≤ 0.005 * 2 :=
+        mul_le_mul h.2 (by linarith [f1.2, f2.2]) (add_nonneg f1.1 f2.1) (by norm_num)
+    _ = 1 / 100 := by norm_num
+
 /-- `LASCAW_VINTW` for a point between the levels `l + 1` and `l + 2` of `n`, where `eta` gives the levels. Near the top
 and the bottom, where four levels do not exist, two levels are used. -/
 def verticalWeight {K : Type*} [Field K] (n : ℕ) (eta : ℕ → K) (l : ℕ) (t : K) : Fin 3 → K :=
@@ -147,15 +163,15 @@ def verticalWeight {K : Type*} [Field K] (n : ℕ) (eta : ℕ → K) (l : ℕ) (
     ![1 - d, d, 0]
 
 /-- **At every level, fields that are linear in the vertical coordinate are reproduced.** -/
-theorem verticalWeight_linear {eta : ℕ → ℝ} (hη : StrictMono eta) (n l : ℕ) (t a b : ℝ) :
+theorem verticalWeight_linear {eta : ℕ → ℝ} (hη : Function.Injective eta) (n l : ℕ) (t a b : ℝ) :
     weightedValue (verticalWeight n eta l t) (fun i => a + b * eta (l + i)) = a + b * t := by
   rw [verticalWeight]
   split
   · have h := weightedValue_cubicWeight_eval (x := fun i : Fin 4 => eta (l + i))
-      (fun i j h => Fin.ext (by have := hη.injective h; omega)) t (p := Polynomial.C a + Polynomial.C b * Polynomial.X)
+      (fun i j h => Fin.ext (by have := hη h; omega)) t (p := Polynomial.C a + Polynomial.C b * Polynomial.X)
       (by compute_degree!)
     simpa using h
-  · have h : eta (l + 2) - eta (l + 1) ≠ 0 := sub_ne_zero.2 (hη.injective.ne (by omega))
+  · have h : eta (l + 2) - eta (l + 1) ≠ 0 := sub_ne_zero.2 (hη.ne (by omega))
     simp [weightedValue]
     field_simp
     ring
