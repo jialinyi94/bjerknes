@@ -44,8 +44,8 @@ point; the wind is also turned to the directions at the arrival point.
   up: it depends on the first and the last step only.
 
 For moving air, `BjerknesTest/Coupling.lean` has an example where averaging changes the sum over the points. `SLTEND`
-also removes supersaturation afterwards, and `QNEGAT` negative humidity (`HumidityBorrowing`). Neither is included here.
-Everything is in exact arithmetic.
+also removes supersaturation afterwards (`SupersaturationCheck`), and `QNEGAT` negative humidity (`HumidityBorrowing`).
+Neither is included here. Everything is in exact arithmetic.
 -/
 
 @[expose] public section
