@@ -197,8 +197,10 @@ def siMatrix {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (R κ Tr pr
     Matrix (Fin n) (Fin n) K :=
   Matrix.of fun k j => siOperator n M R κ Tr pr r dp p (fun i => if i = j then 1 else 0) k
 
-/-- `siMatrix` applies `B`, so `B` is linear and depends only on the `n` layers. `D` may have any values outside the `n` layers. -/
-theorem siMatrix_mulVec (D : ℕ → ℝ) (k : Fin n) :
+/-- `siMatrix` applies `B`, so `B` is linear and depends only on the `n` layers. `D` may have any values
+outside them. -/
+theorem siMatrix_mulVec {K : Type*} [Field K] {M : ℕ → ℕ → K} {R κ Tr pr : K} {r dp p : ℕ → K}
+    (D : ℕ → K) (k : Fin n) :
     (siMatrix n M R κ Tr pr r dp p).mulVec (fun j => D j) k = siOperator n M R κ Tr pr r dp p D k := by
   have a (k : ℕ) : integralAbove n M (fun j => D j * dp j * r j) k
       = ∑ i : Fin n, integralAbove n M (fun j => (if j = i then 1 else 0) * dp j * r j) k * D i := by
