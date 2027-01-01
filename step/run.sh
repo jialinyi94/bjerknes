@@ -9,6 +9,7 @@ names=$1/ifs-test/share/ifs_test/namelist
 mkdir -p "$2"
 cd "$2"
 # History files and post-processing are set for step 99 only, which is never reached.
+# NFRRES=1 writes a restart file after the step, with the state in full precision.
 # The model stops if a namelist group is missing, so OpenIFS's own file with every group comes last.
 cat > fort.4 <<'NML'
 &NAMARG

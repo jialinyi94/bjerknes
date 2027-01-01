@@ -54,22 +54,6 @@ jobs:
           path: ${{ env.OIFS }}
           key: openifs-${{ hashFiles('step/build.sh') }}
       - run: step/run.sh "$OIFS" "$RUNNER_TEMP/step"
+      - run: python3 step/check_state.py "$RUNNER_TEMP/step"
       - if: always()
         run: cat "$RUNNER_TEMP"/step/NODE.001_01 "$RUNNER_TEMP"/step/drhook.prof.*
-      - run: |
-          cd "$RUNNER_TEMP/step" && ls -l
-          python3 - <<'P'
-          import struct,math
-          b=open('srf0000000100.0001','rb').read()
-          L,N=19,506
-          w=[]
-          for m in range(22):
-              for n in range(m,22): w+= [1,0] if m==0 else [2,2]
-          def rd(o,k): return struct.unpack_from('>%dd'%k,b,o)
-          def rms(c): return math.sqrt(sum(x*x*y for x,y in zip(c,w)))
-          for f,name in enumerate(('vor','div','T')):
-              v=rd(4+f*L*N*8,L*N)
-              r=[rms(v[l::L]) for l in range(L)]
-              print(name,repr(sum(r)/L),repr(r[0]),repr(r[-1]))
-          print('lnps',repr(rms(rd(4+3*L*N*8+4,N))))
-          P
