@@ -12,7 +12,7 @@ GPGEO	step	vertical	arpifs/adiab/gpgeo.F90	159	Geopotential on half and full lev
 GPGRGEO	step	vertical	arpifs/adiab/gpgrgeo.F90	318	Horizontal gradient of geopotential	yes	yes	no
 GPGRP	step	vertical	arpifs/adiab/gpgrp.F90	181	Pressure gradient force	yes	yes	no
 GP_TNDLAGADIAB_UV	step	vertical	arpifs/adiab/gp_tndlagadiab_uv.F90	173	Explicit wind tendency: pressure gradient and Coriolis	yes	yes	no
-LTINV	step	transform	contrib/ectrans/src/trans/internal/ltinv_mod.F90	319	Inverse Legendre step for one zonal wavenumber	no	no	no
+LTINV	step	transform	contrib/ectrans/src/trans/internal/ltinv_mod.F90	319	Inverse Legendre step for one zonal wavenumber	yes	yes	no
 PREPSNM	step	transform	contrib/ectrans/src/trans/internal/prepsnm_mod.F90	72	Selects the derivative coefficients for one wavenumber	yes	yes	no
 PRFI1B	step	transform	contrib/ectrans/src/trans/internal/prfi1b_mod.F90	108	Gathers spectral coefficients of one wavenumber	no	no	no
 VDTUV	step	transform	contrib/ectrans/src/trans/internal/vdtuv_mod.F90	135	Spectral wind from vorticity and divergence	yes	yes	no
@@ -20,14 +20,14 @@ SPNSDE	step	transform	contrib/ectrans/src/trans/internal/spnsde_mod.F90	108	Nort
 LEINV	step	transform	contrib/ectrans/src/trans/internal/leinv_mod.F90	208	Inverse Legendre transform kernel	yes	yes	no
 ASRE1B	step	transform	contrib/ectrans/src/trans/internal/asre1b_mod.F90	94	Recombines symmetric and antisymmetric parts	yes	yes	no
 FOURIER_IN	step	transform	contrib/ectrans/src/trans/internal/fourier_in_mod.F90	60	Reads Fourier coefficients of one latitude	no	no	no
-FSC	step	transform	contrib/ectrans/src/trans/internal/fsc_mod.F90	179	Scaling by latitude and east-west derivatives	no	no	no
-FTINV	step	transform	contrib/ectrans/src/trans/internal/ftinv_mod.F90	103	Inverse Fourier transform of one latitude	no	no	no
+FSC	step	transform	contrib/ectrans/src/trans/internal/fsc_mod.F90	179	Scaling by latitude and east-west derivatives	yes	yes	no
+FTINV	step	transform	contrib/ectrans/src/trans/internal/ftinv_mod.F90	103	Inverse Fourier transform of one latitude	yes	yes	no
 FFT992	step	transform	contrib/ectrans/src/trans/algor/fft992.F90	58	Real FFT for lengths 2^a 3^b 5^c	no	no	no
 BLUESTEIN_FFT	step	transform	contrib/ectrans/src/trans/algor/bluestein_mod.F90	182	FFT for other lengths	no	no	no
 FFT992_CC	step	transform	contrib/ectrans/src/trans/algor/fft992_cc.F90	129	Converts between two storage orders of Fourier coefficients	no	no	no
-FTDIR	step	transform	contrib/ectrans/src/trans/internal/ftdir_mod.F90	111	Direct Fourier transform of one latitude	no	no	no
+FTDIR	step	transform	contrib/ectrans/src/trans/internal/ftdir_mod.F90	111	Direct Fourier transform of one latitude	yes	yes	no
 FOURIER_OUT	step	transform	contrib/ectrans/src/trans/internal/fourier_out_mod.F90	59	Writes Fourier coefficients of one latitude	no	no	no
-LTDIR	step	transform	contrib/ectrans/src/trans/internal/ltdir_mod.F90	186	Direct Legendre step for one zonal wavenumber	no	no	no
+LTDIR	step	transform	contrib/ectrans/src/trans/internal/ltdir_mod.F90	186	Direct Legendre step for one zonal wavenumber	yes	yes	no
 PRFI2	step	transform	contrib/ectrans/src/trans/internal/prfi2_mod.F90	86	Splits Fourier data into symmetric and antisymmetric parts (caller)	yes	yes	no
 PRFI2B	step	transform	contrib/ectrans/src/trans/internal/prfi2b_mod.F90	86	Splits Fourier data into symmetric and antisymmetric parts	yes	yes	no
 LDFOU2	step	transform	contrib/ectrans/src/trans/internal/ldfou2_mod.F90	84	Scales wind by latitude before the direct transform	yes	yes	no

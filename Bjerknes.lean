@@ -34,6 +34,7 @@ public import Bjerknes.Numeric.LogBounds
 public import Bjerknes.Spectral.Belousov
 public import Bjerknes.Spectral.CosineSeries
 public import Bjerknes.Spectral.Epsilon
+public import Bjerknes.Spectral.Fourier
 public import Bjerknes.Spectral.GaussianLatitudes
 public import Bjerknes.Spectral.Legendre
 public import Bjerknes.Spectral.LegendreProgram
@@ -41,4 +42,5 @@ public import Bjerknes.Spectral.LegendreSlope
 public import Bjerknes.Spectral.LegendreTransform
 public import Bjerknes.Spectral.Quadrature
 public import Bjerknes.Spectral.Recurrence
+public import Bjerknes.Spectral.SphericalTransform
 public import Bjerknes.Spectral.Wind
