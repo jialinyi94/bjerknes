@@ -47,6 +47,7 @@ public import Bjerknes.Physics.CloudSolver
 public import Bjerknes.Physics.Coupling
 public import Bjerknes.Physics.HumidityBorrowing
 public import Bjerknes.Physics.Saturation
+public import Bjerknes.Physics.SaturationAdjustment
 public import Bjerknes.Physics.SupersaturationCheck
 public import Bjerknes.Spectral.Belousov
 public import Bjerknes.Spectral.CosineSeries
