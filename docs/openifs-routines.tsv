@@ -45,14 +45,14 @@ SIMPLICO	step	semi-implicit	algor/external/linalg/simplico.F90	252	Solves comple
 MXMAOP	step	semi-implicit	algor/external/linalg/mxmaop.F90	125	Matrix product used for the vertical mode transform	yes	yes	no
 LASURE	step	advection	arpifs/adiab/lasure.F90	163	Sets the scheme's time and decentring factors	no	no	no
 LASSIE	step	advection	arpifs/adiab/lassie.F90	214	Linear terms of the semi-implicit scheme at grid points	no	no	no
-LAVENT	step	advection	arpifs/adiab/lavent.F90	454	Wind used to find departure points	no	no	no
+LAVENT	step	advection	arpifs/adiab/lavent.F90	454	Wind used to find departure points	yes	yes	no
 LATTEX	step	advection	arpifs/adiab/lattex.F90	766	Explicit terms of wind, temperature and tracers before interpolation	no	no	no
 LATTEX_DNT	step	advection	arpifs/adiab/lattex_dnt.F90	404	Two-time-level extrapolation of nonlinear terms	no	no	no
 LATTES	step	advection	arpifs/adiab/lattes.F90	509	Explicit terms of the surface pressure equation	no	no	no
 LAVABO	step	advection	arpifs/adiab/lavabo.F90	299	Values above the top and below the bottom level	no	no	no
 SLEXTPOL	step	advection	arpifs/interpol/slextpol.F90	354	Extends fields across the poles	no	no	no
 LAPINEA	step	advection	arpifs/adiab/lapinea.F90	393	Trajectory step for one block of columns	no	no	no
-LARMES_XYZ	step	advection	arpifs/adiab/larmes_xyz.F90	409	Departure points by iteration in Cartesian coordinates	no	no	no
+LARMES_XYZ	step	advection	arpifs/adiab/larmes_xyz.F90	409	Departure points by iteration in Cartesian coordinates	yes	yes	no
 LARCINA	step	advection	arpifs/adiab/larcina.F90	504	Interpolates wind to the departure point	no	no	no
 LAPINEB	step	advection	arpifs/adiab/lapineb.F90	1211	Interpolation step and sum of all terms for one block	no	no	no
 LARCINB	step	advection	arpifs/adiab/larcinb.F90	1466	Interpolates all variables to the departure point	no	no	no
