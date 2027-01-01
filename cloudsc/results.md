@@ -1,0 +1,40 @@
+# Limiter and solver of the cloud scheme of OpenIFS: recorded result
+
+- **Fortran:** `cloudsc.F90` with its setup `sucldp.F90`, `ecmwf-ifs/openifs` at `91bac08fda7c75d984332f480a5f3babf5d47299`, double precision. File list: [openifs.sha256](openifs.sha256). [build.sh](build.sh) adds calls to `cloudsc.F90` that write arrays from inside it and, for state 3 only, replace one array. It checks that the file without these lines is the original.
+- **Compiler:** GNU Fortran 13.3.0, `-O2`, on GitHub's `ubuntu-24.04` image.
+- **Part compared:** sections 5.2.1 and 5.2.2 of the code: the limiter of the explicit exchanges between liquid, ice, rain, snow and vapour, the implicit solve, and the removal of small amounts.
+- **Lean:** [Cloudsc.lean](Cloudsc.lean) evaluates `limitInOrder`, `cloudMatrix`, `eliminate` and `resetSmall` with fractions. Each of the three steps starts from exactly the numbers that the Fortran has before it. The program stores what it computes more than once. It contains proofs that this gives the same as `limitInOrder` and `eliminate`.
+- **Settings:** the defaults, as `SUCLDP` computes them.
+- **State 1:** the state and rates that come with `ecmwf-ifs/dwarf-p-cloudsc` at `f7ba9f85ebd91c710496c680db037f3d46f8e82b`: 100 columns with 137 levels, time step 3600 s. File list: [data.sha256](data.sha256). The data lack some inputs of this version: convective water is divided into liquid and ice by temperature, its frozen precipitation counts as snow, and the rates of rain and snow from the dynamics are zero.
+- **State 2:** the same 10 K warmer, with twice the vapour, 20 times the cloud water, snow and convective water, and with rain.
+- **State 3:** as state 2 with little vapour, and with random exchanges in place of those that the scheme computes. Several kinds of water cannot afford their losses at once.
+- **Points:** every fifth column, and the layers in which the scheme works, 15 to 137: 2460 points for each state.
+- **Repeat it:** `cloudsc/run.sh WORK_DIR`. CI does so when these files change.
+
+All errors are within the rounding estimate.
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `CLOUDSC` | exchanges after the limiter | 184500 | 2.14e-16 | 2.25e-12 | 7.66e-2 |
+| `CLOUDSC` | solution: liquid | 7380 | 2.17e-16 | 1.81e-14 | 7.82e-2 |
+| `CLOUDSC` | solution: ice | 7380 | 1.99e-16 | 4.96e-15 | 8.65e-2 |
+| `CLOUDSC` | solution: rain | 7380 | 2.53e-16 | 1.01e-14 | 8.38e-2 |
+| `CLOUDSC` | solution: snow | 7380 | 2.46e-16 | 6.31e-15 | 7.45e-2 |
+| `CLOUDSC` | solution: vapour | 7380 | 9.22e-17 | 4.54e-15 | 6.09e-2 |
+| `CLOUDSC` | after removal of small amounts: vapour | 7380 | 6.59e-17 | 5.71e-16 | 1.81e-1 |
+| `CLOUDSC` | after removal of small amounts: others | 29520 | 0 | 0 | 0 |
+
+Errors and estimates are divided by the largest value in the column, over all points of a state. The estimates are multiples of the rounding error, chosen to be safe; they are not proved. The run fails if an error exceeds its estimate. Where the limiter has nothing to do, its estimate is zero.
+
+| | State 1 | State 2 | State 3 |
+|---|---:|---:|---:|
+| Points where the limiter acts | 509 | 519 | 2088 |
+| Points where small amounts are removed | 182 | 88 | 534 |
+| Furthest below zero after the limiter, kg/kg | 1.4e-21 | 1.0e-14 | 1.5e-5 |
+| Largest change of the water budget of a layer by the removal, kg/kg | 5.1e-16 | 1.2e-13 | 7.4e-6 |
+
+**What it shows.** On these cases this part of `CLOUDSC` computes what the definitions in Lean say, up to rounding. In states 1 and 2 the numbers also meet, exactly and at all points, the assumptions of the theorem that no kind falls below zero by more than 1e-14 (`cloudLimiter_ge`): what one kind gains another loses, only the exchanges listed in Lean occur, and the vapour can afford its losses. State 2 comes within rounding of the bound of 1e-14. State 3 does not meet them, and there the limiter leaves amounts far below zero, as the counterexample in Lean predicts.
+
+We also tried 15 wrong formulas in the Lean program. The comparison rejected each of them. States 1 and 2 alone do not show in which order the limiter treats the kinds: there every order gives the same. State 3 was added for this.
+
+**What it does not show.** The rest of `CLOUDSC` is not compared, and its results were not checked against the reference results of the data, which come from another version. That the assumptions hold in these two states does not prove that they always do. The surrounding modules are stand-ins written for this project.
