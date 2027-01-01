@@ -219,6 +219,33 @@ theorem operatorMatrix_const (hl : ∀ i c, l i (combination φ c) = ∑ j, c j 
   rw [this]
   simp [mul_comm]
 
+omit [DecidableEq ι] in
+/-- The fit matrix in another basis. -/
+theorem fitMatrix_changeBasis (hl : ∀ i c, l i (combination φ c) = ∑ j, c j * l i (φ j))
+    (P : ι → ι → ℝ) :
+    fitMatrix l (fun i => combination φ (P i)) = fitMatrix l φ * (of P)ᵀ := by
+  ext i j
+  rw [Matrix.mul_apply]
+  simp only [fitMatrix, of_apply, hl, transpose_apply, mul_comm]
+
+omit [DecidableEq ι] in
+/-- The mass matrix in another basis. -/
+theorem massMatrix_changeBasis (hψ : ∀ i, Continuous (ψ i)) (Q : ι → ι → ℝ) :
+    massMatrix (fun i => combination ψ (Q i)) = of Q * massMatrix ψ * (of Q)ᵀ := by
+  ext i j
+  have c1 (a b : ι) : Continuous fun s => Q i b * (ψ b s * ψ a s) * Q j a := by fun_prop
+  rw [Matrix.mul_apply]
+  simp only [Matrix.mul_apply, massMatrix, of_apply, transpose_apply, sum_mul, ← integral_const_mul,
+    ← integral_mul_const]
+  rw [sum_congr rfl fun a _ =>
+      (integral_finsetSum fun b _ => (c1 a b).intervalIntegrable _ _).symm,
+    ← integral_finsetSum fun a _ =>
+      (continuous_finsetSum _ fun b _ => c1 a b).intervalIntegrable _ _]
+  refine integral_congr fun s _ => ?_
+  simp only [combination, sum_mul_sum]
+  rw [sum_comm]
+  exact sum_congr rfl fun a _ => sum_congr rfl fun b _ => by ring
+
 /-- A change of basis by invertible matrices `P`, `Q` does not change the operator. -/
 theorem operatorMatrix_changeBasis (hl : ∀ i c, l i (combination φ c) = ∑ j, c j * l i (φ j))
     (hφ : ∀ i, Continuous (φ i)) (hψ : ∀ i, Continuous (ψ i)) {P Q : ι → ι → ℝ}
@@ -227,30 +254,12 @@ theorem operatorMatrix_changeBasis (hl : ∀ i c, l i (combination φ c) = ∑ j
       = operatorMatrix l φ ψ p := by
   have hPt : IsUnit (of P)ᵀ.det := by rwa [det_transpose]
   have hQt : IsUnit (of Q)ᵀ.det := by rwa [det_transpose]
-  have e1 : fitMatrix l (fun i => combination φ (P i)) = fitMatrix l φ * (of P)ᵀ := by
-    ext i j
-    rw [Matrix.mul_apply]
-    simp only [fitMatrix, of_apply, hl, transpose_apply, mul_comm]
   have e2 : evalMatrix (fun i => combination ψ (Q i)) p = evalMatrix ψ p * (of Q)ᵀ := by
     ext k i
     rw [Matrix.mul_apply]
     simp only [evalMatrix, of_apply, combination, transpose_apply, mul_comm]
   have hI (j : ι) : Continuous fun s => ∫ t in (0 : ℝ)..s, φ j t :=
     intervalIntegral.continuous_primitive (fun _ _ => (hφ j).intervalIntegrable _ _) 0
-  have e3 : massMatrix (fun i => combination ψ (Q i)) = of Q * massMatrix ψ * (of Q)ᵀ := by
-    ext i j
-    have c1 (a b : ι) : Continuous fun s => Q i b * (ψ b s * ψ a s) * Q j a := by fun_prop
-    rw [Matrix.mul_apply]
-    simp only [Matrix.mul_apply, massMatrix, of_apply, transpose_apply, sum_mul, ← integral_const_mul,
-      ← integral_mul_const]
-    rw [sum_congr rfl fun a _ =>
-        (integral_finsetSum fun b _ => (c1 a b).intervalIntegrable _ _).symm,
-      ← integral_finsetSum fun a _ =>
-        (continuous_finsetSum _ fun b _ => c1 a b).intervalIntegrable _ _]
-    refine integral_congr fun s _ => ?_
-    simp only [combination, sum_mul_sum]
-    rw [sum_comm]
-    exact sum_congr rfl fun a _ => sum_congr rfl fun b _ => by ring
   have e4 : loadMatrix (fun i => combination φ (P i)) (fun i => combination ψ (Q i))
       = of Q * loadMatrix φ ψ * (of P)ᵀ := by
     ext i j
@@ -270,9 +279,20 @@ theorem operatorMatrix_changeBasis (hl : ∀ i c, l i (combination φ c) = ∑ j
     simp only [combination, sum_mul_sum]
     rw [sum_comm]
     exact sum_congr rfl fun a _ => sum_congr rfl fun b _ => by ring
-  simp only [operatorMatrix, e1, e2, e3, e4, Matrix.mul_inv_rev, Matrix.mul_assoc]
+  simp only [operatorMatrix, fitMatrix_changeBasis hl P, e2, massMatrix_changeBasis hψ Q, e4, Matrix.mul_inv_rev, Matrix.mul_assoc]
   rw [nonsing_inv_mul_cancel_left _ _ hQ, mul_nonsing_inv_cancel_left _ _ hQt,
     mul_nonsing_inv_cancel_left _ _ hPt]
+
+omit [DecidableEq ι] in
+/-- Independence, stated with `combination`. -/
+theorem linearIndependent_of_combination (h : ∀ c : ι → ℝ, combination φ c = 0 → c = 0) :
+    LinearIndependent ℝ φ := by
+  rw [Fintype.linearIndependent_iff]
+  intro g hg i
+  refine congrFun (h g ?_) i
+  rw [← hg]
+  funext s
+  simp [combination]
 
 /-- Two bases of the same space differ by an invertible matrix. -/
 theorem exists_changeBasis {φ' : ι → ℝ → ℝ} (h : LinearIndependent ℝ φ)

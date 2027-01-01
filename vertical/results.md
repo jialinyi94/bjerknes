@@ -24,7 +24,7 @@ Differences are divided by the largest value of each quantity, over 2, 5, 19, 31
 
 The reference takes the level coefficients, the half levels in eta and the temperatures from the program's output. It checks the half levels against their formula, and that the coefficients describe an atmosphere, but a plausible error in the level table would go unnoticed.
 
-**What it shows.** On these cases the program computes the operator, the rescaled layer coefficients, the full-level pressure and the geopotential of our description up to rounding. With two layers the reference equals the matrix proved in Lean. For more layers the reference is an ordinary program, not a Lean definition, so these routines are not counted as matched in the [progress table](../docs/openifs-map.md#5-progress).
+**What it shows.** On these cases the program computes the operator, the rescaled layer coefficients, the full-level pressure and the geopotential of our description up to rounding. With two layers the reference equals the matrix proved in Lean. For more layers the reference is an ordinary program, and the Lean definition has not been evaluated numerically, so these routines are not counted as matched in the [progress table](../docs/openifs-map.md#5-progress).
 
 ## Level pressures lie inside their layers
 

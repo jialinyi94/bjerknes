@@ -1,5 +1,6 @@
 module
 
+import Bjerknes.Column.LayerOperator
 import Bjerknes.Column.OperatorExactness
 import Bjerknes.Column.TwoLevels
 
@@ -14,53 +15,11 @@ open Bjerknes.Column Set Filter Topology Polynomial
 
 namespace BjerknesTest.OperatorExactness
 
-theorem hasDerivAt_max_pow (n : ℕ) (x : ℝ) :
-    HasDerivAt (fun y : ℝ => max (y - 1 / 2) 0 ^ (n + 2))
-      ((n + 2) * max (x - 1 / 2) 0 ^ (n + 1)) x := by
-  have hp (y : ℝ) : HasDerivAt (fun y : ℝ => (y - 1 / 2) ^ (n + 2))
-      ((n + 2) * (y - 1 / 2) ^ (n + 1)) y := by
-    have := ((hasDerivAt_id y).sub_const (1 / 2)).pow (n + 2)
-    refine this.congr_deriv ?_
-    push_cast
-    simp
-  rcases lt_trichotomy x (1 / 2) with h | h | h
-  · rw [max_eq_right (by linarith), zero_pow (by omega), mul_zero]
-    refine (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq ?_
-    filter_upwards [Iio_mem_nhds h] with y hy
-    rw [max_eq_right (by linarith [mem_Iio.1 hy]), zero_pow (by omega)]
-  · subst h
-    rw [sub_self, max_self, zero_pow (by omega), mul_zero, ← hasDerivWithinAt_univ,
-      ← Iic_union_Ici (a := (1 / 2 : ℝ))]
-    refine HasDerivWithinAt.union ?_ ?_
-    · refine (hasDerivWithinAt_const _ _ (0 : ℝ)).congr (fun y hy => ?_) (by simp)
-      rw [max_eq_right (by linarith [mem_Iic.1 hy]), zero_pow (by omega)]
-    · refine ((hp (1 / 2)).hasDerivWithinAt.congr (fun y hy => ?_) (by simp)).congr_deriv (by simp)
-      rw [max_eq_left (by linarith [mem_Ici.1 hy])]
-  · rw [max_eq_left (by linarith)]
-    refine (hp x).congr_of_eventuallyEq ?_
-    filter_upwards [Ioi_mem_nhds h] with y hy
-    rw [max_eq_left (by linarith [mem_Ioi.1 hy])]
-
-theorem contDiff_max_cube : ContDiff ℝ 2 fun y : ℝ => max (y - 1 / 2) 0 ^ 3 := by
-  have d1 : deriv (fun y : ℝ => max (y - 1 / 2) 0 ^ 3) = fun y => 3 * max (y - 1 / 2) 0 ^ 2 := by
-    funext y
-    exact (hasDerivAt_max_pow 1 y).deriv.trans (by norm_num)
-  have d2 : deriv (fun y : ℝ => max (y - 1 / 2) 0 ^ 2) = fun y => 2 * max (y - 1 / 2) 0 := by
-    funext y
-    exact (hasDerivAt_max_pow 0 y).deriv.trans (by norm_num)
-  refine (contDiff_succ_iff_deriv (n := 1)).2
-    ⟨fun y => (hasDerivAt_max_pow 1 y).differentiableAt, by simp, ?_⟩
-  rw [d1]
-  refine contDiff_const.mul (contDiff_one_iff_deriv.2
-    ⟨fun y => (hasDerivAt_max_pow 0 y).differentiableAt, ?_⟩)
-  rw [d2]
-  fun_prop
-
 theorem spline_isCubicSpline (b : Fin 4 → ℝ) : IsCubicSpline {1 / 2} (spline b) where
   contDiff := by
     unfold spline
     exact (by fun_prop : ContDiff ℝ 2 fun s : ℝ => b 0 * s + b 1 * s ^ 2 + b 2 * s ^ 3).add
-      (contDiff_const.mul contDiff_max_cube)
+      (contDiff_const.mul (contDiff_truncatedCube _))
   eventuallyEq x hx := by
     have hx : x ≠ 1 / 2 := by simpa using hx
     rcases lt_or_gt_of_ne hx with h | h
