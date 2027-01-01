@@ -111,7 +111,8 @@ example : (layer.evaporate (liquidPart 38) (warm, 0.01)).1 ≤ warm ∧
     refine le_trans (le_min ?_ ?_) n <;> linarith
   linarith
 
-/-- **Moist air of the updraught of shallow convection: all hypotheses of `condense_mem` hold together.** Vapour condenses. -/
+/-- **Moist air of the updraught of shallow convection: all hypotheses of `condense_mem` hold together.**
+Vapour condenses. -/
 example : 273.16 ≤ (layer.condense allLiquid (273.16, 0.008)).1 ∧
     (layer.step allLiquid (273.16, 0.008)).2 ≤ (layer.condense allLiquid (273.16, 0.008)).2 ∧
     (layer.condense allLiquid (273.16, 0.008)).2 ≤ 0.008 ∧

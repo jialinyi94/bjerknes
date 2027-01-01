@@ -92,7 +92,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   IO.println s!"{still} of {7 * points} points must stay as they are. Of the others, {mixed} start with a mix of \
     liquid and ice and {ice} with ice only. At {capped} the cap on the vapour pressure acts. At {back} the second step \
     goes back.\n\nWhere all is liquid and the cap does not act, no supersaturation is left. With a mix of liquid and \
-    ice before, between or after the steps, some is left at {left} of {partly} points. The humidity is up to {short (100 * largest)} % \
-    above saturation.\n"
+    ice before, between or after the steps, some is left at {left} of {partly} points. The humidity is up to \
+    {short (100 * largest)} % above saturation.\n"
 
 def main (args : List String) : IO UInt32 := compareAll compareFile args
