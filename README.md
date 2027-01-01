@@ -2,7 +2,7 @@
 
 A Lean 4 library of meteorology. It starts from basic atmospheric physics and works towards the dynamical core of OpenIFS and incremental 4D-Var data assimilation.
 
-**Status:** early development. So far it has the discrete formulas of a single column with three exact identities, proved rational bounds for the logarithm, and a harness that runs two OpenIFS routines. The two sides have not been compared yet. The first version covers a single column of air: pressure and geopotential from surface pressure and layer temperatures, compared with two OpenIFS routines. See [the design](docs/design.md).
+**Status:** early development. The first topic is a single column of air: pressure and geopotential from surface pressure and layer temperatures. The library derives the discrete formulas of OpenIFS from hydrostatic balance and the gas law, and proves their ordering, their error in an isothermal atmosphere, and three exact identities. Two unmodified OpenIFS routines agree with these formulas up to rounding on 64 synthetic cases ([results](compare/results.md)). See [the design](docs/design.md) for the scope, and for what is not claimed.
 
 ## Checking the proofs
 
@@ -11,6 +11,12 @@ Install [elan](https://github.com/leanprover/elan), then run:
 ```
 lake exe cache get
 ./check.sh
+```
+
+To repeat the comparison with OpenIFS, which also needs `gfortran`, `python3` and `curl`:
+
+```
+compare/run.sh WORK_DIR
 ```
 
 ## Name
