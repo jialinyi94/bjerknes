@@ -15,14 +15,17 @@ starts from the result.
   variable, `slow` the term `atDeparture` of `TimeScheme.lean`. `LARCINA` also uses `slow`, for the wind in the
   iteration for the departure point.
 * `LAPINEB`: `newWind`, `newTemperature`, `newPressure`. The new values of water are the interpolated ones.
+  These are the values after `CPGLAG` has added the implicit part, see `TimeScheme.lean`. Physics is not included.
 
 * `wind_const` and the following theorems: **every interpolation keeps uniform fields**, for any weights.
-* `vapour_mem`, `condensate_mem`: **water stays in the range of the eight points around the departure point**. So it stays
-  non-negative.
+* `vapour_mem`, `condensate_mem`: **water stays in the range of the eight points around the departure point**. So it
+  stays non-negative.
 * `newWind_speed`: **without forces the turning of the wind keeps its speed**.
-* `newPressure_ground`: **mountains leave no trace in the surface pressure of air at rest**. If the logarithm of surface
-  pressure differs from place to place only by the term for the height of the ground, and nothing else acts, it does not
-  change, whatever the departure point. `newTemperature_ground` is the same for temperature.
+* `newPressure_ground`: **advection over mountains does not change the surface pressure of an atmosphere in balance**.
+  If the logarithm of surface pressure differs from place to place only by the term for the height of the ground, and
+  nothing else acts, it does not change, wherever the departure points are.
+* `newTemperature_ground`: if temperature with its correction depends on the level only, the interpolation sees only the
+  variation with the level.
 -/
 
 @[expose] public section
@@ -89,7 +92,7 @@ def Stencil.temperature (low : K) (f : Around K) : K := s.high low unlimited s.f
 /-- Water vapour. -/
 def Stencil.vapour (low : K) (f : Around K) : K := s.high low limit s.plain f
 
-/-- Cloud water, cloud ice, rain and snow: `LAITRIQM3D`. -/
+/-- Cloud water, cloud ice, cloud fraction, rain and snow: `LAITRIQM3D`. -/
 def Stencil.condensate (f : Around K) : K :=
   let p := fun k : Fin 4 => f (s.level + k)
   limitInner p (full unlimited unlimited s.w (s.plain 0) p)
@@ -100,9 +103,9 @@ def Stencil.surface (f : Fin 4 → Fin 4 → K) : K := horizontal limit s.w f
 /-- The terms from the right-hand sides, and the wind in the iteration for the departure point: `LAITLI`. -/
 def Stencil.slow (f : Around K) : K := trilinear s.w s.dver fun k => f (s.level + k)
 
-/-- `LAPINEB`: the two components of the wind, from the fields `U` and `V`, the terms `Lu` and `Lv` (`atDeparture`) around
-the departure point, and the terms `ru` and `rv` (`residual`) at the arrival point. The numbers `c` and `e` are `turnCos`
-and `turnSin`. -/
+/-- `LAPINEB`: the two components of the wind, from the fields `U` and `V`, the terms `Lu` and `Lv` (`atDeparture`)
+around the departure point, and the terms `ru` and `rv` (`residual`) at the arrival point. The numbers `c` and `e` are
+`turnCos` and `turnSin`. -/
 def newWind (c e : K) (U V Lu Lv : Around K) (ru rv : K) : K × K :=
   let u := s.wind U + s.slow Lu
   let v := s.wind V + s.slow Lv
@@ -115,8 +118,10 @@ def newTemperature (low : K) (c : ℕ → K) (T L : Around K) (g : Fin 4 → Fin
 
 end Definitions
 
-/-- The logarithm of surface pressure. Each arrival level `i` has its own departure point `s i`. The results are added up
-over the column with the share `dB` of surface pressure in each layer, and the integral operator of the dynamics. -/
+/-- The logarithm of surface pressure. Each arrival level `i` has its own departure point `s i`. The results are added
+up over the column with the share `dB` of surface pressure in each layer, and the integral operator of the dynamics. As
+everywhere in `Bjerknes/Column` the layers are counted from 0 here, so `s i`, `L i` and `r i` belong to level `i + 1`.
+-/
 def newPressure {K : Type*} [Field K] [LinearOrder K] (n : ℕ) (M : ℕ → ℕ → K) (ρ dB : ℕ → K) (s : ℕ → Stencil K)
     (q g : ℕ → Fin 4 → Fin 4 → K) (L : ℕ → Around K) (r : ℕ → K) (gA : K) : K :=
   integralOfDiff n M ρ (fun i => dB i * ((s i).surface (fun j k => q i j k + g i j k) + (s i).slow (L i) + r i)) n - gA
@@ -172,7 +177,8 @@ theorem condensate_const (a : ℝ) : s.condensate (fun _ _ _ => a) = a := by
 
 theorem surface_const (a : ℝ) : s.surface (fun _ _ => a) = a := horizontal_const limit_self _ _
 
-theorem slow_const (a : ℝ) : s.slow (fun _ _ _ => a) = a := by simp [Stencil.slow, trilinear, bilinear_const, linear_self]
+theorem slow_const (a : ℝ) : s.slow (fun _ _ _ => a) = a := by
+  simp [Stencil.slow, trilinear, bilinear_const, linear_self]
 
 /-! ### Properties of the step -/
 
@@ -196,7 +202,7 @@ theorem vapour_mem (low : ℝ) {f : Around ℝ} {lo hi : ℝ} (six : s.six = tru
     · exact h 1 (by simp) j hj i hi
     · exact h 2 (by simp) j hj i hi
 
-/-- **So do cloud water, cloud ice, rain and snow.** -/
+/-- **So do cloud water, cloud ice, cloud fraction, rain and snow.** -/
 theorem condensate_mem {f : Around ℝ} {lo hi : ℝ}
     (h : ∀ k ∈ Set.Icc 1 2, ∀ j ∈ ({1, 2} : Set (Fin 4)), ∀ i ∈ ({1, 2} : Set (Fin 4)),
       f (s.level + k) j i ∈ Set.Icc lo hi) : s.condensate f ∈ Set.Icc lo hi := by
@@ -213,20 +219,20 @@ theorem newWind_speed {lA θA lD θD : ℝ} (h : 1 + inner ℝ (position lD θD)
   simp only [newWind, slow_const, add_zero, zero_add]
   linear_combination (s.wind U ^ 2 + s.wind V ^ 2) * t
 
-/-- **Temperature over mountains.** If the temperature with its correction is uniform, and nothing else acts, then it is
-the same after the step. -/
-theorem newTemperature_ground (low : ℝ) {c : ℕ → ℝ} {T : Around ℝ} {g : Fin 4 → Fin 4 → ℝ} {C : ℝ}
-    (h : ∀ k j i, T k j i + c k * g j i = C) (arrival : ℕ) (gA : ℝ) :
-    newTemperature s low c T (fun _ _ _ => 0) g arrival gA 0 = C - c arrival * gA := by
-  simp only [newTemperature, h, temperature_const, slow_const, add_zero]
+/-- **Temperature over mountains.** If the temperature with its correction depends on the level only, and nothing else
+acts, then the height of the ground at the departure point does not matter. -/ theorem newTemperature_ground (low : ℝ)
+{c : ℕ → ℝ} {T : Around ℝ} {g : Fin 4 → Fin 4 → ℝ} {C : ℕ → ℝ} (h : ∀ k j i, T k j i + c k * g j i = C k) (arrival : ℕ)
+(gA : ℝ) : newTemperature s low c T (fun _ _ _ => 0) g arrival gA 0 = s.temperature low (fun k _ _ => C k) - c arrival *
+gA := by simp only [newTemperature, h, slow_const, add_zero]
 
-/-- **Surface pressure over mountains.** -/
+/-- **Surface pressure over mountains.** The logarithm of surface pressure at the arrival point is `qA`. -/
 theorem newPressure_ground {n : ℕ} {M : ℕ → ℕ → ℝ} {ρ dB : ℕ → ℝ} (hB : integralOfDiff n M ρ dB n = 1)
-    (s : ℕ → Stencil ℝ) {q g : ℕ → Fin 4 → Fin 4 → ℝ} {C : ℝ} (h : ∀ l j i, q l j i + g l j i = C) (gA : ℝ) :
-    newPressure n M ρ dB s q g (fun _ _ _ _ => 0) (fun _ => 0) gA = C - gA := by
+    (s : ℕ → Stencil ℝ) {q g : ℕ → Fin 4 → Fin 4 → ℝ} {C qA gA : ℝ}
+    (h : ∀ l j i, q l j i + g l j i = C) (hA : qA + gA = C) :
+    newPressure n M ρ dB s q g (fun _ _ _ _ => 0) (fun _ => 0) gA = qA := by
   have e : integralOfDiff n M ρ (fun i => dB i * C) n = C * integralOfDiff n M ρ dB n := by
-    simp only [integralOfDiff, integralAbove, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
+    simpa [mul_comm] using integralOfDiff_linear (M := M) (r := ρ) C 0 dB dB n
   simp only [newPressure, h, surface_const, slow_const, add_zero, e, hB, mul_one]
+  linarith
 
 end Bjerknes.Advection

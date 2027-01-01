@@ -83,8 +83,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   -- This is `levelTable`, with the earlier entries kept.
   let mut table := #[advance c (eta[·]!) n 0 1]
   for j in [1:steps + 1] do table := table.push (advance c (eta[·]!) n j table[j - 1]!)
-  check rows path "SUVSLETA" "table of levels" (← d.values path "table" 0 0 (steps + 1)) (table.map fun k : ℕ => (k : ℚ))
-    (fun _ => 0)
+  check rows path "SUVSLETA" "table of levels" (← d.values path "table" 0 0 (steps + 1))
+    (table.map fun k : ℕ => (k : ℚ)) (fun _ => 0)
   let scale : ℚ := (4 * 8 + 2) / (4 * π)
 
   let mut out : Std.HashMap (String × ℕ) Column := {}

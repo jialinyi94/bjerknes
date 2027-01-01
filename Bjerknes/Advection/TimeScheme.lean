@@ -12,20 +12,25 @@ import Mathlib.Analysis.Calculus.MeanValue
 How OpenIFS adds up the terms of an equation along the path of an air parcel (`arpifs/adiab/`, CY48R1.1). `R` is the
 whole rate of change at the present time and `S` the part that the semi-implicit scheme treats implicitly, both
 multiplied by half the time step. A prime marks the previous time. The defaults are: two time levels, the extrapolation
-SETTLS, no first-order decentring (`VESL = 0`), and the decentring `ξ = 0.05` of the implicit terms (`XIDT`).
+SETTLS, no first-order decentring (`VESL = 0`), and no decentring `ξ` of the implicit terms (`XIDT`). The program first
+sets `XIDT` to 0.05, but then to 0 for finite elements in the vertical (`LVERTFE`) or a top above 1 hPa. The tendencies
+of physics, which the same routines interpolate (`LSLPHY`), are not included.
 
 * `LASURE`: half the time step. `LASSIE`: the implicit parts `linearU`, `linearV`, `linearTemperature`, and `siPressure`
   from `SemiImplicitMatrix.lean`.
 * `LATTEX`, `LATTES`: the rates of change, with the terms for the height of the ground.
 * `LATTEX_DNT`: `atDeparture` is interpolated to the departure point, `residual` is added at the arrival point. In the
-  first time step there is no previous time; then the present values take its place.
+  first time step there is no previous time; then the present values take its place. The program adds `residual` in two
+  parts: `R` in `LAPINEB` and `(1 + ξ) * S` in `CPGLAG`, just before the transform to spectral space.
 
 * `stepSum_exact`: **if the rates of change are linear functions of position and time, the scheme makes no error**, for
-  a parcel that moves uniformly. So it is of second order. This also holds with decentring.
+  a parcel that moves uniformly, with any decentring. A scheme of second order must have this property; the size of the
+  error for other rates is not studied. It does not hold in the first time step.
 * `residual_coriolis`: the implicit treatment removes the Coriolis terms from the extrapolated part, except for the
   decentring.
 * `pressureRate_integral`: in the equation for surface pressure, added up over the column, **the pressure gradient drops
-  out**. Divergence and the term for the height of the ground remain.
+  out**. Divergence and the term for the height of the ground remain. This is for the terms at one grid point. The
+  departure points of different layers lie in different columns, and for the terms there it does not hold in general.
 -/
 
 @[expose] public section
@@ -73,19 +78,21 @@ integral of the mass divergence over the column. -/
 def pressureRate {K : Type*} [Field K] (h vq vg P ps : K) : K := h * (vq + vg) - h * (P / ps)
 
 /-- `LATTEX`, `ZMOY1T`: the rate of change of temperature plus `c` times `groundTerm`, where `c` is `levelCorrection` in
-the layer and `c₀`, `c₁` its values at the levels above and below. The rate of temperature alone is `a`, and the
-vertical mass flux over the thickness of the layer is `w`. -/
+the layer and `c₀`, `c₁` its values at the half levels above and below (`RCORDIH`). The rate of temperature alone is
+`a`, and the vertical mass flux over the thickness of the layer is `w`. -/
 def temperatureRate {K : Type*} [Field K] (h a c c₀ c₁ vg w g : K) : K := h * c * vg + h * a + h * (c₁ - c₀) * w * g
 
-/-- **Coriolis terms.** With decentring `ξ` the residual keeps the part `-ξ` of them, without it nothing. -/
+/-- **Coriolis terms.** With decentring `ξ` the residual keeps the part `-ξ` of them, without it, as by default,
+nothing. -/
 theorem residual_coriolis (ξ h a G f u v : ℝ) :
     residual ξ (rateU h a f v) (linearU h G f v) = h * (a + (1 + ξ) * G) - ξ * (h * f * v)
       ∧ residual ξ (rateV h a f u) (linearV h G f u) = h * (a + (1 + ξ) * G) + ξ * (h * f * u) := by
   constructor <;> simp only [residual, rateU, rateV, linearU, linearV] <;> ring
 
-/-- **The pressure gradient drops out of the sum over the column.** `M` and `r` are the integral operator and its
-factors as in `Continuity.lean`, `dB` is the coefficient of surface pressure, and `v i` is the wind times the gradient
-of surface pressure. What remains is the integral of divergence times layer thickness, and the term for the ground. -/
+/-- **The pressure gradient drops out of the sum over the column above one grid point.** `M` and `r` are the integral
+operator and its factors as in `Continuity.lean`, `dB` is the coefficient of surface pressure, and `v i` is the wind
+times the gradient of surface pressure. What remains is the integral of divergence times layer thickness, and the term
+for the ground. -/
 theorem pressureRate_integral {n : ℕ} {M : ℕ → ℕ → ℝ} {r dB : ℕ → ℝ} (hB : integralOfDiff n M r dB n = 1)
     (h : ℝ) (D dp v vg : ℕ → ℝ) (ps : ℝ) :
     integralOfDiff n M r (fun i => dB i * pressureRate h (v i / ps) (vg i)
@@ -94,10 +101,9 @@ theorem pressureRate_integral {n : ℕ} {M : ℕ → ℕ → ℝ} {r dB : ℕ �
         - h / ps * integralOfDiff n M r (fun i => D i * dp i) n := by
   have add (a b : ℕ → ℝ) : integralOfDiff n M r (fun i => a i + b i) n
       = integralOfDiff n M r a n + integralOfDiff n M r b n := by
-    simp only [integralOfDiff, integralAbove, add_mul, mul_add, Finset.sum_add_distrib]
+    simpa using integralOfDiff_linear (M := M) (r := r) 1 1 a b n
   have mul (c : ℝ) (a : ℕ → ℝ) : integralOfDiff n M r (fun i => c * a i) n = c * integralOfDiff n M r a n := by
-    simp only [integralOfDiff, integralAbove, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
+    simpa using integralOfDiff_linear (M := M) (r := r) c 0 a a n
   have split : integralOfDiff n M r (fluxDivergence D dp dB v) n
       = integralOfDiff n M r (fun i => D i * dp i) n + integralOfDiff n M r (fun i => dB i * v i) n := add _ _
   set P := integralOfDiff n M r (fluxDivergence D dp dB v) n with hP
