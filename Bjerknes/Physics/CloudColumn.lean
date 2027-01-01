@@ -6,22 +6,27 @@ public import Bjerknes.Physics.CloudSolver
 /-!
 # Water and heat of a column in the cloud scheme
 
-`CLOUDSC` works through a column from the top down (`arpifs/phys_ec/cloudsc.F90`, CY48R1.1). In each layer it limits the
-explicit exchanges (`CloudLimiter`), solves for the new amounts and removes small ones (`CloudSolver`). What falls out
-of a layer and what sinks with the air around convective updraughts enters the next layer. Both are computed from the
-new amounts after the removal (`ZPFPLSX` in 5.3, `ZLCUST` in 3.3).
+`CLOUDSC` works through a column from the top down (`arpifs/phys_ec/cloudsc.F90`, CY48R1.1). In each layer it limits
+the explicit exchanges (`CloudLimiter`), solves for the new amounts and removes small ones (`CloudSolver`). What falls
+out of a layer and what sinks with the air around convective updraughts enters the next layer. Both are computed from
+the new amounts after the removal (`ZPFPLSX` in 5.3, `ZLCUST` in 3.3). We read from the code that the next layer
+receives exactly what the one above has lost; here this is part of the definition (`fromAbove`, `Computed.diag`).
 
-* `column_water`: **the water of the column changes by what convection brings and what leaves at the ground, and by
-  the gaps that the removal of small amounts leaves in each layer** (`resetSmall_budget`). The layers add no other
-  error, since the next layer receives what the one above has lost.
-* `column_gap_le`: the gaps are at most `δ` times the sum of what the rates of leaving would carry of a whole layer.
-* `column_heat`: **heat has no such gap.** The program computes the warming of a layer from the new amounts after the
-  removal (`ZFLUXQ` in 6.1). So the heat content of the column, temperature minus the latent heat of the condensed
-  water, changes only by what the water that enters and leaves carries.
+* `column_water`: **the water of the column changes by what the scheme takes from convection and what leaves at the
+  ground, and by the gaps that the removal of small amounts leaves in each layer** (`resetSmall_budget`).
+* `column_gap_le`: if the right-hand side of each solve has at most `δ` below zero in total, and `δ` is at least the
+  threshold `ε`, the gaps are at most `δ` times the sum of what the rates of leaving would carry of a whole layer.
+* `column_heat`: **temperature minus the latent heat of the condensed water has no such gap.** It changes only by what
+  the water that enters and leaves carries, because the program computes the warming from the new amounts after the
+  removal (`ZFLUXQ` in 6.1). The program's own check of the heat (`ZSUMH1` in 8) uses the same quantity. But where water
+  is lost, the air is cooled as if it had evaporated. So temperature plus the latent heat of vapour does have the gap,
+  times the latent heat; `BjerknesTest/CloudColumn.lean` has an example.
 
-The lowest layer has no convective sink, so what leaves there is precipitation. Not included: the removal of negative
-input at the start, the check for supersaturation at the end (`check_water`), and what it leaves below zero. The
-statements are about exact arithmetic and one step. They do not say that the rates are right.
+The column starts at level `NCLDTOP`; above it the scheme moves no water. The lowest layer has no convective sink, so
+what leaves there is precipitation. Not included: the cleaning of the input in section 2, which evaporates negative and
+small amounts, and all cloud water where there is hardly any cloud; and the check for supersaturation at the end
+(`check_water`), with the removal of what it leaves below zero. The statements are about exact arithmetic and one step.
+They do not say that the rates are right.
 -/
 
 @[expose] public section
@@ -36,9 +41,10 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {K : Type*} [Field K] [Linea
 structure CloudLayer (ι K : Type*) where
   /-- The mass of air per area. -/
   mass : K
-  /-- The amounts before, `ZQX`. -/
+  /-- The amounts before, `ZQX` after the cleaning in section 2. -/
   q : ι → K
-  /-- What convection brings into the layer, `PLUDELI` and `PSNDE`. -/
+  /-- What the scheme takes from convection, `PLUDELI` and `PSNDE`. It takes no liquid and ice where the updraught has
+  less than 1e-14 of them, and nothing in the lowest layer. -/
   inflow : ι → K
   /-- The explicit exchanges, `ZSOLQA`. -/
   A : ι → ι → K
@@ -155,7 +161,8 @@ theorem column_gap_le {c : ℕ → CloudLayer ι K} {δ : K} (n : ℕ)
 end Ordered
 
 /-- **The heat of a column**, divided by the heat capacity. On the left is the change of temperature minus that of the
-latent heat of the condensed water. On the right is what leaves at the ground and what convection brings. -/
+latent heat of the condensed water. On the right is what leaves at the ground and what comes from
+convection. This follows from how `warming` is written; it does not need `Computed`. -/
 theorem column_heat {c : ℕ → CloudLayer ι K} (L : ι → K) (n : ℕ) (hm : ∀ k < n, (c k).mass ≠ 0) :
     ∑ k ∈ range n, (c k).mass * ((c k).warming ε v L (fromAbove ε v c k)
         - ∑ j with j ≠ v, L j * ((c k).final ε v j - (c k).q j))
