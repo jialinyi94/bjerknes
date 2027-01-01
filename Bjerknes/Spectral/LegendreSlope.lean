@@ -28,6 +28,11 @@ open Polynomial Finset
 
 variable {m : ℕ}
 
+theorem shiftedEpsilon_sq (m k : ℕ) : shiftedEpsilon m (k + 1) ^ 2
+    = (k + 1) * (2 * m + k + 1) / ((2 * m + 2 * k + 1) * (2 * m + 2 * k + 3)) := by
+  rw [shiftedEpsilon, epsilon_sq (by omega) (by omega)]
+  congr 1 <;> push_cast <;> ring
+
 /-- The derivative of the next polynomial. -/
 theorem derivative_legendrePoly_succ (k : ℕ) :
     C ((2 * m + 2 * k + 1) * shiftedEpsilon m (k + 1)) * derivative (legendrePoly m (k + 1))
@@ -38,11 +43,8 @@ theorem derivative_legendrePoly_succ (k : ℕ) :
   have b := derivative_legendrePoly (m := m) (k + 1)
   have r := X_mul_legendrePoly (m := m) (k + 1)
   have s : (2 * m + 2 * k + 1) * (2 * m + 2 * k + 3) * shiftedEpsilon m (k + 1) ^ 2 = (k + 1) * (2 * m + k + 1) := by
-    rw [shiftedEpsilon, epsilon_sq (by omega) (by omega),
-      show (4 * ((m + (k + 1) : ℕ) : ℝ) ^ 2 - 1) = (2 * m + 2 * k + 1) * (2 * m + 2 * k + 3) by push_cast; ring]
-    push_cast
+    rw [shiftedEpsilon_sq]
     field_simp
-    ring
   replace s := congrArg (C : ℝ → ℝ[X]) s
   simp only [Nat.add_sub_cancel] at b r
   push_cast at a b ⊢
