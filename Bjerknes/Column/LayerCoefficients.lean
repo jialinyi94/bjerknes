@@ -8,9 +8,11 @@ public import Bjerknes.Column.VerticalOperator
 With finite elements the pressure thickness of a layer is `dA i + dB i * ps`, and pressure in the
 middle of a layer is the integral of these from the top. Setup first rescales `dA` and `dB`
 (`SUVFE_ADJUST_AB` in `arpifs/setup/suvert.F90`, CY48R1.1) so that they integrate to 0 and 1 over the column, as the
-continuous coefficients do.
+continuous coefficients do when pressure at the top is zero. The program does not check that it is:
+with another top pressure the thicknesses would still integrate to the full surface pressure.
 
-* `integral_adjustedB`, `integral_adjustedA`: the rescaling achieves this exactly, for any operator.
+* `integral_adjustedB`, `integral_adjustedA`: the rescaling achieves this exactly, for any operator
+  for which the two integrals used as divisors are not zero.
 * `integral_thickness_surface`: so the layer thicknesses integrate to the surface pressure.
 * `integral_thickness`: and above each level they integrate to the pressure of that level.
 
@@ -33,7 +35,9 @@ noncomputable def adjustedB (n : ℕ) (M : ℕ → ℕ → ℝ) (r dB : ℕ → 
   dB i / integralOfDiff n M r dB n
 
 /-- The factor that rescales `VDELA` on the default branch (`NVFE_INTBC = 3`). `p₀` is `VP00` and
-`dB` is already rescaled. -/
+`dB` is already rescaled. The program first divides `dB` by its integral once more; that integral is
+then 1 (`integral_adjustedB`), so the division is left out. So is `VC`, which setup also computes but
+this branch never reads. -/
 noncomputable def adjustmentFactor (n : ℕ) (M : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (p₀ : ℝ) (dA dB : ℕ → ℝ) :
     ℝ :=
   integralOfDiff n M r (fun i => dA i / p₀ + dB i) n

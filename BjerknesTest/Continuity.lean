@@ -49,6 +49,12 @@ example (ps : ℝ) :=
 /-- Nothing flows through the surface, whatever the flux divergence. -/
 example (q : ℕ → ℝ) := verticalFlux_surface integral_b q
 
+/-- A surface pressure that follows its tendency. -/
+example (q : ℕ → ℝ) :=
+  hasDerivAt_pressure (n := 2) (M := twoLevelMatrix) (r := fun _ => 2) (dA := a) (dB := b) (q := q)
+    (((hasDerivAt_id (0 : ℝ)).const_mul
+      (surfacePressureTendency 2 twoLevelMatrix (fun _ => 2) q)).congr_deriv (mul_one _)) 0
+
 /-- Uniform divergence of 1e-5 per second at 1000 hPa. -/
 example := surfacePressureTendency_uniform (ps := 100000) (1 / 100000) integral_a integral_b
 
