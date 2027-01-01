@@ -249,10 +249,10 @@ SUVFE_ADJUST_AB	setup	vertical	arpifs/setup/suvert.F90	230	Adjusts layer coeffic
 SUNH_VERTFESPLINE	setup	vertical	arpifs/setup/sunh_vertfespline.F90	545	Builds all vertical operators	no	no	no
 SUVERTFEB	setup	vertical	arpifs/setup/suvertfeb.F90	460	Builds one integral or derivative matrix	yes	yes	no
 SUVFE_OPER_SETUP	setup	vertical	arpifs/setup/suvfe_oper_setup.F90	143	Chooses bases and boundary conditions of one operator	no	no	no
-SUVFE_KNOT	setup	vertical	arpifs/setup/suvfe_knot.F90	285	Spline knots	no	no	no
-SUVFE_CPSPLINES	setup	vertical	arpifs/setup/suvfe_cpsplines.F90	263	B-spline basis as piecewise polynomials	no	no	no
-SUVFE_BASIS	setup	vertical	arpifs/setup/suvfe_basis.F90	117	Basis evaluation at the levels	no	no	no
-SUVFE_IMPLICITBC	setup	vertical	arpifs/setup/suvfe_implicitbc.F90	148	Boundary conditions built into the basis	no	no	no
+SUVFE_KNOT	setup	vertical	arpifs/setup/suvfe_knot.F90	285	Spline knots	yes	yes	no
+SUVFE_CPSPLINES	setup	vertical	arpifs/setup/suvfe_cpsplines.F90	263	B-spline basis as piecewise polynomials	yes	yes	no
+SUVFE_BASIS	setup	vertical	arpifs/setup/suvfe_basis.F90	117	Basis evaluation at the levels	yes	yes	no
+SUVFE_IMPLICITBC	setup	vertical	arpifs/setup/suvfe_implicitbc.F90	148	Boundary conditions built into the basis	yes	yes	no
 SUVFE_MATRIX	setup	vertical	arpifs/setup/suvfe_matrix.F90	476	Mass and stiffness matrices	yes	yes	no
 SETGP2VFE	setup	vertical	arpifs/module/suvfe_hlp.F90	120	Matrix from grid values to spline coefficients	yes	yes	no
 SULEG	setup	transform	contrib/ectrans/src/trans/internal/suleg_mod.F90	1190	Legendre polynomials and Gaussian weights	no	no	no

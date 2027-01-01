@@ -1,5 +1,6 @@
 module
 
+public import Bjerknes.Column.BSpline
 public import Bjerknes.Column.Conservation
 public import Bjerknes.Column.Continuity
 public import Bjerknes.Column.Continuous
