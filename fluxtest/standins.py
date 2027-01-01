@@ -13,8 +13,10 @@ def wrap(text, module, kind, variable, extra=()):
     old = text[start:end]
     names = re.findall(r"(?:::|,)\s*&?\s*&?\s*(\w+) = ", old.split("implicit none")[1].replace("\n", " "))
     new = old.replace(f"module {module}\n", f"module {module}_values\n")
-    new += f"\nmodule {module}\n  use parkind1, only : jprb\n  use {module}_values\n"
+    new += f"\n! The same under other names.\nmodule {module}_renamed\n"
     new += "".join(f"  use {module}_values, only : v_{n} => {n}\n" for n in names)
+    new += f"end module {module}_renamed\n"
+    new += f"\nmodule {module}\n  use parkind1, only : jprb\n  use {module}_values\n  use {module}_renamed\n"
     new += f"  implicit none\n  type {kind}\n"
     new += "".join(f"    real(kind=jprb) :: {n} = v_{n}\n" for n in names)
     new += "".join(f"    real(kind=jprb) :: {n} = {v}\n" for n, v in extra)
