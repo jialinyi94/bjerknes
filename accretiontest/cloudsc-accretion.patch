@@ -1,0 +1,56 @@
+From 0d9b6bdabb950ca5a036b9a29c1c90d845be1669 Mon Sep 17 00:00:00 2001
+From: jialinyi94 <373620447+jialinyi94@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 18:16:41 +0000
+Subject: [PATCH] Divide the collection of rain by snow and ice in CLOUDSC by
+ the air density
+
+The collection rate from the two size distributions is a mass per volume of air.
+The intercepts ZN0R, ZN0S and ZN0I are per m4, so the rate per kg of air needs
+the density in the denominator, as in the freezing of rain (section 4.13).
+---
+ ifs-source/arpifs/phys_ec/cloudsc.F90 | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/ifs-source/arpifs/phys_ec/cloudsc.F90 b/ifs-source/arpifs/phys_ec/cloudsc.F90
+index ea7e342..79c9ccd 100644
+--- a/ifs-source/arpifs/phys_ec/cloudsc.F90
++++ b/ifs-source/arpifs/phys_ec/cloudsc.F90
+@@ -3098,7 +3098,7 @@ DO JK=NCLDTOP,KLEV
+         ZFALLDIFF = MAX(ABS(ZFALLSPEED(JL,NCLDQR)-ZFALLSPEED(JL,NCLDQS)), &
+                     & (ZFALLSPEED(JL,NCLDQR)+ZFALLSPEED(JL,NCLDQS))/8._JPRB)
+ 
+-        ZFAC = RPI*RPI*RDENSWAT*ZEFF_PSACR*ZRHO(JL)*ZN0R(JL)*ZN0S(JL)/(ZLAMS(JL)*ZLAMR(JL)**3)
++        ZFAC = RPI*RPI*RDENSWAT*ZEFF_PSACR*ZN0R(JL)*ZN0S(JL)/(ZRHO(JL)*ZLAMS(JL)*ZLAMR(JL)**3)
+         ZRAT = ZLAMR(JL)/ZLAMS(JL)
+         ZPSACR(JL) = ZCOVPTOT(JL)*PTSPHY*ZFAC*ZFALLDIFF &
+                    & *((0.5_JPRB*ZRAT+2._JPRB)*ZRAT+5._JPRB)/ZLAMR(JL)**3 
+@@ -3142,7 +3142,7 @@ DO JK=NCLDTOP,KLEV
+         ZFALLDIFF = MAX(ABS(ZFALLSPEED(JL,NCLDQR)-ZFALLSPEED(JL,NCLDQS)), &
+                   & (ZFALLSPEED(JL,NCLDQR)+ZFALLSPEED(JL,NCLDQS))/8._JPRB)
+ 
+-        ZFAC = RPI*RPI*ZDENSNOW*ZEFF_PRACS*ZRHO(JL)*ZN0R(JL)*ZN0S(JL)/(ZLAMR(JL)*ZLAMS(JL)**3)
++        ZFAC = RPI*RPI*ZDENSNOW*ZEFF_PRACS*ZN0R(JL)*ZN0S(JL)/(ZRHO(JL)*ZLAMR(JL)*ZLAMS(JL)**3)
+         ZRAT = ZLAMS(JL)/ZLAMR(JL)
+         ZPRACS(JL) = ZCOVPTOT(JL)*PTSPHY*ZFAC*ZFALLDIFF &
+                    & *((0.5_JPRB*ZRAT+2._JPRB)*ZRAT+5._JPRB)/ZLAMS(JL)**3 
+@@ -3181,7 +3181,7 @@ DO JK=NCLDTOP,KLEV
+         ZFALLDIFF = MAX(ABS(ZFALLSPEED(JL,NCLDQR)-ZFALLSPEED(JL,NCLDQI)), &
+                     & (ZFALLSPEED(JL,NCLDQR)+ZFALLSPEED(JL,NCLDQI))/8._JPRB)
+  
+-        ZFAC = RPI*RPI*RDENSWAT*ZEFF_PIACR*ZRHO(JL)*ZN0R(JL)*ZN0I(JL)/(ZLAMI(JL)*ZLAMR(JL)**3)
++        ZFAC = RPI*RPI*RDENSWAT*ZEFF_PIACR*ZN0R(JL)*ZN0I(JL)/(ZRHO(JL)*ZLAMI(JL)*ZLAMR(JL)**3)
+         ZRAT = ZLAMR(JL)/ZLAMI(JL)
+         ZPIACR(JL) = ZCOVPTOT(JL)*PTSPHY*ZFAC*ZFALLDIFF &
+                    & *((0.5_JPRB*ZRAT+2._JPRB)*ZRAT+5._JPRB)/ZLAMR(JL)**3 
+@@ -3219,7 +3219,7 @@ DO JK=NCLDTOP,KLEV
+         ZFALLDIFF = MAX(ABS(ZFALLSPEED(JL,NCLDQR)-ZFALLSPEED(JL,NCLDQI)), &
+                   & (ZFALLSPEED(JL,NCLDQR)+ZFALLSPEED(JL,NCLDQI))/8._JPRB)
+ 
+-        ZFAC = RPI*RPI*ZDENICE*ZEFF_PRACI*ZRHO(JL)*ZN0R(JL)*ZN0I(JL)/(ZLAMR(JL)*ZLAMI(JL)**3)
++        ZFAC = RPI*RPI*ZDENICE*ZEFF_PRACI*ZN0R(JL)*ZN0I(JL)/(ZRHO(JL)*ZLAMR(JL)*ZLAMI(JL)**3)
+         ZRAT = ZLAMI(JL)/ZLAMR(JL)
+         ZPRACI(JL) = ZCOVPTOT(JL)*PTSPHY*ZFAC*ZFALLDIFF &
+                    & *((0.5_JPRB*ZRAT+2._JPRB)*ZRAT+5._JPRB)/ZLAMI(JL)**3 
+-- 
+2.43.0
+
