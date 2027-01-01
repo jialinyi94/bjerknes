@@ -1,3 +1,5 @@
+import Bjerknes.Advection.Interpolation
+import Bjerknes.Advection.Search
 import Bjerknes.Advection.TimeScheme
 import Bjerknes.Advection.DeparturePoint
 import Bjerknes.Column.Continuity
@@ -7,19 +9,19 @@ import Bjerknes.Numeric.Comparison
 import Bjerknes.Numeric.FixedPoint
 
 /-!
-# Compare the grid-point terms of a step of OpenIFS with the definitions
+# Compare dry steps of OpenIFS with the definitions
 
-Usage: `lake env lean --run step/GridTerms.lean VERTICAL STATE STATE...`, where `VERTICAL` is the output of the driver
-in `vertical/` for 19 levels, and the states are the restart files after consecutive steps.
+Usage: `lake env lean --run step/DryStep.lean VERTICAL STATE STATE...`, where `VERTICAL` is the output of the driver in
+`vertical/` for 19 levels, and the states are the restart files after consecutive steps.
 
 A restart file holds the state as spectral coefficients, and grid-point fields that the last step computed from the
-state before it, for use in the next step. We compute these fields from the coefficients in one file and compare them
-with the next file.
+state before it, for use in the next step. We compute these fields from one file and compare them with the next file:
+first the terms of the equations at the grid points, then the departure points.
 
-Column by column we evaluate the definitions of the library themselves, on fractions. Before that, the transform to the
-grid, the exponential function and `levelCorrection` are computed with 200 binary digits after the point
-(`Bjerknes/Numeric/FixedPoint.lean`). Intermediate results are rounded to 160 binary digits after the point. The
-tolerance is not a proved bound for the rounding errors of the Fortran.
+Where the definitions of the library can be evaluated on fractions, we evaluate them. The transform to the grid,
+`levelCorrection`, and all formulas with a square root, an exponential or a trigonometric function are repeated here or
+in `Bjerknes/Numeric/FixedPoint.lean`, with 200 binary digits after the point. Intermediate results are rounded to as
+many. The tolerance is not a proved bound for the rounding errors of the Fortran.
 -/
 
 open Bjerknes.Numeric Bjerknes.Column Bjerknes.Dynamics Bjerknes.Advection
@@ -71,8 +73,121 @@ def gridField (b : ByteArray) (f level : Nat) : IO (Array ℚ) :=
 /-- Largest error allowed, relative to the largest value of the quantity. -/
 def tolerance : Float := 1e-13
 
-/-- Round to 160 binary digits after the point, so that fractions stay short. -/
+/-- Round to 200 binary digits after the point, so that fractions stay short. -/
 def shorten (x : ℚ) : ℚ := (Fix.ofRat x).raw / Fix.unit
+
+/-- A table whose entries are computed in parallel, 64 at a time. The size `n` must be a multiple of 64. -/
+def parallel {α : Type} (n : Nat) (f : Nat → α) : Array α :=
+  let tasks := tabulate (n / 64) fun b => Task.spawn fun _ => tabulate 64 fun i => f (64 * b + i)
+  (tasks.map Task.get).flatten
+
+/-! ### Departure points
+
+The definitions in `DeparturePoint.lean` and `SphereWind.lean` are about real numbers, so this part repeats their
+formulas. The search, the weights and the interpolation are those of the library.
+-/
+
+/-- `NFLEVSF`: the number of levels at the top where the extrapolated vertical wind is mixed with the present one. -/
+def mixedLevels : Nat := 2
+
+/-- `switch` -/
+def share (w w' : ℚ) : ℚ := (1 - (Fix.tanh (.ofRat (-10 ^ 14 * (w * w' + 1 / 10 ^ 14)))).toRat) / 2
+
+/-- What the search and the interpolation need. Angles are in radians. -/
+structure Grid where
+  /-- Cosine and sine of the longitudes. -/
+  wave : Array (Fix × Fix)
+  /-- Sine and cosine of the latitudes, from north to south. -/
+  sinLat : Array Fix
+  cosLat : Array Fix
+  /-- The latitudes of the rows from -1 to `rows + 2`; the first two and the last two lie beyond the poles. -/
+  latitude : Array ℚ
+  /-- Points of a row per radian. -/
+  density : ℚ
+  /-- `scale` of `rowBefore`. -/
+  scale : ℚ
+  halfPi : ℚ
+  /-- The vertical coordinate: the top, the levels, and the surface. -/
+  eta : Array ℚ
+  /-- The size of a step of the table for the search in the vertical, and the table. -/
+  step : ℚ
+  table : Array Nat
+
+namespace Grid
+
+/-- `Ah` and `Bh` are the coefficients of the half levels. -/
+def make (t : Transform) (Ah Bh : Nat → ℚ) : Grid :=
+  let half := tabulate (levels + 1) fun k => shorten (Ah k / 101325 + Bh k)
+  let eta := tabulate (levels + 2) fun k => if k = 0 then half[0]! else if k = levels + 1 then half[levels]! else
+    (half[k - 1]! + half[k]!) / 2
+  let cosLat := t.μ.map fun x => Fix.sqrt (1 - x * x)
+  let lat (j : Nat) : Fix := Fix.angle t.μ[j]! cosLat[j]!
+  let steps := tableSize ((Array.range levels).foldl (fun m i => min m (half[i + 1]! - half[i]!)) 1)
+  let step := (eta[levels + 1]! - eta[0]!) / steps
+  let first := advance step (eta[·]!) levels 0 1
+  -- This is `levelTable`, with the earlier entries kept.
+  let table := (Array.range steps).foldl (fun a j => a.push (advance step (eta[·]!) levels (j + 1) a[j]!)) #[first]
+  { wave := t.wave, sinLat := t.μ, cosLat, eta, step, table
+    latitude := tabulate (rows + 4) fun j => shorten <| Fix.toRat <|
+      if j < 2 then Fix.pi - lat (1 - j) else if j < rows + 2 then lat (j - 2) else -Fix.pi - lat (2 * rows + 1 - j)
+    density := shorten (rows / Fix.pi.toRat)
+    scale := shorten ((4 * rows + 2) / (4 * Fix.pi.toRat))
+    halfPi := shorten (Fix.pi.toRat / 2) }
+
+variable (g : Grid)
+
+/-- `windVector` at point `p`. -/
+def vector (p : Nat) (u v : ℚ) : Array Fix :=
+  let (c, s) := g.wave[p % (2 * rows)]!
+  let m := g.sinLat[p / (2 * rows)]!
+  let (u, v) := (Fix.ofRat u, Fix.ofRat v)
+  #[-(u * s) - v * c * m, u * c - v * s * m, v * g.cosLat[p / (2 * rows)]!]
+
+/-- Interpolate fields linearly to longitude `l`, latitude `θ` and vertical coordinate `η`. The fields are given level
+by level and point by point, as arrays of `count` numbers. -/
+def linearAt (count : Nat) (fields : Array (Array (Array ℚ))) (l θ η : ℚ) : Array ℚ :=
+  let lat (j : Int) : ℚ := g.latitude[(j + 1).toNat]!
+  let row := rowBefore g.scale g.halfPi lat θ
+  let above := levelBefore g.step (g.eta[·]!) levels (g.table[·]!) η
+  let first := column g.density l
+  let w := pointWeights (fun j : Fin 4 => lat (row - 1 + j.val)) (fun _ => (first : ℚ) / g.density)
+    (fun _ => 1 / g.density) θ l
+  let dver := (η - g.eta[above]!) / (g.eta[above + 1]! - g.eta[above]!)
+  -- Point `i` of the four in row `j` of the four.
+  let point (j i : Nat) : Nat :=
+    let r : Int := row - 1 + j
+    let m := mirrorRow rows r
+    let i : Int := first - 1 + i
+    let i := if m = r then i else oppositePoint (2 * rows) i
+    ((m - 1) * (2 * rows) + i % (2 * rows)).toNat
+  tabulate count fun f => shorten <| trilinear w dver fun k j i =>
+    -- Only the inner points are used. Level `above` is number `above - 1` in the array.
+    if k = 0 ∨ k = 3 then 0 else ((fields[above + k.val - 2]!)[point j i]!)[f]!
+
+/-- `startPoint`, and two times `departureStep`, for level `k` and point `p`. The fields are the three components of the
+extrapolated wind and the vertical one. Half the time step is `h`, the wind at the arrival point is `V` and `w`, the
+previous vertical wind there `w'`, and the previous departure point `saved`. -/
+def departure (fields : Array (Array (Array ℚ))) (h : ℚ) (k p : Nat) (V : Array Fix) (w w' : ℚ) (saved : ℚ × ℚ × ℚ) :
+    ℚ × ℚ × ℚ := Id.run do
+  let (c, s) := g.wave[p % (2 * rows)]!
+  let z := g.cosLat[p / (2 * rows)]!
+  let R := #[z * c, z * s, g.sinLat[p / (2 * rows)]!]
+  let arrival := g.eta[k + 1]!
+  let clip (x : ℚ) : ℚ := min g.eta[levels]! (max g.eta[1]! x)
+  let (l₀, θ₀, η₀) := saved
+  let mut (l, θ, η) := (l₀, θ₀, if 0 < w' * w then η₀ else clip (arrival - 2 * h * w))
+  for _ in [0:2] do
+    let f := g.linearAt 4 fields l θ η
+    let y := tabulate 3 fun i => (radius : Fix) * R[i]! - Fix.ofRat h * (Fix.ofRat f[i]! + V[i]!)
+    let a := Fix.angle y[1]! y[0]!
+    l := shorten (if a.raw < 0 then a + 2 * Fix.pi else a).toRat
+    θ := shorten (Fix.angle y[2]! (Fix.sqrt (y[0]! * y[0]! + y[1]! * y[1]!))).toRat
+    η := clip (shorten (arrival - h * (f[3]! + w)))
+  return (l, θ, η)
+
+end Grid
+
+/-! ### The comparison -/
 
 /-- The values of a function on the levels, computed once. -/
 structure Column where
@@ -81,7 +196,7 @@ structure Column where
 instance : CoeFun Column (fun _ => Nat → ℚ) := ⟨fun c i => c.values[i]!⟩
 instance : Coe Column (Nat → ℚ) := ⟨fun c i => c.values[i]!⟩
 
-/-- Compute the grid-point terms of a step from the state `before` it, and compare them with those in `after`. -/
+/-- Compute a step from the state `before` it, and compare the results with those in `after`. -/
 def compareStep (table : IO.Ref (Array Row)) (vertical before after : System.FilePath) : IO Unit := do
   let d ← readData vertical
   let old ← IO.FS.readBinFile before
@@ -122,7 +237,7 @@ def compareStep (table : IO.Ref (Array Row)) (vertical before after : System.Fil
   let cFull := tab fun i => correction ((Ah i + Ah (i + 1)) / 2) ((Bh i + Bh (i + 1)) / 2)
   let cHalf := fn (tabulate (L + 1) fun i => shorten (correction (Ah i) (Bh i)))
 
-  -- The transform to the grid.
+  -- Part 1: the terms at the grid points, from the transform to the grid.
   let t := Transform.make truncation rows
   let lap := tabulate (truncation + 4) inverseLaplacian
   let windOf (ζ δ : Array (Array Cplx)) : Array ℚ × Array ℚ :=
@@ -193,17 +308,37 @@ def compareStep (table : IO.Ref (Array Row)) (vertical before after : System.Fil
           (linearTemperature h Rd Rd st),
         residual 0 (pressureRate h (u k * qx + v k * qy) vg (-S) ps) (h * ss),
         Gx k, Gy k]
-  let tasks := (Array.range points).map fun p => Task.spawn fun _ => column p
-  let want := tasks.map Task.get
+  let terms := parallel points column
+  let compare (routine quantity : String) (field : Nat) (want : Nat → Nat → ℚ) : IO Unit := do
+    let got ← (Array.range L).mapM (gridField new field)
+    let w := tabulate (L * points) fun j => want (j / points) (j % points)
+    let size := w.foldl (fun s x => max s (toFloat x).abs) 0
+    check table after routine quantity got.flatten w (fun _ => tolerance * size) (2 * tolerance)
   let names := #[("INV_TRANS", "`u`"), ("INV_TRANS", "`v`"), ("LAVENT", "vertical wind"),
     ("LATTEX", "residual for `u`"), ("LATTEX", "residual for `v`"),
     ("LATTEX", "residual for temperature"), ("LATTES", "residual for pressure"),
     ("GPGRP", "pressure gradient, east"), ("GPGRP", "pressure gradient, north")]
   for ((routine, quantity), i) in names.zipIdx do
-    let got ← (Array.range L).mapM (gridField new i)
-    let w := tabulate (L * points) fun j => ((want[j % points]!)[j / points]!)[i]!
-    let size := w.foldl (fun s x => max s (toFloat x).abs) 0
-    check table after routine quantity got.flatten w (fun _ => tolerance * size) (2 * tolerance)
+    compare routine quantity i fun k p => ((terms[p]!)[k]!)[i]!
+
+  -- Part 2: the departure points. The fields of the step before, and its departure points, are in the file `before`.
+  let previous ← (Array.range L).mapM fun k => #[0, 1, 2, 9, 10, 11].mapM fun f => gridField old f k
+  let wind (i k p : Nat) : ℚ := ((terms[p]!)[k]!)[i]!
+  let last (i k p : Nat) : ℚ := ((previous[k]!)[i]!)[p]!
+  let g := Grid.make t Ah Bh
+  let extrapolated := tabulate L fun k => parallel points fun p =>
+    let now := tabulate 3 fun i => wind i k p
+    let past := tabulate 3 fun i => last i k p
+    (g.vector p (2 * now[0]! - past[0]!) (2 * now[1]! - past[1]!)).map Fix.toRat
+      |>.push (shorten (if k < mixedLevels then now[2]! + share now[2]! past[2]! * (now[2]! - past[2]!)
+        else 2 * now[2]! - past[2]!))
+  let departure := parallel (L * points) fun q =>
+    let (k, p) := (q / points, q % points)
+    g.departure extrapolated h k p (g.vector p (wind 0 k p) (wind 1 k p)) (wind 2 k p) (last 2 k p)
+      (last 3 k p, last 4 k p, last 5 k p)
+  compare "LARMES_XYZ" "longitude" 9 fun k p => departure[k * points + p]!.1
+  compare "LARMES_XYZ" "latitude" 10 fun k p => departure[k * points + p]!.2.1
+  compare "LARMES_XYZ" "vertical coordinate" 11 fun k p => departure[k * points + p]!.2.2
 
 def main : List String → IO UInt32
   | vertical :: first :: rest => do
@@ -215,4 +350,4 @@ def main : List String → IO UInt32
     IO.println s!"{rest.length} steps, all errors within the tolerance.\n"
     printTable (← table.get)
     return 0
-  | _ => throw (.userError "usage: GridTerms.lean VERTICAL STATE STATE...")
+  | _ => throw (.userError "usage: DryStep.lean VERTICAL STATE STATE...")
