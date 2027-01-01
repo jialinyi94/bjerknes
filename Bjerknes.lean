@@ -36,5 +36,6 @@ public import Bjerknes.Spectral.Epsilon
 public import Bjerknes.Spectral.GaussianLatitudes
 public import Bjerknes.Spectral.Legendre
 public import Bjerknes.Spectral.LegendreProgram
+public import Bjerknes.Spectral.LegendreTransform
 public import Bjerknes.Spectral.Quadrature
 public import Bjerknes.Spectral.Recurrence
