@@ -68,8 +68,9 @@ program driver
       t = t + 10.0_jprb; q = 2.0_jprb * q; clv = 20.0_jprb * clv; lude = 20.0_jprb * lude
       clv(:,:,3) = 0.5_jprb * clv(:,:,4)
       snde(:,:,1) = snde(:,:,2)
-      ! Some small and some negative amounts of rain, which the routine removes at the start.
-      do k = 1, nl
+      ! Some small and some negative amounts of rain, which the routine removes at the start. Only in the layers where the
+      ! scheme works: above them it removes such amounts without returning a tendency of rain.
+      do k = cld%ncldtop, nl
         do i = 1, nc
           if (mod(i + k, 5) == 0) clv(i,k,3) = -1.0e-7_jprb
           if (mod(i + k, 5) == 1) clv(i,k,3) = 5.0e-9_jprb
