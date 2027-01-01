@@ -32,19 +32,19 @@ namespace Bjerknes.Column
 open Finset
 
 /-- Divergence of the mass flux in layer `i` (`DIVDP`); `D` is the divergence of the wind. -/
-def fluxDivergence (D dp dB v : ℕ → ℝ) (i : ℕ) : ℝ := D i * dp i + dB i * v i
+def fluxDivergence {K : Type*} [Field K] (D dp dB v : ℕ → K) (i : ℕ) : K := D i * dp i + dB i * v i
 
 /-- Surface pressure tendency, by definition minus the flux divergence integrated over the column.
 `GPCTY` returns the integral without the sign (`PSDVBC`); `LATTES` applies the sign. -/
-noncomputable def surfacePressureTendency (n : ℕ) (M : ℕ → ℕ → ℝ) (r q : ℕ → ℝ) : ℝ :=
+def surfacePressureTendency {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (r q : ℕ → K) : K :=
   -integralOfDiff n M r q n
 
 /-- Vertical mass flux through level `k`, positive downwards (`EVEL`), for flux divergence `q`. -/
-noncomputable def verticalFlux (n : ℕ) (M : ℕ → ℕ → ℝ) (r B q : ℕ → ℝ) (k : ℕ) : ℝ :=
+def verticalFlux {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (r B q : ℕ → K) (k : ℕ) : K :=
   B k * integralOfDiff n M r q n - integralOfDiff n M r q k
 
 /-- `ω / p` at level `k` (`VVEL`). -/
-noncomputable def pressureVelocity (n : ℕ) (M : ℕ → ℕ → ℝ) (r B p v q : ℕ → ℝ) (k : ℕ) : ℝ :=
+def pressureVelocity {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (r B p v q : ℕ → K) (k : ℕ) : K :=
   (-integralOfDiff n M r q k + B k * v k) / p k
 
 variable {n : ℕ} {M : ℕ → ℕ → ℝ} {r dA dB D v : ℕ → ℝ} {ps : ℝ}

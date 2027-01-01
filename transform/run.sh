@@ -13,5 +13,5 @@ for case in "5 8" "21 32" "31 32"; do
   "$work/build/build-driver/driver" "$truncation" "$rows" > "$file"
   files+=("$file")
 done
-lake build Bjerknes.Numeric.Comparison
+lake build Bjerknes.Numeric.Comparison Bjerknes.Numeric.FixedPoint
 lake env lean --run transform/Transform.lean "${files[@]}" | tee "$work/results.md"

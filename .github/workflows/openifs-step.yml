@@ -1,10 +1,10 @@
-name: Two steps of OpenIFS
+name: Three steps of OpenIFS
 on:
   push:
     branches: [main]
-    paths: [step/**, .github/workflows/openifs-step.yml]
+    paths: [step/**, vertical/**, compare/fortran/standins/**, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/openifs-step.yml]
   pull_request:
-    paths: [step/**, .github/workflows/openifs-step.yml]
+    paths: [step/**, vertical/**, compare/fortran/standins/**, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/openifs-step.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -55,5 +55,23 @@ jobs:
           key: openifs-${{ hashFiles('step/build.sh') }}
       - run: step/run.sh "$OIFS" "$RUNNER_TEMP/step"
       - run: python3 step/check_state.py "$RUNNER_TEMP/step"
+      # Installs elan and downloads Mathlib's prebuilt files; builds nothing itself.
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          auto-config: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+      - run: step/compare.sh "$RUNNER_TEMP/step"
+      - run: cat "$RUNNER_TEMP/step/results.md" >> "$GITHUB_STEP_SUMMARY"
+      # The states, for work on the comparison without a Fortran compiler.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: states
+          path: |
+            ${{ runner.temp }}/step/srf*
+            ${{ runner.temp }}/step/vertical.out
+            ${{ runner.temp }}/step/NODE.001_01
+          retention-days: 7
       - if: always()
         run: cat "$RUNNER_TEMP"/step/NODE.001_01 "$RUNNER_TEMP"/step/drhook.prof.*

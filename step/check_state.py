@@ -23,7 +23,7 @@ def rms(values):
     return math.sqrt(sum(w * x * x for w, x in zip(WEIGHTS, values)))
 
 
-for step in (1, 2):
+for step in (1, 2, 3):
     data = open(f"{sys.argv[1]}/srf000000{step:02}00.0001", "rb").read()
 
     def doubles(start, count):

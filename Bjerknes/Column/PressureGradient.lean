@@ -49,13 +49,13 @@ open Finset
 noncomputable def surfacePressure (l : ℝ) : ℝ := Real.exp l
 
 /-- `COEFD` in `GPGRXYB`; times the gradient of surface pressure it is the gradient of `LNPR`. -/
-noncomputable def deltaCoefficient (dB B dp p : ℕ → ℝ) (i : ℕ) : ℝ :=
+def deltaCoefficient {K : Type*} [Field K] (dB B dp p : ℕ → K) (i : ℕ) : K :=
   (dB i * (1 / dp i) - levelRtgr B p i) * levelDelta dp p i
 
 /-- Gradient of geopotential along level `k` (`PHIFL` in `GPGRGEO`). `Tx` is the gradient of
 temperature, `δx` that of `LNPR` (`LNPRL`), `phisx` that of surface geopotential. -/
-noncomputable def geopotentialGradient (n : ℕ) (M : ℕ → ℕ → ℝ) (R phisx : ℝ) (r T Tx δ δx : ℕ → ℝ)
-    (k : ℕ) : ℝ :=
+def geopotentialGradient {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (R phisx : K)
+    (r T Tx δ δx : ℕ → K) (k : ℕ) : K :=
   phisx + integralBelow n M (fun j => (δ j * (R * Tx j) + δx j * (R * T j)) * r j) k
 
 /-- Gradient of geopotential at half level `k ≤ n` (`PHIHL` in `GPGRGEO`). -/
@@ -63,7 +63,7 @@ def halfGeopotentialGradient (n : ℕ) (R phisx : ℝ) (T Tx δ δx : ℕ → �
   phisx + ∑ j ∈ Ico k n, (δ j * (R * Tx j) + δx j * (R * T j))
 
 /-- Pressure gradient term at level `k` (`PSGRTL` as `GPGRP` returns it). -/
-noncomputable def pressureGradient (R : ℝ) (T B p phix : ℕ → ℝ) (psx : ℝ) (k : ℕ) : ℝ :=
+def pressureGradient {K : Type*} [Field K] (R : K) (T B p phix : ℕ → K) (psx : K) (k : ℕ) : K :=
   phix k + R * T k * levelRtgr B p k * psx
 
 variable {n : ℕ} {M : ℕ → ℕ → ℝ} {r A B dA dB : ℕ → ℝ} {ps : ℝ → ℝ} {psx x : ℝ}
