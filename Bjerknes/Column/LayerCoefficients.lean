@@ -31,35 +31,35 @@ def integralOfDiff {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (r d 
   integralAbove n M (fun i => d i * r i) k
 
 /-- `VDELB` after rescaling. -/
-noncomputable def adjustedB (n : ℕ) (M : ℕ → ℕ → ℝ) (r dB : ℕ → ℝ) (i : ℕ) : ℝ :=
+def adjustedB {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (r dB : ℕ → K) (i : ℕ) : K :=
   dB i / integralOfDiff n M r dB n
 
 /-- The factor that rescales `VDELA` on the default branch (`NVFE_INTBC = 3`). `p₀` is `VP00` and
 `dB` is already rescaled. The program first divides `dB` by its integral once more; that integral is
 then 1 (`integral_adjustedB`), so the division is left out. So is `VC`, which setup also computes but
 this branch never reads. -/
-noncomputable def adjustmentFactor (n : ℕ) (M : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (p₀ : ℝ) (dA dB : ℕ → ℝ) :
-    ℝ :=
+def adjustmentFactor {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (r : ℕ → K) (p₀ : K)
+    (dA dB : ℕ → K) : K :=
   integralOfDiff n M r (fun i => dA i / p₀ + dB i) n
 
 /-- `VDELA` after rescaling. -/
-noncomputable def adjustedA (n : ℕ) (M : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (p₀ : ℝ) (dA dB : ℕ → ℝ) (i : ℕ) :
-    ℝ :=
+def adjustedA {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (r : ℕ → K) (p₀ : K) (dA dB : ℕ → K)
+    (i : ℕ) : K :=
   p₀ * ((dA i / p₀ + dB i) / adjustmentFactor n M r p₀ dA dB - dB i)
 
 /-- Pressure thickness of layer `i` (`DELP`). -/
-def thickness (dA dB : ℕ → ℝ) (ps : ℝ) (i : ℕ) : ℝ := dA i + dB i * ps
+def thickness {K : Type*} [Field K] (dA dB : ℕ → K) (ps : K) (i : ℕ) : K := dA i + dB i * ps
 
 /-- `LNPR` on the finite-element branch of `GPHPRE`. Here and below `p` is the full-level pressure
 (`PRESF`), which is `integralOfDiff` of the thickness, see `integral_thickness`. -/
-noncomputable def levelDelta (dp p : ℕ → ℝ) (i : ℕ) : ℝ := dp i / p i
+def levelDelta {K : Type*} [Field K] (dp p : ℕ → K) (i : ℕ) : K := dp i / p i
 
 /-- `RTGR` on the finite-element branch: the gradient of pressure over pressure is this times the
 gradient of surface pressure. `B` is `VBF`. -/
-noncomputable def levelRtgr (B p : ℕ → ℝ) (i : ℕ) : ℝ := B i / p i
+def levelRtgr {K : Type*} [Field K] (B p : ℕ → K) (i : ℕ) : K := B i / p i
 
 /-- `ALPH` on the finite-element branch. `ph` is pressure at half levels (`halfPressure`). -/
-noncomputable def levelAlpha (ph p : ℕ → ℝ) (i : ℕ) : ℝ := (ph (i + 1) - p i) / p i
+def levelAlpha {K : Type*} [Field K] (ph p : ℕ → K) (i : ℕ) : K := (ph (i + 1) - p i) / p i
 
 variable {n : ℕ} {M : ℕ → ℕ → ℝ} {r dA dB : ℕ → ℝ} {p₀ ps : ℝ}
 

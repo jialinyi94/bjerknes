@@ -250,7 +250,7 @@ theorem enclosures_spec (h : x.Valid) (prec terms : ℕ) :
       push_cast
       ring
   · have hL : layerGeopotential x.n x.R x.phis T δ α i
-        = halfGeopotential x.n x.R x.phis T δ (i + 1) + ((x.R * x.T i : ℚ) : ℝ) * α i := by
+        = halfGeopotential x.n (x.R : ℝ) x.phis T δ (i + 1) + ((x.R * x.T i : ℚ) : ℝ) * α i := by
       simp only [layerGeopotential, T]
       push_cast
       ring

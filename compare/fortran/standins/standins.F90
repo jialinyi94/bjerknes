@@ -26,15 +26,15 @@ module yomct0
   logical :: lr2d = .false., lecmwf = .true.
 end module yomct0
 
-! RPI enters the vertical coordinate in suvert. RD and RCVD are read by gphpre only when
-! NDLNPR = 1, which is not covered here.
-! The values are those of yomcst.F90.
+! RPI enters the vertical coordinate in suvert; RD and RKAPPA enter sitnu and sigam. gphpre reads RD
+! and RCVD only when NDLNPR = 1, which is not covered here. The values are those of yomcst.F90.
 module yomcst
   use parkind1, only : jprb
   implicit none
   real(kind=jprb), parameter :: &
     & rd = 1000.0_jprb * (6.0221367e23_jprb * 1.380658e-23_jprb) / 28.9644_jprb, &
-    & rcvd = 2.5_jprb * rd, rpi = 2.0_jprb * asin(1.0_jprb)
+    & rcvd = 2.5_jprb * rd, rcpd = 3.5_jprb * rd, rkappa = rd / rcpd, &
+    & rpi = 2.0_jprb * asin(1.0_jprb)
 end module yomcst
 
 subroutine abor1(message)

@@ -26,11 +26,11 @@ namespace Bjerknes.Column
 open Finset
 
 /-- Pressure at half level `k` (`PRESH`), from the hybrid coefficients and surface pressure. -/
-def halfPressure (A B : ℕ → ℝ) (ps : ℝ) (k : ℕ) : ℝ := A k + B k * ps
+def halfPressure {K : Type*} [Field K] (A B : ℕ → K) (ps : K) (k : ℕ) : K := A k + B k * ps
 
 /-- Difference of a half-level quantity across layer `i`, lower minus upper. Applied to pressure
 it is `DELP`; applied to `B` it is `VDELB`. -/
-def diff (x : ℕ → ℝ) (i : ℕ) : ℝ := x (i + 1) - x i
+def diff {K : Type*} [Field K] (x : ℕ → K) (i : ℕ) : K := x (i + 1) - x i
 
 /-- Whether layer `i` gets the special treatment of the top layer: it is the first layer, and the
 pressure above it is at most `toppres` (`TOPPRES`, 0.1 Pa).
@@ -59,11 +59,11 @@ noncomputable def rtgr (toppres : ℝ) (A B : ℕ → ℝ) (ps : ℝ) (i : ℕ) 
 
 /-- Geopotential at half level `k ≤ n` (`PHI`): surface value plus the thickness of every layer
 below. The gas constant is `R` and `T i` is the temperature of layer `i`. -/
-def halfGeopotential (n : ℕ) (R phis : ℝ) (T δ : ℕ → ℝ) (k : ℕ) : ℝ :=
+def halfGeopotential {K : Type*} [Field K] (n : ℕ) (R phis : K) (T δ : ℕ → K) (k : ℕ) : K :=
   phis + ∑ j ∈ Ico k n, R * T j * δ j
 
 /-- Geopotential of layer `i < n` (`PHIF`). -/
-def layerGeopotential (n : ℕ) (R phis : ℝ) (T δ α : ℕ → ℝ) (i : ℕ) : ℝ :=
+noncomputable def layerGeopotential (n : ℕ) (R phis : ℝ) (T δ α : ℕ → ℝ) (i : ℕ) : ℝ :=
   halfGeopotential n R phis T δ (i + 1) + α i * (R * T i)
 
 /-- Pressure of layer `i` (`PRESF`) when `LAPRXPK` is true. -/

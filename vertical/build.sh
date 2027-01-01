@@ -29,10 +29,11 @@ cp "$here/verdisint.intfb.h" include/
 "$fc" -O2 -ffree-line-length-none -DFINITE_ELEMENTS -DMINV=MINV_8 -I include -I "$a/namelist" \
   -I src/algor/interface -o driver \
   src/contrib/fiat/src/parkind/parkind1.F90 "$shared/standins.F90" \
-  "$a"/module/{yomcver,yomvert,yomdimv,intdyn_mod,suvfe_hlp}.F90 "$here/standins.F90" \
+  "$a"/module/{yomcver,yomvert,yomdimv,intdyn_mod,suvfe_hlp,yomdyn}.F90 "$here/standins.F90" \
   "$a"/setup/{sudefo_vv1,suvert,suvertfe,sunh_vertfespline,suvertfeb}.F90 \
   "$a"/setup/suvfe_{oper_setup,knot,cpsplines,basis,implicitbc,matrix}.F90 \
-  "$a"/utility/{verdisint,verint}.F90 "$a"/adiab/{gphpre,gpgeo}.F90 \
+  "$a"/utility/{verdisint,verint}.F90 "$a"/adiab/{gphpre,gpgeo,sitnu,sigam}.F90 \
+  "$a"/setup/submat.F90 \
   src/algor/external/linalg/{minv_caller,minv}.F90 src/ifsaux/utilities/dsort.F \
   "$here/driver.F90" -llapack -lblas
 echo "Built $out/driver"
