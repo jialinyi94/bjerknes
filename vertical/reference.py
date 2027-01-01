@@ -15,6 +15,7 @@ from decimal import Decimal as D, getcontext
 getcontext().prec = 60
 ORDER = 4
 P00 = D(101325)
+SURFACE = (D(50000), D(110000))  # range of surface pressure for the order of the levels
 LIMIT = 1e-12  # largest accepted difference, relative to the largest value of the quantity
 
 
@@ -214,6 +215,11 @@ def main():
         da, db = [x / c for x, c in zip(da, r)], [x / c for x, c in zip(db, r)]
         for name, want in (("dela", da), ("delb", db), ("a_full", af), ("b_full", bf)):
             check(f"`{name}`", d[name, 0], want)
+        for ps in SURFACE:  # linear in ps, so the two ends cover every value between them
+            sides = [x + y * ps for x, y in zip(d["a_half", 0], d["b_half", 0], strict=True)]
+            level = [x + y * ps for x, y in zip(d["a_full", 0], d["b_full", 0], strict=True)]
+            if not all(x < p < y for x, p, y in zip(sides, level, sides[1:], strict=False)):
+                sys.exit(f"{path}: a level pressure is outside its layer at {ps} Pa")
         row = [str(n)]
         for c in (1, 2):
             t = d["temperature", c]
@@ -232,6 +238,7 @@ def main():
     print("| Quantity | Largest relative difference |\n|---|---|")
     for name, gap in worst.items():
         print(f"| {name} | {gap:.1e} |")
+    print(f"\nLevel pressures lie inside their layers from {SURFACE[0]} to {SURFACE[1]} Pa.")
     print("\n| Layers | Error, uniform divergence | Largest error, any divergence | Worst layer |")
     print("|---|---|---|---|")
     for row in rows:

@@ -1,5 +1,5 @@
 routine	stage	block	file	lines	computes	defined	proved	matched
-GPHPRE	step	vertical	arpifs/adiab/gphpre.F90	282	Half- and full-level pressure and the layer quantities delta, alpha	yes	other branch	other branch
+GPHPRE	step	vertical	arpifs/adiab/gphpre.F90	282	Half- and full-level pressure and the layer quantities delta, alpha	yes	yes	other branch
 GPGRXYB	step	vertical	arpifs/adiab/gpgrxyb.F90	209	Horizontal gradients of the layer quantities	yes	yes	no
 GP_SPV	step	vertical	arpifs/adiab/gp_spv.F90	141	Surface pressure and its gradient from its logarithm	no	no	no
 GPRCP	step	vertical	arpifs/adiab/gprcp.F90	351	Gas constant and heat capacity of moist air	no	no	no
