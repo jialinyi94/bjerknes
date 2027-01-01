@@ -9,13 +9,14 @@ import Mathlib.Tactic.LinearCombination
 # Cubic interpolation weights in one direction
 
 The semi-Lagrangian scheme interpolates fields to departure points. In one direction it takes four values and three
-weights, as `f₀ + w₁ (f₁ - f₀) + w₂ (f₂ - f₀) + w₃ (f₃ - f₀)`. By default the weights are those of `LASCAW_CLA` in
-latitude, with denominators from `SUHSLMER`, of `LASCAW_CLO` in longitude, and of `LASCAW_VINTW` in the vertical, with
-denominators from `SUVSLETA`. (`arpifs/interpol/`, CY48R1.1.)
+weights, as `f₀ + w₁ (f₁ - f₀) + w₂ (f₂ - f₀) + w₃ (f₃ - f₀)`. The default weights in latitude (`LASCAW_CLA`, with
+denominators from `SUHSLMER`) and in longitude (`LASCAW_CLO`) are cubic. Those in the vertical (`LASCAW_VINTW`, with
+denominators from `SUVSLETA`) are the same where there are two levels above and two below the point, and linear nearer
+to the top and the bottom. (`arpifs/interpol/`, CY48R1.1.)
 
 * `weightedValue_cubicWeight`: the result is **the value of the cubic polynomial through the four points**.
 * `weightedValue_cubicWeight_eval`: so **cubic polynomials are reproduced**.
-* `cubicWeight_equallySpaced`: the formulas for longitude, `FLAG1` to `FLAG3`, are the same weights for equal spacing.
+* `cubicWeight_unitSpacing`: the formulas for longitude, `FLAG1` to `FLAG3`, are the same weights for equal spacing.
 * `cubicWeight_signs`: between the two inner points, the outer points have weights that are not positive. So the result
   can lie outside the range of the data, which is why the program has a limiter.
 
@@ -29,12 +30,12 @@ namespace Bjerknes.Advection
 open Polynomial Finset
 
 /-- Four values and three weights, as the program combines them. The weight of `f 0` is one minus the sum. -/
-def weightedValue (w : Fin 3 → ℝ) (f : Fin 4 → ℝ) : ℝ :=
+def weightedValue {K : Type*} [Field K] (w : Fin 3 → K) (f : Fin 4 → K) : K :=
   f 0 + w 0 * (f 1 - f 0) + w 1 * (f 2 - f 0) + w 2 * (f 3 - f 0)
 
 /-- The weights of the points `x 1`, `x 2`, `x 3` at `t`. The last factors are `RIPI` in latitude and `VCUICO` in the
 vertical. -/
-noncomputable def cubicWeight (x : Fin 4 → ℝ) (t : ℝ) : Fin 3 → ℝ :=
+def cubicWeight {K : Type*} [Field K] (x : Fin 4 → K) (t : K) : Fin 3 → K :=
   ![(t - x 0) * (t - x 2) * (t - x 3) * (-1 / ((x 0 - x 1) * (x 1 - x 2) * (x 1 - x 3))),
     (t - x 0) * (t - x 1) * (t - x 3) * (1 / ((x 0 - x 2) * (x 1 - x 2) * (x 2 - x 3))),
     (t - x 0) * (t - x 1) * (t - x 2) * (-1 / ((x 0 - x 3) * (x 1 - x 3) * (x 2 - x 3)))]
@@ -76,13 +77,12 @@ theorem weightedValue_cubicWeight_eval (hx : Function.Injective x) (t : ℝ) {p 
   rw [weightedValue_cubicWeight hx, ← Lagrange.eq_interpolate hx.injOn]
   exact (degree_le_natDegree.trans (Nat.cast_le.2 hp)).trans_lt (by rw [card_univ, Fintype.card_fin]; norm_num)
 
-/-- `FLAG1`, `FLAG2` and `FLAG3` of `LASCAW_CLO`: the same weights for equally spaced points, with `d` the distance
-from the second point in units of the spacing. -/
-theorem cubicWeight_equallySpaced (a h d : ℝ) (hh : h ≠ 0) :
-    cubicWeight (fun i => a + ((i : ℕ) - 1) * h) (a + d * h)
-      = ![(d + 1) * (d - 1) * (d - 2) / 2, -((d + 1) * d * (d - 2)) / 2, (d + 1) * d * (d - 1) / 6] := by
+/-- `FLAG1`, `FLAG2` and `FLAG3` of `LASCAW_CLO`: the same weights for points one unit apart, with `d` the distance from
+the second point. -/
+theorem cubicWeight_unitSpacing (d : ℝ) : cubicWeight (fun i => ((i : ℕ) - 1 : ℝ)) d
+    = ![(d + 1) * (d - 1) * (d - 2) / 2, -((d + 1) * d * (d - 2)) / 2, (d + 1) * d * (d - 1) / 6] := by
   funext i
-  fin_cases i <;> simp [cubicWeight] <;> field_simp <;> ring
+  fin_cases i <;> norm_num [cubicWeight] <;> ring
 
 private theorem cubicWeight_neg (x : Fin 4 → ℝ) (t : ℝ) : cubicWeight (fun i => -x i) (-t) = cubicWeight x t := by
   have h (a b : ℝ) : -a - -b = -(a - b) := by ring
