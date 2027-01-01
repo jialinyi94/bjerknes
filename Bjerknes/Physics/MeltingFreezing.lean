@@ -33,7 +33,7 @@ Whether a step of the whole scheme ends below 0 °C because of this was not exam
 
 Latent heats and heat capacity are constant and the arithmetic is exact. The program leaves out amounts below 1e-14, and
 the limiter that follows can only reduce the amounts. The program counts rain as partly melted if it was at most 80 % of
-rain and snow where freezing began. Other rain freezes at an empirical rate, which is not treated here.
+rain and snow where freezing began. Other rain freezes at an empirical rate (`RainFreezing`).
 -/
 
 @[expose] public section
