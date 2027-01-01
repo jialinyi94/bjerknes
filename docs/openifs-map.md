@@ -6,7 +6,7 @@ Source: `ecmwf-ifs/openifs`, branch `openifs-lts/CY48R1.1`, commit `91bac08fda7c
 
 ## 1. What "all of OpenIFS" means
 
-**All computation that advances the forecast by one time step with the default settings, plus the setup routines that build the matrices and weights used by that computation.**
+**All computation that advances the forecast by one time step with the default settings, plus the wave model, plus the setup routines that build the matrices and weights used by that computation.**
 
 - **Default settings** are the code's defaults with `LECMWF=.TRUE.`, combined with the repository's own forecast test `ifs-test/tests/t21/test_fc`. Some defaults depend on resolution, so a concrete case is needed.
 - **Setup is included where it builds numerical operators**: finite-element matrices, Gaussian latitudes and Legendre functions, the semi-implicit matrix, diffusion coefficients, interpolation tables. Most properties of the dynamics are properties of these. Reading settings and initial fields is excluded.
@@ -14,7 +14,7 @@ Source: `ecmwf-ifs/openifs`, branch `openifs-lts/CY48R1.1`, commit `91bac08fda7c
 
 Three limits of this definition:
 
-- **These defaults are not ECMWF's operational forecast.** The wave model is off by default (`LWCOU=.FALSE.`, `su0phy.F90`) and the test does not switch it on. Operational forecasts use waves.
+- **The wave model is the one exception to the defaults.** It is off by default (`LWCOU=.FALSE.`, `su0phy.F90`) and the test does not switch it on, but ECMWF's operational forecasts use it. We include it as if it were on. Its routines are not yet in the counts below; they will be added before work on it starts.
 - **The list comes from reading the source, not from a run.** A script followed the calls from `STEPO` and evaluated the conditions around them; unclear conditions were settled by hand. It may contain mistakes. A run with the model's own profiler would settle them, but the test needs input data from ECMWF.
 - **Small inline functions are not counted**, for example the saturation vapour pressure formulas. They are defined along with their block.
 
@@ -42,7 +42,7 @@ Line counts include comments and declarations. Another 55 control routines (22,0
 
 **Version 1 is not on this path.** It covers the finite-difference branch of `GPHPRE` and `GPGEO`. The default is finite elements (`LVERTFE=.TRUE.`, with the newer spline operators, `LVFE_ECMWF=.FALSE.`), where even the layer quantity `delta` has a different formula: Δp/p at the full level instead of a logarithm. Version 1's definitions and continuous theorems can be reused; its discrete theorems do not carry over automatically.
 
-**Options not reached, and not planned:** non-hydrostatic dynamics, Eulerian advection, predictor-corrector steps, stretched grids and limited-area versions, fast Legendre transforms (only above wavenumber 1280), mass fixers, atmospheric chemistry and prognostic aerosol, stochastic physics, the ocean model, urban surfaces, the older and simplified physics schemes, other radiation solvers, and the wave model (see section 1).
+**Options not reached, and not planned:** non-hydrostatic dynamics, Eulerian advection, predictor-corrector steps, stretched grids and limited-area versions, fast Legendre transforms (only above wavenumber 1280), mass fixers, atmospheric chemistry and prognostic aerosol, stochastic physics, the ocean model, urban surfaces, the older and simplified physics schemes, and other radiation solvers.
 
 ## 3. Block by block
 
@@ -101,6 +101,7 @@ For empirical formulas we give definitions and prove conservation, non-negativit
 5. **Semi-Lagrangian advection** (27). The largest block, with the fewest conservation properties.
 6. **One dry step.** All of the above composed in Lean, and compared with one step of OpenIFS on the same input.
 7. **Physics**, starting with coupling and cloud, then turbulence, convection, surface, gravity-wave drag and radiation.
+8. **Waves.** They meet the rest of the model only at the ocean surface and in turbulence, so they come after those blocks.
 
 The end point in step 6 has a known difficulty. Version 1 compares with intervals proved in Lean. That may be too slow for a whole step, even at T21. We may have to use an ordinary floating-point version of the definitions there, which is weaker evidence, and we would say so.
 
@@ -116,7 +117,7 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 - **Properties proved:** the targets of section 3 that concern this routine are proved or refuted.
 - **Matched:** the unmodified Fortran routine agrees with the definition within a stated rounding estimate.
 
-All entries are 0 because version 1 covers a branch that is not the default; the list marks `GPHPRE` and `GPGEO` as `other branch`. Every later pull request that changes a count updates this table, the list and the README.
+The wave model will get its own row. All entries are 0 because version 1 covers a branch that is not the default; the list marks `GPHPRE` and `GPGEO` as `other branch`. Every later pull request that changes a count updates this table, the list and the README.
 
 ## 6. Documents we need
 
