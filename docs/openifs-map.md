@@ -70,9 +70,9 @@ Line counts include comments and declarations. Another 56 control routines (22,2
 
 ### Semi-implicit solve
 
-- **Targets.** The linear system has exactly one solution when the vertical matrix has positive eigenvalues, and the computed fields then satisfy the implicit equations. This includes the implicit Coriolis terms, which are on by default and couple neighbouring wavenumbers. For the linearised equations, find when the step is stable.
+- **Targets.** The linear system has exactly one solution when the vertical matrix has positive eigenvalues, and the computed fields then satisfy the implicit equations. This includes the implicit Coriolis terms, which are on by default and couple neighbouring wavenumbers. For the linearised equations, find when the step is stable. **Proved,** without the Coriolis terms (`Bjerknes/Dynamics/SemiImplicitMatrix.lean`): in the weights of the vertical integral, the vertical matrix is a sum of squares plus what the energy conversion of the column leaves over. So with a discrete integration by parts it is symmetric and has no negative part. Whenever the weighted form is not negative, symmetric or not, the system has exactly one solution for every horizontal scale.
 - **Comparison.** `SITNU`, `SIGAM` and the pentadiagonal solver alone; then the full solve for one zonal wavenumber.
-- **Hardest.** Positive eigenvalues are not obvious for the finite-element matrix. We may only be able to certify them for given sets of levels.
+- **Hardest.** Positive eigenvalues are not obvious for the finite-element matrix, which is not symmetric in these weights. We may only be able to certify them for given sets of levels. A unique solution does not need them: it is enough that the weighted form is not negative. That is proved for one case of two layers, and computed, not proved, for six sets of levels ([results](../vertical/results.md)). But the program solves each vertical mode on its own, and for that `SUSI` needs real eigenvalues.
 
 ### Semi-Lagrangian advection
 
@@ -131,8 +131,8 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
-| Step, dynamical core | 75 | 13 | 10 | 0 |
-| Setup operators | 28 | 8 | 8 | 0 |
+| Step, dynamical core | 75 | 15 | 10 | 0 |
+| Setup operators | 28 | 9 | 8 | 0 |
 | Step, physics | 170 | 0 | 0 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
