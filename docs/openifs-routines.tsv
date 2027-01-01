@@ -205,7 +205,7 @@ CLOUD_SUPERSATCHECK	step	cloud	arpifs/phys_ec/cloud_supersatcheck.F90	213	Limits
 QSATMIXADJ	step	cloud	arpifs/phys_ec/cloud_satadj.F90	70	Mixed-phase saturation adjustment	no	no	no
 CLOUDSC	step	cloud	arpifs/phys_ec/cloudsc.F90	4303	Cloud and precipitation microphysics	no	no	no
 METHOX	step	cloud	arpifs/phys_ec/methox.F90	123	Water vapour from methane oxidation	no	no	no
-QNEGAT	step	cloud	arpifs/phys_ec/qnegat.F90	165	Removes negative humidity	no	no	no
+QNEGAT	step	cloud	arpifs/phys_ec/qnegat.F90	165	Raises too low humidity at the expense of the layer below	yes	yes	no
 SURFBC_CTL	step	surface	surf/module/surfbc_ctl_mod.F90	418	Tile fractions and surface boundary conditions	no	no	no
 SURFRAD_CTL	step	surface	surf/module/surfrad_ctl_mod.F90	784	Surface albedo and emissivity	no	no	no
 CANALB	step	surface	surf/module/canalb_mod.F90	183	Urban albedo	no	no	no
