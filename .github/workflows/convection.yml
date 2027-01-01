@@ -2,9 +2,9 @@ name: Convection of OpenIFS
 on:
   push:
     branches: [main]
-    paths: [convection/**, cloud/standins.F90, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/convection.yml]
+    paths: [convection/**, cloud/standins.F90, cloud/yoecldp.F90, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/convection.yml]
   pull_request:
-    paths: [convection/**, cloud/standins.F90, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/convection.yml]
+    paths: [convection/**, cloud/standins.F90, cloud/yoecldp.F90, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/convection.yml]
 permissions:
   contents: read
 jobs:

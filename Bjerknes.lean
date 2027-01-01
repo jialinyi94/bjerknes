@@ -55,6 +55,7 @@ public import Bjerknes.Physics.ConvectiveAdjustment
 public import Bjerknes.Physics.ConvectiveFluxes
 public import Bjerknes.Physics.ConvectiveMomentum
 public import Bjerknes.Physics.ConvectivePrecipitation
+public import Bjerknes.Physics.ConvectiveRain
 public import Bjerknes.Physics.Coupling
 public import Bjerknes.Physics.DetrainmentCorrection
 public import Bjerknes.Physics.Downdraught
@@ -67,6 +68,7 @@ public import Bjerknes.Physics.RainFreezing
 public import Bjerknes.Physics.Saturation
 public import Bjerknes.Physics.SaturationAdjustment
 public import Bjerknes.Physics.SupersaturationCheck
+public import Bjerknes.Physics.Updraught
 public import Bjerknes.Physics.VapourGrowth
 public import Bjerknes.Spectral.Belousov
 public import Bjerknes.Spectral.CosineSeries

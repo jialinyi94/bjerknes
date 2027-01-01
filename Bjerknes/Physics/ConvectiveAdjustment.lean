@@ -9,7 +9,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 `CUADJTQ` (`arpifs/phys_ec/cuadjtq.F90`, CY48R1.1) lets vapour condense, or water evaporate, until the air is about
 saturated, and changes the temperature by the heat of this. It does two steps of Newton's method. `f` is the liquid
 part of the mix of liquid and ice as a function of temperature. In the draughts it is `liquidPart 38`, with a mix down
-to -38 °C (`LMFGLAC`). In the main ascent (`CUASCN`) of shallow and mid-level convection it is 1 (`LSCVLIQ`).
+to -38 °C (`LMFGLAC`). In the main ascent (`CUASCN`) of shallow convection it is 1 (`LSCVLIQ`).
 
 * `adjust`: both directions, for the air around the draughts (`KCALL = 3`).
 * `condense`: only condensation, for the updraught (`KCALL = 1` and 6). `evaporate`: only evaporation, for the

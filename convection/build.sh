@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch seven routines of the convection scheme of OpenIFS at a pinned commit, check them, and compile them unmodified
+# Fetch ten routines of the convection scheme of OpenIFS at a pinned commit, check them, and compile them unmodified
 # with our drivers, in double precision. Usage: build.sh OUTPUT_DIR
 # Needs curl, sha256sum and gfortran (set FC to use another compiler name).
 set -euo pipefail
@@ -21,11 +21,13 @@ mkdir -p double
 # The stand-ins of the cloud routines serve here too.
 compile() {
   "$fc" -O2 -ffree-line-length-none -I "$here" -I src/arpifs/function -J double -o "double/$1" \
-    src/contrib/fiat/src/parkind/parkind1.F90 "$here/../cloud/standins.F90" "$here/columns.F90" "${@:2}" "$here/$1.F90"
+    src/contrib/fiat/src/parkind/parkind1.F90 "$here/../cloud/standins.F90" "$here/../cloud/yoecldp.F90" \
+    "$here"/{standins,columns}.F90 "${@:2}" "$here/$1.F90"
   echo "Built $out/double/$1"
 }
 compile driver src/arpifs/phys_ec/{cubidiag,cudtdqn,cududv}.F90
 compile fluxes src/arpifs/phys_ec/cuflxn.F90
 compile adjust src/arpifs/phys_ec/cuadjtq.F90
+compile ascent src/arpifs/phys_ec/{cuadjtq,cuascn,cubasmcn,cuentr}.F90
 compile start src/arpifs/phys_ec/{cuadjtq,cudlfsn}.F90
 compile descent src/arpifs/phys_ec/{cuadjtq,cuddrafn}.F90
