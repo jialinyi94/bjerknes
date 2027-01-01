@@ -6,7 +6,31 @@
 - **Cases:** 19 levels from `sudefo_vv1.F90` and 60 synthetic levels; 12 random departure points for each arrival level, 948 in all; a grid of 8 rows with 20 to 32 points each; random temperatures from 200 to 300 K, and random mixing ratios from 0 to 0.02, half of them zero.
 - **Repeat it:** `advection/run.sh WORK_DIR`. CI does so when these files change.
 
-TABLE
+2 files, all errors within the rounding estimate.
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `LASCAW` | level | 948 | 0 | 0 | 0 |
+| `LASCAW` | choice near the boundaries | 948 | 0 | 0 | 0 |
+| `LASCAW` | index of the first point | 3792 | 0 | 0 | 0 |
+| `LASCAW` | the same at the arrival level | 3792 | 0 | 0 | 0 |
+| `LASCAW` | distance in latitude | 948 | 1.27e-16 | 4.46e-16 | 2.85e-1 |
+| `LASCAW` | distance in longitude | 3792 | 1.78e-15 | 7.11e-15 | 4.73e-1 |
+| `LASCAW` | distance in the vertical | 948 | 8.57e-17 | 3.62e-16 | 2.37e-1 |
+| `SUHSLMER, LASCAW_CLA` | weights in latitude | 2844 | 3.62e-16 | 1.78e-15 | 2.48e-1 |
+| `LASCAW_CLO` | weights in longitude | 5688 | 9.09e-15 | 2.31e-13 | 2.30e-1 |
+| `SUVSLETA, LASCAW_VINTW` | vertical weights | 8532 | 3.65e-16 | 6.50e-14 | 1.23e-1 |
+| `SUVSLETA, LASCAW_VINTW` | filtered weights | 8532 | 3.97e-16 | 9.76e-14 | 8.72e-2 |
+| `SUVSLETA, LASCAW` | weights of the three parts | 2844 | 6.37e-16 | 6.63e-15 | 1.10e-1 |
+| `LAITLI` | temperature | 948 | 4.23e-16 | 1.50e-13 | 1.00e-2 |
+| `LAITRI` | temperature, 3 limiters | 2844 | 6.88e-16 | 1.49e-13 | 1.25e-2 |
+| `LAIDDI` | temperature, 2 limiters | 1896 | 5.82e-16 | 1.03e-13 | 1.77e-2 |
+| `LAITRIQM3D` | mixing ratio | 948 | 1.73e-15 | 1.55e-13 | 2.17e-2 |
+| `LAMINMAXINT` | smallest value | 948 | 0 | 0 | 0 |
+| `LAMINMAXINT` | largest value | 948 | 0 | 0 | 0 |
+| `LAITRI_WENO` | temperature | 948 | 3.48e-15 | 4.63e-10 | 1.14e-2 |
+| `LAITRI_WENO` | mixing ratio | 948 | 1.83e-15 | 2.69e-10 | 1.72e-2 |
+
 Errors and estimates are divided by the largest value of each quantity. The estimate adds up the expected rounding errors; it is not proved. For `LAITRI_WENO` it is large where the values on the six levels vary little compared with their rounding errors and the power is two. The run fails if an error exceeds the estimate or an estimate exceeds 1e-9.
 
 `LAITRI` ran without limiter, with the horizontal one and with both, `LAIDDI` without and with the horizontal one. `LAITRI_WENO` ran as the model uses it: for temperature with the filtered weights and the horizontal limiter, for water vapour with the ordinary weights and both limiters. The power is two in the uppermost 16 of 19 and 8 of 60 levels, and zero below.
