@@ -18,6 +18,7 @@ module yomlun
   use parkind1, only : jpim
   implicit none
   integer(kind=jpim), parameter :: nulout = 0
+  integer(kind=jpim) :: nulnam = 11
 end module yomlun
 
 ! Computed as in yomcst.F90.
@@ -27,7 +28,7 @@ module yomcst
   real(kind=jprb), parameter :: rkbol = 1.380658e-23_jprb, rnavo = 6.0221367e+23_jprb, r = rnavo * rkbol, &
     & rmd = 28.9644_jprb, rmv = 18.0153_jprb, rd = 1000._jprb * r / rmd, rv = 1000._jprb * r / rmv, &
     & rcpd = 3.5_jprb * rd, retv = rv / rd - 1.0_jprb, rtt = 273.16_jprb, rlvtt = 2.5008e+6_jprb, &
-    & rlstt = 2.8345e+6_jprb, rg = 9.80665_jprb
+    & rlstt = 2.8345e+6_jprb, rg = 9.80665_jprb, ra = 6371229._jprb, rpi = 3.14159265358979323846_jprb
 end module yomcst
 
 ! Computed as in suphec.F90 and, for the range of convection, sucumf.F90.
@@ -38,25 +39,10 @@ module yoethf
   real(kind=jprb), parameter :: r2es = 611.21_jprb * rd / rv, r3les = 17.502_jprb, r3ies = 22.587_jprb, &
     & r4les = 32.19_jprb, r4ies = -0.7_jprb, r5les = r3les * (rtt - r4les), r5ies = r3ies * (rtt - r4ies), &
     & r5alvcp = r5les * rlvtt / rcpd, r5alscp = r5ies * rlstt / rcpd, ralvdcp = rlvtt / rcpd, &
-    & ralsdcp = rlstt / rcpd, rtwat = rtt, rtice = rtt - 23._jprb, rticecu = rtt - 38._jprb, &
+    & ralsdcp = rlstt / rcpd, ralfdcp = (rlstt - rlvtt) / rcpd, rtwat = rtt, rtice = rtt - 23._jprb, rticecu = rtt - 38._jprb, &
     & rtwat_rtice_r = 1.0_jprb / (rtwat - rtice), rtwat_rticecu_r = 1.0_jprb / (rtwat - rticecu), &
     & rkoop1 = 2.583_jprb, rkoop2 = 0.48116e-2_jprb
 end module yoethf
-
-! The values are those of sucldp.F90.
-module yoecldp
-  use parkind1, only : jpim, jprb
-  use yomcst, only : rtt
-  implicit none
-  integer(kind=jpim), parameter :: nclv = 5, ncldql = 1, ncldqi = 2, ncldqr = 3, ncldqs = 4, ncldqv = 5
-  type tecldp
-    integer(kind=jpim) :: ncldtop = 2, nssopt = 1
-    logical :: lcldbudc = .false., lcldbudl = .false., lcldbudi = .false., lcldbudt = .false., &
-      & lcldbud_vertint = .false., lcldbud_timeint = .true.
-    real(kind=jprb) :: ramid = 0.8_jprb, ramin = 1.e-8_jprb, rlmin = 1.e-8_jprb, rthomo = rtt - 38.0_jprb, &
-      & rkooptau = 3.0_jprb * 3.6e3_jprb, rssicefactor = 1.0_jprb
-  end type tecldp
-end module yoecldp
 
 module yoephli
   implicit none
@@ -69,6 +55,7 @@ module yoecumf
   use parkind1, only : jprb
   implicit none
   type tecumf
+    logical :: lmfdsnow = .true.
     real(kind=jprb) :: rmfadvw = 0.0_jprb, rmfadvwdd = 0.0_jprb
   end type tecumf
 end module yoecumf
@@ -76,7 +63,7 @@ end module yoecumf
 module yoephy
   implicit none
   type tephy
-    logical :: lbud23 = .false.
+    logical :: lbud23 = .false., lrad_cloud_inhomog = .false.
   end type tephy
 end module yoephy
 
@@ -107,7 +94,8 @@ module spp_mod
   use spp_gen_mod, only : spp_model
   implicit none
   type spp_pointers
-    integer(kind=jpim) :: qsatvervel = 1, ramid = 2
+    integer(kind=jpim) :: qsatvervel = 1, ramid = 2, rcldiff = 0, rclcrit = 0, rlcritsnow = 0, rainevap = 0, &
+      & snowsublim = 0, cloudinhom = 0
   end type spp_pointers
   type tspp_config
     logical :: lspp = .false., lramidlimit1 = .false.
