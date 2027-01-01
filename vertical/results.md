@@ -1,0 +1,43 @@
+# Vertical setup of OpenIFS: recorded result
+
+- **Fortran:** the vertical setup from `suvert.F90` down to the spline routines, then `gphpre.F90` and `gpgeo.F90`, `ecmwf-ifs/openifs` at `91bac08fda7c75d984332f480a5f3babf5d47299`, unmodified, double precision, default settings as `SUCVER_GEOM` sets them (`LVERTFE=.TRUE.`). File list: [openifs.sha256](openifs.sha256).
+- **Compiler:** GNU Fortran 13.3.0, `-O2`, with LAPACK, on GitHub's `ubuntu-24.04` image.
+- **Reference:** [reference.py](reference.py), which builds the same operator independently with 60 digits, following the steps in `Bjerknes/Column/TwoLevels.lean` for any number of layers.
+- **Repeat it:** `vertical/run.sh WORK_DIR`. CI does so when these files change.
+
+## Agreement
+
+| Quantity | Largest relative difference |
+|---|---|
+| half levels in eta | 1.9e-16 |
+| two layers: reference and Lean | 4.2e-57 |
+| integral matrix | 1.2e-14 |
+| `dela` | 6.4e-15 |
+| `delb` | 8.1e-15 |
+| `a_full` | 1.5e-14 |
+| `b_full` | 9.9e-15 |
+| full-level pressure | 1.0e-14 |
+| `delta` | 4.9e-15 |
+| geopotential | 1.8e-14 |
+
+Differences are divided by the largest value of each quantity, over 2, 5, 19, 31, 60 and 137 layers. The run fails above 1e-12.
+
+**What it shows.** On these cases the program computes the operator, the rescaled layer coefficients, the full-level pressure and the geopotential of our description up to rounding. With two layers the reference equals the matrix proved in Lean. For more layers the reference is an ordinary program, not a Lean definition, so these routines are not counted as matched in the [progress table](../docs/openifs-map.md#5-progress).
+
+## Size of the energy error
+
+| Layers | Error, uniform divergence | Largest error, any divergence | Worst layer |
+|---|---|---|---|
+| 2 | -0.685 % | 20.157 % | 1 |
+| 5 | -0.193 % | 2.966 % | 5 |
+| 19 | -0.328 % | 0.478 % | 1 |
+| 31 | -0.330 % | 0.593 % | 1 |
+| 60 | -0.024 % | 0.145 % | 1 |
+| 137 | -0.007 % | 0.046 % | 1 |
+
+This is the remainder in `energy_conversion_error`, for 1013.25 hPa at the surface and temperatures close to the standard atmosphere. It is divided by the energy conversion for uniform divergence.
+
+- **Uniform divergence:** the relative error when all layers have the same divergence. It is also the relative error of the stored-energy identity.
+- **Any divergence:** the largest error among all divergence profiles that are nowhere larger than in the uniform case. The last column names the layer that contributes most.
+
+The levels for 19 and 31 layers are those in `sudefo_vv1.F90`. The others are synthetic and smooth; we did not have the operational 137-level table. So the last two rows show that the error shrinks with more layers, not what it is in operations. These numbers are computed, not proved, and they concern one column, not a forecast.

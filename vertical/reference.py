@@ -15,7 +15,7 @@ from decimal import Decimal as D, getcontext
 getcontext().prec = 60
 ORDER = 4
 P00 = D(101325)
-LIMIT = 1e-10  # largest accepted difference, relative to the largest value of the quantity
+LIMIT = 1e-12  # largest accepted difference, relative to the largest value of the quantity
 
 
 # Polynomials are lists of coefficients, lowest power first.
