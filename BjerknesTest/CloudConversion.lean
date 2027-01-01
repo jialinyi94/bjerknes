@@ -38,6 +38,14 @@ example : left (1 * (1 / 2) ^ (2 : ℝ)) (1 / 2) < left (1 * 1 ^ (2 : ℝ)) 1 :=
   left_strictMonoOn (p := 2) (c := 1) (q := 1) (by norm_num) (by norm_num) (by norm_num)
     ⟨by norm_num, by norm_num⟩ ⟨by norm_num, le_rfl⟩ (by norm_num)
 
+/-- Rain that collects droplets, with 1/2 in place of 0.15. -/
+example : exactLeft (1 / 2) 1 1 1 ≤ left (1 * 1 * 1 ^ (1 / 2 : ℝ)) 1 :=
+  exactLeft_le_left (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+
+example : left (1 * 1 ^ (1 / 2 : ℝ)) 1 < left (1 * 4 ^ (1 / 2 : ℝ)) 4 :=
+  left_strictMonoOn_of_le (p := 1 / 2) (c := 1) (by norm_num) (by norm_num) (Set.mem_Ioi.2 one_pos)
+    (Set.mem_Ioi.2 (by norm_num)) (by norm_num)
+
 /-- Snow that collects droplets with a number below the largest, 1. -/
 example : (4 : ℝ) / (1 + 1) ≤ left (3 / 4) 4 := le_left (by norm_num) (by norm_num) (by norm_num)
 
