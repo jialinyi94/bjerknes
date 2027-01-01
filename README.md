@@ -10,7 +10,7 @@ With its default settings, one time step of OpenIFS reaches 245 computational ro
 
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
-| Step, dynamical core | 75 | 3 | 1 | 0 |
+| Step, dynamical core | 75 | 3 | 0 | 0 |
 | Setup operators | 28 | 0 | 0 | 0 |
 | Step, physics | 170 | 0 | 0 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
@@ -18,7 +18,7 @@ With its default settings, one time step of OpenIFS reaches 245 computational ro
 
 The comparison with Fortran covers two of these routines so far, but in a branch that is not the default, so it does not count here.
 
-The default vertical scheme uses finite elements. Unlike the finite-difference scheme, it does not convert energy exactly within one column; the library proves when an integral operator does, and that the OpenIFS construction does not ([details](docs/openifs-map.md#vertical)).
+The default vertical scheme uses finite elements. The library proves exactly when such a scheme converts energy without error within one column, as the finite-difference scheme does, and that the OpenIFS construction does not in its smallest case, two layers ([details](docs/openifs-map.md#vertical)).
 
 ## Checking the proofs
 

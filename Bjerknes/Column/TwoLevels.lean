@@ -7,8 +7,8 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 # The finite-element integral of OpenIFS with two layers
 
 OpenIFS builds its integral operator in `SUNH_VERTFESPLINE` and `SUVERTFEB` (`arpifs/setup/`,
-CY48R1.1). With the default settings (`NVFE_TYPE = 3`, `NVFE_INTBC = 3`, `LVFE_ECMWF = .FALSE.`)
-it does the following.
+CY48R1.1). With the default settings (`NVFE_TYPE = 3`, `NVFE_INTBC = 3`, `LVFE_ECMWF = .FALSE.`,
+`LVFE_FIX_ORDER = .TRUE.`, `LVFE_APPROX = .FALSE.`) it does the following.
 
 1. Fit a cubic spline `f` to the layer values, with zero slope at the top and at the surface.
 2. Integrate it from the top.
@@ -24,7 +24,8 @@ floating point; here everything is exact.
 * `twoLevel_not_integratesByParts`: so the construction does not integrate by parts.
 * `twoLevel_energy_conversion_fails`, `twoLevel_energy_identity_fails`.
 
-`SUVERT` builds the operator for two layers or more, so this is the smallest case. These results refute the identities for the
+`SUVERT` builds the operator for two layers or more, so this is the smallest case.
+With the default choice of `eta` the two layers always have equal thickness in `eta`. These results refute the identities for the
 construction in general; they say nothing about the size of the error at operational resolution.
 -/
 
@@ -197,45 +198,42 @@ theorem twoLevel_not_integratesByParts : ¬ IntegratesByParts 2 twoLevelMatrix :
   have := h 0 (by norm_num) 0 (by norm_num)
   norm_num [twoLevelMatrix] at this
 
-/-- So some temperature and divergence break the energy conversion. Both layers have thickness 1/2
-in `eta`, so `r = 2`. -/
-theorem twoLevel_energy_conversion_fails {R phis : ℝ} {δ : ℕ → ℝ} (hR : R ≠ 0)
-    (hδ : ∀ i < 2, δ i ≠ 0) :
-    ∃ T D : ℕ → ℝ,
-      ∑ k ∈ range 2, twoLevelMatrix 2 k * (D k * 2)
-          * operatorGeopotential 2 twoLevelMatrix R phis (fun _ => 2) T δ k
-        ≠ phis * integralAbove 2 twoLevelMatrix (fun k => D k * 2) 2
-          + ∑ j ∈ range 2, twoLevelMatrix 2 j * (R * T j * δ j * 2)
-              * integralAbove 2 twoLevelMatrix (fun k => D k * 2) j := by
-  by_contra! h
-  exact twoLevel_not_integratesByParts
-    ((energy_conversion_iff (r := fun _ => 2) hR (by simp) hδ).1 h)
+/-- So energy conversion is not exact, for example in isothermal air with divergence only in the
+top layer. Both layers have thickness 1/2 in `eta`, so `r = 2`. -/
+theorem twoLevel_energy_conversion_fails {R phis T : ℝ} {δ : ℕ → ℝ} (hR : 0 < R) (hT : 0 < T)
+    (hδ : ∀ i < 2, 0 < δ i) :
+    let D : ℕ → ℝ := fun k => if k = 0 then 1 else 0
+    ∑ k ∈ range 2, twoLevelMatrix 2 k * (D k * 2)
+        * operatorGeopotential 2 twoLevelMatrix R phis (fun _ => 2) (fun _ => T) δ k
+      ≠ phis * integralAbove 2 twoLevelMatrix (fun k => D k * 2) 2
+        + ∑ j ∈ range 2, twoLevelMatrix 2 j * (R * T * δ j * 2)
+            * integralAbove 2 twoLevelMatrix (fun k => D k * 2) j := by
+  intro D h
+  rw [energy_conversion_error, add_eq_left] at h
+  simp [D, sum_range_succ, twoLevelMatrix] at h
+  nlinarith [mul_pos (mul_pos hR hT) (hδ 0 (by norm_num)),
+    mul_pos (mul_pos hR hT) (hδ 1 (by norm_num))]
 
-/-- The stored-energy identity fails too, for pure sigma levels: both layers have half the surface
-pressure, and the operator then puts the layer pressures at 1/4 and 3/4 of it. -/
-theorem twoLevel_energy_identity_fails {R phis ps : ℝ} (hR : R ≠ 0) (hps : ps ≠ 0) :
-    ∃ T : ℕ → ℝ,
-      ∑ k ∈ range 2, twoLevelMatrix 2 k * (ps / 2 * 2)
-          * operatorGeopotential 2 twoLevelMatrix R phis (fun _ => 2) T
-              (fun i => ps / 2 / (integralAbove 2 twoLevelMatrix (fun _ => ps / 2 * 2) i)) k
-        ≠ phis * ps + ∑ j ∈ range 2, twoLevelMatrix 2 j * (ps / 2 * 2) * (R * T j) := by
-  have hp : ∀ i < 2, integralAbove 2 twoLevelMatrix (fun _ => ps / 2 * 2) i
-      = ps * twoLevelPoint i := by
-    intro i hi
-    interval_cases i <;>
-    · simp only [integralAbove, sum_range_succ, sum_range_zero, twoLevelMatrix, twoLevelPoint]
-      ring
-  by_contra! h
-  have := (operator_energy_identity_iff (n := 2) (M := twoLevelMatrix) (r := fun _ => 2)
-    (dp := fun _ => ps / 2) (ps := ps)
-    (p := integralAbove 2 twoLevelMatrix fun _ => ps / 2 * 2) hR (by simp)
-    (fun i hi => by rw [hp i hi]; interval_cases i <;> simp [twoLevelPoint, hps])
-    (fun _ _ => by simp [hps]) (by
-      simp only [integralAbove, sum_range_succ, sum_range_zero, twoLevelMatrix]
-      ring)).1 h 0 (by norm_num)
-  rw [hp 0 (by norm_num)] at this
-  simp only [sum_range_succ, sum_range_zero, twoLevelMatrix, twoLevelPoint] at this
-  apply hps
-  linarith
+/-- The stored-energy identity fails too, for isothermal air on pure sigma levels: both layers have
+half the surface pressure, and the operator gives the pressure of each layer. -/
+theorem twoLevel_energy_identity_fails {R phis ps T : ℝ} (hR : 0 < R) (hT : 0 < T) (hps : 0 < ps) :
+    ∑ k ∈ range 2, twoLevelMatrix 2 k * (ps / 2 * 2)
+        * operatorGeopotential 2 twoLevelMatrix R phis (fun _ => 2) (fun _ => T)
+            (fun i => ps / 2 / integralAbove 2 twoLevelMatrix (fun _ => ps / 2 * 2) i) k
+      ≠ phis * ps + ∑ j ∈ range 2, twoLevelMatrix 2 j * (ps / 2 * 2) * (R * T) := by
+  have h0 : integralAbove 2 twoLevelMatrix (fun _ => ps / 2 * 2) 0 = ps / 4 := by
+    simp only [integralAbove, sum_range_succ, sum_range_zero, twoLevelMatrix]
+    ring
+  have h1 : integralAbove 2 twoLevelMatrix (fun _ => ps / 2 * 2) 1 = 3 * ps / 4 := by
+    simp only [integralAbove, sum_range_succ, sum_range_zero, twoLevelMatrix]
+    ring
+  have e0 : ps / 2 / (ps / 4) = 2 := by field_simp; norm_num
+  have e1 : ps / 2 / (3 * ps / 4) = 2 / 3 := by field_simp; norm_num
+  intro h
+  simp only [sum_range_succ, sum_range_zero, operatorGeopotential, integralBelow] at h
+  simp only [integralAbove, sum_range_succ, sum_range_zero] at h h0 h1
+  simp only [h0, h1, e0, e1] at h
+  simp only [twoLevelMatrix] at h
+  nlinarith [mul_pos (mul_pos hR hT) hps]
 
 end Bjerknes.Column

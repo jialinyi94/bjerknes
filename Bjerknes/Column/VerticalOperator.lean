@@ -18,7 +18,7 @@ defines the routines that use it and decides when they convert energy exactly.
 * `energy_conversion_iff`: exactly when `M` satisfies a discrete integration by parts.
 * `operator_energy_identity_iff`: when the stored-energy identity holds.
 * `energy_conversion_error`: what is left over for any `M`.
-* `layerAbove_integratesByParts`, `layerBelow_adjoint`: the layer sums of version 1 satisfy it.
+* `layerBelow_adjoint`: why the layer sums of version 1 convert energy exactly.
 
 `M` is arbitrary here. Whether the matrix of OpenIFS satisfies the condition is a separate question.
 
@@ -43,7 +43,9 @@ def integralAbove (n : ℕ) (M : ℕ → ℕ → ℝ) (x : ℕ → ℝ) (k : ℕ
 def integralBelow (n : ℕ) (M : ℕ → ℕ → ℝ) (x : ℕ → ℝ) (k : ℕ) : ℝ :=
   integralAbove n M x n - integralAbove n M x k
 
-/-- Geopotential of layer `k` (`PHIF` in `GPGEO`, finite-element branch). `δ` is `PLNPR`. -/
+/-- Geopotential of layer `k` (`PHIF` in `GPGEO`, finite-element branch). `δ` is `PLNPR`, which is
+`DELP / PRESF` on this branch. The gas constant is the same in every layer; in moist air `T` is the
+virtual temperature. At half levels (`PHI`) this branch uses the sum `halfGeopotential`. -/
 def operatorGeopotential (n : ℕ) (M : ℕ → ℕ → ℝ) (R phis : ℝ) (r T δ : ℕ → ℝ) (k : ℕ) : ℝ :=
   phis + integralBelow n M (fun j => R * T j * δ j * r j) k
 
@@ -197,13 +199,20 @@ theorem layerBelow_adjoint (a : ℕ → ℝ) (k j : ℕ) : layerBelow a k j = la
   · rfl
   · simp [layerBelow, layerAbove, h, h.symm]
 
-/-- With half of each layer on either side, the layer sums are an integral operator in the sense
-of this file, and they integrate by parts. -/
-theorem layerAbove_integratesByParts (n : ℕ) : IntegratesByParts n (layerAbove fun _ => 1 / 2) := by
-  intro k hk j hj
-  rcases lt_trichotomy k j with h | rfl | h
-  · simp [layerAbove, hk, hj, h, h.not_gt, h.ne']
-  · norm_num [layerAbove, hk]
-  · simp [layerAbove, hk, hj, h, h.not_gt, h.ne']
+/-- As an integral operator in the sense of this file, where the integral below is the whole minus
+the integral above, the layer sums integrate by parts only with half of each layer on either
+side. Version 1 uses `a = α / δ`, which is not 1/2, so its D4 rests on `layerBelow_adjoint`. -/
+theorem layerAbove_integratesByParts_iff {n : ℕ} {a : ℕ → ℝ} :
+    IntegratesByParts n (layerAbove a) ↔ ∀ k < n, a k = 1 / 2 := by
+  constructor
+  · intro h k hk
+    have := h k hk k hk
+    simp [layerAbove, hk] at this
+    linarith
+  · intro h k hk j hj
+    rcases lt_trichotomy k j with h1 | rfl | h1
+    · simp [layerAbove, hk, hj, h1, h1.not_gt, h1.ne']
+    · norm_num [layerAbove, hk, h k hk]
+    · simp [layerAbove, hk, hj, h1, h1.not_gt, h1.ne']
 
 end Bjerknes.Column
