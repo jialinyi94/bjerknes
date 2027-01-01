@@ -49,6 +49,7 @@ public import Bjerknes.Physics.CloudCover
 public import Bjerknes.Physics.CloudErosion
 public import Bjerknes.Physics.CloudLimiter
 public import Bjerknes.Physics.CloudSolver
+public import Bjerknes.Physics.ConvectionColumn
 public import Bjerknes.Physics.Coupling
 public import Bjerknes.Physics.HumidityBorrowing
 public import Bjerknes.Physics.MeltingFreezing
