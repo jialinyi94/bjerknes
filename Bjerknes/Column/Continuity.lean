@@ -36,10 +36,11 @@ def fluxDivergence (D dp dB v : ℕ → ℝ) (i : ℕ) : ℝ := D i * dp i + dB 
 
 /-- Surface pressure tendency, by definition minus the flux divergence integrated over the column.
 `GPCTY` returns the integral without the sign (`PSDVBC`); `LATTES` applies the sign. -/
-def surfacePressureTendency (n : ℕ) (M : ℕ → ℕ → ℝ) (r q : ℕ → ℝ) : ℝ := -integralOfDiff n M r q n
+noncomputable def surfacePressureTendency (n : ℕ) (M : ℕ → ℕ → ℝ) (r q : ℕ → ℝ) : ℝ :=
+  -integralOfDiff n M r q n
 
 /-- Vertical mass flux through level `k`, positive downwards (`EVEL`), for flux divergence `q`. -/
-def verticalFlux (n : ℕ) (M : ℕ → ℕ → ℝ) (r B q : ℕ → ℝ) (k : ℕ) : ℝ :=
+noncomputable def verticalFlux (n : ℕ) (M : ℕ → ℕ → ℝ) (r B q : ℕ → ℝ) (k : ℕ) : ℝ :=
   B k * integralOfDiff n M r q n - integralOfDiff n M r q k
 
 /-- `ω / p` at level `k` (`VVEL`). -/

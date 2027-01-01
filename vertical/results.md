@@ -41,6 +41,19 @@ The same file proves a sufficient condition on the thicknesses (`levelPressure_m
 | 60 | 24.7 % | 24.7 % |
 | 137 | 30.5 % | 30.5 % |
 
+## The semi-implicit matrix
+
+`Bjerknes/Dynamics/SemiImplicitMatrix.lean` proves that the semi-implicit system has exactly one solution when the weighted form of the vertical matrix is not negative. The table gives the smallest pivot in the elimination of that form, divided by its largest entry, for the reference surface pressure of 1000 hPa. The reference computes it with 60 digits. All pivots are positive, so the form is positive in all six cases. The run fails otherwise.
+
+| Layers | Smallest pivot of the semi-implicit form |
+|---|---|
+| 2 | 5.9e-1 |
+| 5 | 8.5e-2 |
+| 19 | 9.4e-6 |
+| 31 | 6.3e-6 |
+| 60 | 1.2e-3 |
+| 137 | 3.3e-4 |
+
 ## Size of the energy error
 
 | Layers | Error, uniform divergence | Largest error, any divergence | Worst layer |
