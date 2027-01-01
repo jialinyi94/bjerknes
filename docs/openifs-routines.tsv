@@ -43,26 +43,26 @@ SPCIMPFSOLVE	step	semi-implicit	arpifs/adiab/spcimpfsolve.F90	194	Builds the sys
 SPCIMPFPOST	step	semi-implicit	arpifs/adiab/spcimpfpost.F90	185	Vorticity from divergence after the solve, with the implicit Coriolis terms	yes	yes	yes
 SIMPLICO	step	semi-implicit	algor/external/linalg/simplico.F90	252	Solves complex pentadiagonal systems	yes	yes	yes
 MXMAOP	step	semi-implicit	algor/external/linalg/mxmaop.F90	125	Matrix product used for the vertical mode transform	yes	yes	no
-LASURE	step	advection	arpifs/adiab/lasure.F90	163	Sets the scheme's time and decentring factors	no	no	no
-LASSIE	step	advection	arpifs/adiab/lassie.F90	214	Linear terms of the semi-implicit scheme at grid points	no	no	no
+LASURE	step	advection	arpifs/adiab/lasure.F90	163	Sets the scheme's time and decentring factors	yes	yes	no
+LASSIE	step	advection	arpifs/adiab/lassie.F90	214	Linear terms of the semi-implicit scheme at grid points	yes	yes	no
 LAVENT	step	advection	arpifs/adiab/lavent.F90	454	Wind used to find departure points	yes	yes	no
-LATTEX	step	advection	arpifs/adiab/lattex.F90	766	Explicit terms of wind, temperature and tracers before interpolation	no	no	no
-LATTEX_DNT	step	advection	arpifs/adiab/lattex_dnt.F90	404	Two-time-level extrapolation of nonlinear terms	no	no	no
-LATTES	step	advection	arpifs/adiab/lattes.F90	509	Explicit terms of the surface pressure equation	no	no	no
+LATTEX	step	advection	arpifs/adiab/lattex.F90	766	Explicit terms of wind, temperature and tracers before interpolation	yes	yes	no
+LATTEX_DNT	step	advection	arpifs/adiab/lattex_dnt.F90	404	Two-time-level extrapolation of nonlinear terms	yes	yes	no
+LATTES	step	advection	arpifs/adiab/lattes.F90	509	Explicit terms of the surface pressure equation	yes	yes	no
 LAVABO	step	advection	arpifs/adiab/lavabo.F90	299	Values above the top and below the bottom level	no	no	no
 SLEXTPOL	step	advection	arpifs/interpol/slextpol.F90	354	Extends fields across the poles	yes	yes	no
-LAPINEA	step	advection	arpifs/adiab/lapinea.F90	393	Trajectory step for one block of columns	no	no	no
+LAPINEA	step	advection	arpifs/adiab/lapinea.F90	393	Trajectory step for one block of columns	yes	yes	no
 LARMES_XYZ	step	advection	arpifs/adiab/larmes_xyz.F90	409	Departure points by iteration in Cartesian coordinates	yes	yes	no
-LARCINA	step	advection	arpifs/adiab/larcina.F90	504	Interpolates wind to the departure point	no	no	no
-LAPINEB	step	advection	arpifs/adiab/lapineb.F90	1211	Interpolation step and sum of all terms for one block	no	no	no
-LARCINB	step	advection	arpifs/adiab/larcinb.F90	1466	Interpolates all variables to the departure point	no	no	no
+LARCINA	step	advection	arpifs/adiab/larcina.F90	504	Interpolates wind to the departure point	yes	yes	no
+LAPINEB	step	advection	arpifs/adiab/lapineb.F90	1211	Interpolation step and sum of all terms for one block	yes	yes	no
+LARCINB	step	advection	arpifs/adiab/larcinb.F90	1466	Interpolates all variables to the departure point	yes	yes	no
 LASCAW	step	advection	arpifs/interpol/lascaw.F90	1184	Interpolation indices and weights	yes	yes	yes
 LASCAW_CLA	step	advection	arpifs/interpol/lascaw_cla.F90	241	Cubic weights in latitude	yes	yes	yes
 LASCAW_CLO	step	advection	arpifs/interpol/lascaw_clo.F90	223	Cubic weights in longitude	yes	yes	yes
 LASCAW_VINTW	step	advection	arpifs/interpol/lascaw_vintw.F90	291	Vertical cubic weights	yes	yes	yes
 LAITLI	step	advection	arpifs/interpol/laitli.F90	212	Trilinear interpolation	yes	yes	yes
-LAITRE_GMV	step	advection	arpifs/adiab/laitre_gmv.F90	218	Chooses the interpolation for wind and temperature	no	no	no
-LAITRE_GFL	step	advection	arpifs/adiab/laitre_gfl.F90	406	Chooses the interpolation for water species	no	no	no
+LAITRE_GMV	step	advection	arpifs/adiab/laitre_gmv.F90	218	Chooses the interpolation for wind and temperature	yes	yes	no
+LAITRE_GFL	step	advection	arpifs/adiab/laitre_gfl.F90	406	Chooses the interpolation for water species	yes	yes	no
 LAITRI	step	advection	arpifs/interpol/laitri.F90	515	32-point cubic interpolation with quasi-monotone limiter	yes	yes	yes
 LAITRIQM3D	step	advection	arpifs/interpol/laitriqm3d.F90	295	32-point interpolation with a three-dimensional limiter	yes	yes	yes
 LAITRI_WENO	step	advection	arpifs/interpol/laitri_weno.F90	792	56-point interpolation with vertical WENO weights	yes	yes	yes

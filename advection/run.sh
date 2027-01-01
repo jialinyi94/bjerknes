@@ -6,5 +6,5 @@ work=$(mkdir -p "$1" && cd "$1" && pwd)
 cd "$(dirname "$0")/.."
 bash advection/build.sh "$work/build"
 for n in 19 60; do "$work/build/driver" "$n" > "$work/$n.out"; done
-lake build Bjerknes.Advection.Search Bjerknes.Advection.Weno Bjerknes.Numeric.Comparison
+lake build Bjerknes.Advection.Update Bjerknes.Numeric.Comparison
 lake env lean --run advection/Advection.lean "$work"/{19,60}.out | tee "$work/results.md"

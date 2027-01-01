@@ -6,6 +6,8 @@ public import Bjerknes.Advection.Interpolation
 public import Bjerknes.Advection.MassCorrection
 public import Bjerknes.Advection.Search
 public import Bjerknes.Advection.SphereWind
+public import Bjerknes.Advection.TimeScheme
+public import Bjerknes.Advection.Update
 public import Bjerknes.Advection.VerticalWeights
 public import Bjerknes.Advection.Weno
 public import Bjerknes.Column.BSpline
