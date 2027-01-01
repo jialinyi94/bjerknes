@@ -196,7 +196,7 @@ CUDLFSN	step	convection	arpifs/phys_ec/cudlfsn.F90	285	Level of free sinking	no	
 CUDDRAFN	step	convection	arpifs/phys_ec/cuddrafn.F90	286	Downdraught	no	no	no
 CUFLXN	step	convection	arpifs/phys_ec/cuflxn.F90	490	Final fluxes and precipitation	yes	yes	yes
 CUDTDQN	step	convection	arpifs/phys_ec/cudtdqn.F90	445	Tendencies of temperature and moisture	yes	yes	yes
-CUDUDV	step	convection	arpifs/phys_ec/cududv.F90	400	Tendencies of wind	no	no	no
+CUDUDV	step	convection	arpifs/phys_ec/cududv.F90	400	Tendencies of wind	yes	yes	yes
 CUBIDIAG	step	convection	arpifs/phys_ec/cubidiag.F90	104	Solves bidiagonal systems	yes	yes	yes
 CUCCDIA	step	convection	arpifs/phys_ec/cuccdia.F90	138	Diagnosed convective cloud	no	no	no
 SATUR	step	cloud	arpifs/phys_ec/satur.F90	134	Saturation specific humidity	yes	yes	yes

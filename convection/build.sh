@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch three routines of the convection scheme of OpenIFS at a pinned commit, check them, and compile them unmodified
+# Fetch four routines of the convection scheme of OpenIFS at a pinned commit, check them, and compile them unmodified
 # with our drivers, in double precision. Usage: build.sh OUTPUT_DIR
 # Needs curl, sha256sum and gfortran (set FC to use another compiler name).
 set -euo pipefail
@@ -24,5 +24,5 @@ compile() {
     src/contrib/fiat/src/parkind/parkind1.F90 "$here/../cloud/standins.F90" "$here/columns.F90" "${@:2}" "$here/$1.F90"
   echo "Built $out/double/$1"
 }
-compile driver src/arpifs/phys_ec/{cubidiag,cudtdqn}.F90
+compile driver src/arpifs/phys_ec/{cubidiag,cudtdqn,cududv}.F90
 compile fluxes src/arpifs/phys_ec/cuflxn.F90
