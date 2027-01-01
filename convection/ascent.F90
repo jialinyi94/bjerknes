@@ -30,9 +30,8 @@ program ascent
   zero = 0.0_jprb; crit = 0.0_jprb; perturb = 0.0_jprb; land = .false.; lab = 0
   do i = 1, nc
     ! Kind 0 may become mid-level convection.
-    kind(i) = mod(i - 1, 4)
-    if (kind(i) == 3) kind(i) = 1
-    kind(i) = merge(0, merge(1, 2, kind(i) /= 1), kind(i) == 2)
+    kind(i) = merge(1, 2, mod(i, 4) == 1)
+    if (mod(i, 4) == 3) kind(i) = 0
     active(i) = kind(i) > 0
     power = 0.16_jprb + 0.01_jprb * mod(i, 5)
     do k = 1, nl + 1
@@ -51,6 +50,8 @@ program ascent
       ! Some are dry, and in two the air is moist only above the highest level where mid-level convection may begin.
       if (mod(i, 8) == 1) moist = 0.1_jprb
       if (i == 15 .or. i == 35) moist = merge(0.9_jprb, 0.3_jprb, k <= cumf%njkt7)
+      ! In one the air between the layers is so warm that mid-level convection ends where it begins.
+      if (i == 31) moist = 0.85_jprb
       q(i,k) = qs(i,k) * (moist + 0.2_jprb * rand())
       lit(i,k) = max(0.0_jprb, 1.0e-4_jprb * (rand() - 0.5_jprb))
       w(i,k) = merge(30.0_jprb, 3.0_jprb, mod(i, 8) == 3) * (rand() - 0.7_jprb)
@@ -72,6 +73,7 @@ program ascent
     mfub(i) = 0.3_jprb * rand()
     if (mod(i, 9) == 0) mfub(i) = 5.0_jprb * mfub(i)
   end do
+  th(31,:) = th(31,:) + 2.0_jprb
   tu = th; qu = qh; lu = 0.0_jprb; rain = 0.0_jprb; mfu = 0.0_jprb; top = 0; top0 = 0
   do i = 1, nc
     if (.not. active(i)) cycle

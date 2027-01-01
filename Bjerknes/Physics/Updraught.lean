@@ -22,11 +22,11 @@ condenses (`Layer.condense`). `h` is the relative humidity of the air around, at
 * `upward_eq`: **the mass flux at the upper level is the smaller of the limit and of what enters and leaves make of
   it**. So it does not exceed the limit, which is the mass of the layer above over a third of the time step.
 * `entering_mem`: the limit takes away from the air that enters, but not more than there is.
-* `kinetic_eq`: **the kinetic energy changes by the work of the buoyancy, less a part of the mean of old and new**, in
-  proportion to the air that enters.
+* `kinetic_eq`: **the kinetic energy changes by the work of the buoyancy, less `2 δ` times the mean of old and new**.
+  The `drag` `δ` grows with the air that enters, and is at most 1.
 * `kinetic_mem`: without buoyancy it does not grow and does not become negative.
-* `slowed_flux_le`: where the draught is heavier than the air around it, the mass flux falls with the square root of
-  the kinetic energy. `le_slowed`: **if none is left, all the air leaves**.
+* `slowed_flux_le`: where the mean buoyancy of two levels is negative, the square root of the change in kinetic energy
+  limits the mass flux. `le_slowed`: **if no kinetic energy is left, all the air leaves**.
 
 `Continues` and `MidLevelStarts` say where the ascent goes on and where mid-level convection may begin (`CUBASMCN`).
 Everything is in exact arithmetic, for the default settings and without stochastic perturbations.
@@ -45,11 +45,14 @@ variable {K : Type*} [Field K] [LinearOrder K]
 /-- `ZDMFDE` for deep convection, before the limit. `c` is `DETRPEN` and `dz` the distance of the levels. -/
 def leavingDeep (c dz h m : K) : K := min (c * (m * dz)) (3 / 4 * m) * (8 / 5 - h)
 
-/-- `ZOENTR`: the air that enters on the way to the next level. `c` is `ENTRORG`, and `s` the humidity at saturation
-over that at the cloud base, at most 1. -/
+/-- `ZOENTR`: the air that enters on the way from a level in the cloud to the next. `c` is `ENTRORG`, `h` and `dz`
+belong to the layer above, and `s` is the humidity at saturation over that at the cloud base, at most 1. This is for a
+buoyancy above -0.2 K; else nothing enters. In deep and shallow convection nothing enters in the first step above the
+cloud base either. -/
 def enteringNext (c dz h s m : K) : K := min (2 / 5) (c * (13 / 10 - h) * dz * s ^ 3) * m
 
-/-- The same where mid-level convection begins. -/
+/-- `ZOENTR` in the first step of mid-level convection above its base. Here `h` and `dz` belong to the layer of the
+base. -/
 def enteringFirst (c dz h m : K) : K := min (2 / 5) (c * (1 - h) * dz) * m
 
 variable [IsStrictOrderedRing K]

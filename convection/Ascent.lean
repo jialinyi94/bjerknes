@@ -271,7 +271,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
             if 0 < kin && 0 < flux && ((-2 : Approx) < buoyancy || lapse < lit (-3e-3)) then
               (top, goes) := (k, true)
             else
-              counts := counts.alter "end" fun n => some (n.getD 0 + 1)
+              let why := if 0 < kin && 0 < flux then "stable" else "end"
+              counts := counts.alter why fun n => some (n.getD 0 + 1)
               (lab, flux, kin, leaves) := (lab.set! k 0, 0, 0, m)
               lude := g "lu" * leaves
             if 0 < m then rate := leaves
@@ -304,7 +305,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         let s := if allLiquid then 1 else liquid T
         want := set want k [("tu", T), ("qu", q), ("lu", l), ("rain", rain), ("mfu", flux), ("glac", freezing),
           ("mfus", (c.cp * T + gh[k]!) * flux), ("mfuq", q * flux), ("mful", l * flux), ("lude", lude),
-          ("ludel", s * lude), ("ludei", (1 - s) * lude), ("mfup", newRain * flux), ("mfen", net), ("rate", rate), ("kin", kin)]
+          ("ludel", s * lude), ("ludei", (1 - s) * lude), ("mfup", newRain * flux), ("mfen", net),
+          ("rate", rate), ("kin", kin)]
         counts := counts.alter "levels" fun n => some (n.getD 0 + 1)
       else if below then
         want := set want k [("tu", (want.at "th" k)), ("qu", (want.at "qh" k)), ("lu", 0)]
@@ -323,7 +325,9 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let n (s : String) := counts.getD s 0
   IO.println s!"{n "levels"} levels of ascents. At {n "limited"} the limit for the mass flux acts, and at {n "slower"} \
     the draught slows down because it is heavier than the air around it. At {n "full"} levels it has the most cloud \
-    water that the program allows. {n "end"} ascents end for lack of speed, and {n "dry" + n "dry1"} because nothing \
-    condenses. Mid-level convection is tried {n "lifted"} times and ends at once {n "dry3" + n "heavy"} times.\n"
+    water that the program allows. {n "end"} ascents end for lack of speed, {n "stable"} because the air is \
+    too heavy in a stable layer, and {n "dry" + n "dry1"} because nothing condenses. Mid-level convection is tried \
+    {n "lifted"} times. It ends at once {n "dry3"} times because nothing condenses, and {n "heavy"} times because the \
+    air is too heavy.\n"
 
 def main (args : List String) : IO UInt32 := compareAll compareFile args

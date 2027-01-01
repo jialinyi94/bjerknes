@@ -17,8 +17,8 @@ first and `fallout` for the second.
   constant rate and goes at a rate in proportion to what there is.
 * `remaining_mem`: it lies between zero and the water without the loss. So the limits of the program on this do not
   act, if cloud water did not evaporate (`cloudWater_eq`, `carried_eq`).
-* `cloudWater_add`: **cloud water and new precipitation together are the water that there was.** Above 5 g/kg
-  (`Z_CLDMAX`) all cloud water becomes precipitation at once.
+* `cloudWater_add`: **cloud water and new precipitation together are the water that there was.** What is above 5 g/kg
+  (`Z_CLDMAX`) becomes precipitation at once.
 
 The precipitation that the draught does not carry on is not lost: `PDMFUP` has all that is new, and `CUFLXN` lets it
 fall. The rates are empirical; this file says nothing about how good they are. The arithmetic is exact.
@@ -36,8 +36,12 @@ open Real
 condenses in the layer, and `D` the rate at which cloud water becomes precipitation (`ZD`). -/
 noncomputable def remaining (a c D s : ℝ) : ℝ := a * exp (-(D * s)) + c / D * (1 - exp (-(D * s)))
 
+/-- `PLRAIN`: the precipitation that the draught carries on. `a` comes from below, and `c` is new. `ZLNEW` has the same
+limits before the next one. -/
+noncomputable def carried (a c D : ℝ) : ℝ := max 0 (min (a + c) (remaining a c D 1))
+
 /-- `PLU`: the cloud water that stays. `top` is `Z_CLDMAX`. -/
-noncomputable def cloudWater (top a c D : ℝ) : ℝ := min top (max 0 (min (a + c) (remaining a c D 1)))
+noncomputable def cloudWater (top a c D : ℝ) : ℝ := min top (carried a c D)
 
 /-- `ZPRECIP`: the new precipitation. -/
 noncomputable def newPrecipitation (top a c D : ℝ) : ℝ := max 0 (a + c - cloudWater top a c D)
@@ -69,14 +73,17 @@ theorem remaining_mem (ha : 0 ≤ a) (hc : 0 ≤ c) (hD : 0 < D) : 0 ≤ remaini
   · have := mul_le_of_le_one_right ha h1
     linarith
 
+theorem carried_eq (ha : 0 ≤ a) (hc : 0 ≤ c) (hD : 0 < D) : carried a c D = remaining a c D 1 := by
+  have ⟨h0, h1⟩ := remaining_mem ha hc hD
+  rw [carried, min_eq_right h1, max_eq_right h0]
+
 theorem cloudWater_mem (ht : 0 ≤ top) (h : 0 ≤ a + c) :
     0 ≤ cloudWater top a c D ∧ cloudWater top a c D ≤ min top (a + c) :=
   ⟨le_min ht (le_max_left _ _), min_le_min_left _ (max_le h (min_le_left _ _))⟩
 
 theorem cloudWater_eq (ha : 0 ≤ a) (hc : 0 ≤ c) (hD : 0 < D) (h : remaining a c D 1 ≤ top) :
     cloudWater top a c D = remaining a c D 1 := by
-  have ⟨h0, h1⟩ := remaining_mem ha hc hD
-  rw [cloudWater, min_eq_right h1, max_eq_right h0, min_eq_right h]
+  rw [cloudWater, carried_eq ha hc hD, min_eq_right h]
 
 theorem cloudWater_add (ht : 0 ≤ top) (h : 0 ≤ a + c) :
     cloudWater top a c D + newPrecipitation top a c D = a + c := by
@@ -87,7 +94,7 @@ theorem cloudWater_add (ht : 0 ≤ top) (h : 0 ≤ a + c) :
 /-! ### Rates and freezing -/
 
 /-- `Z_CBF`: ice makes precipitation form faster (Bergeron and Findeisen). The program lets this begin at -5 °C, and it
-no longer grows below -38 °C. -/
+does not grow further below -38 °C. -/
 noncomputable def iceFactor (T : ℝ) : ℝ := 1 + 1 / 2 * √(min 33 (max (268.16 - T) 0))
 
 /-- `ZD` for the cloud water `l`. `c` is `RPRCON`, `dφ` the difference of the geopotential, and `k` the kinetic energy
@@ -100,9 +107,6 @@ noncomputable def formation (c g dφ k T l : ℝ) : ℝ :=
 part, and ice falls half as fast. `k` is the kinetic energy at the upper level. -/
 noncomputable def fallout (f k r : ℝ) : ℝ :=
   (f * (21.18 * r ^ (0.2 : ℝ)) + (1 - f) * (1 / 2 * (21.18 * r ^ (0.2 : ℝ)))) / min 15 √(2 * max 0.1 k)
-
-/-- `PLRAIN`: the precipitation that the draught carries on. `a` comes from below, and `c` is new. -/
-noncomputable def carried (a c D : ℝ) : ℝ := max 0 (min (a + c) (remaining a c D 1))
 
 /-- `PLGLAC`: how much freezes, for one unit of the mass flux `m`. `l` is the cloud water before the condensation, `T'`
 the temperature of the draught at the lower level, `Te` that of the air around, and `P` the precipitation that formed in
@@ -129,9 +133,5 @@ theorem draughtFreezing_nonneg {l T T' Te P m : ℝ} (hl : 0 ≤ l) (h : T ≤ T
   have h2 := div_nonneg (mul_nonneg (liquidPart_mem 38 Te).1 hP) hm
   unfold draughtFreezing
   split_ifs <;> linarith
-
-theorem carried_eq (ha : 0 ≤ a) (hc : 0 ≤ c) (hD : 0 < D) : carried a c D = remaining a c D 1 := by
-  have ⟨h0, h1⟩ := remaining_mem ha hc hD
-  rw [carried, min_eq_right h1, max_eq_right h0]
 
 end Bjerknes.Physics
