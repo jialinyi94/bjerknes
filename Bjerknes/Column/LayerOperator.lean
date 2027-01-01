@@ -17,8 +17,7 @@ With `n + 2` layers, whose full levels are `x 0 < ... < x (n + 1)`, the default 
 * output points: the full levels and the surface.
 
 The B-splines of the program are replaced by powers and truncated powers. The results hold for every
-basis of the same spaces. That the B-splines are such a basis is standard, and is not proved here. The
-knots are written at their final places, not by the formula of the program.
+basis of the same spaces. `BSpline.lean` shows that the B-splines of the program are such a basis.
 
 * `isUnit_fitMatrix_of_span_eq`, `isUnit_massMatrix_of_span_eq`: both inverted matrices are invertible.
 * `operatorMatrix_eq_layerOperator`: every basis of these spaces gives the same operator.
@@ -203,7 +202,7 @@ theorem coefficients_eq_zero {m : ℕ} {τ b : ℕ → ℝ} {a₀ a₁ a₂ a₃
       · rw [truncatedCube_of_le (hle i (mem_range.1 hi) (by omega)), mul_zero]
 
 /-- Coefficients with a natural number as index. -/
-private def coeff (c : Fin (n + 4) → ℝ) (k : ℕ) : ℝ := if h : k < n + 4 then c ⟨k, h⟩ else 0
+def coeff (c : Fin (n + 4) → ℝ) (k : ℕ) : ℝ := if h : k < n + 4 then c ⟨k, h⟩ else 0
 
 private theorem combination_inputBasis (c : Fin (n + 4) → ℝ) (s : ℝ) :
     combination (inputBasis n x) c s = cub (coeff c 0) (coeff c 1) (coeff c 2) (coeff c 3) s
@@ -256,7 +255,7 @@ theorem IsLevels.lt_one' (hx : IsLevels n x) {i : ℕ} (hi : i ≤ n + 1) : x i 
   · exact hx.lt_one
   · exact (hx.lt i _ h le_rfl).trans hx.lt_one
 
-private theorem eq_zero_of_coeff {c : Fin (n + 4) → ℝ} (h : ∀ k < n + 4, coeff c k = 0) : c = 0 := by
+theorem eq_zero_of_coeff {c : Fin (n + 4) → ℝ} (h : ∀ k < n + 4, coeff c k = 0) : c = 0 := by
   funext i
   simpa [coeff] using h i i.2
 
