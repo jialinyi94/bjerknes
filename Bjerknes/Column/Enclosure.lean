@@ -6,9 +6,16 @@ public import Bjerknes.Numeric.Bounds
 /-!
 # Executable bounds for the discrete column
 
-`Input` is a column with rational data. `Input.enclosures` computes rational bounds for every
-quantity in `Column/Defs.lean`, and `Input.enclosures_spec` proves that the real-valued
-definitions lie within them. The comparison with Fortran measures distances from these bounds.
+`Input` is a column with rational data. Each quantity in `Column/Defs.lean` is tied to something
+executable:
+
+* half-level pressure, its differences and the mean layer pressure are rational, and computed
+  exactly (`pReal_eq`, `diff_pReal`, `meanPressure_pReal`);
+* `delta`, `alpha`, `rtgr` and geopotential lie within rational bounds (`enclosures_spec`);
+* for the layer pressure `exp (-α) p`, the distance from a given number is bounded
+  (`abs_sub_alphaPressure_le`).
+
+The comparison with Fortran measures distances in this way.
 -/
 
 @[expose] public section
@@ -90,6 +97,15 @@ def enclosures (prec terms : ℕ) : Enclosures :=
   let φ := lookup φt (x.halfBounds δ)
   ⟨δ, x.alphaBounds δ, x.rtgrBounds δ, φ, x.layerBounds δ φ⟩
 
+/-- Bounds the distance between `log (below / v)` and `alpha`, from bounds for `alpha`. -/
+def logDistance (prec terms : ℕ) (α : Bounds) (below v : ℚ) : ℚ :=
+  ((Bounds.log prec terms (below / v)).add (α.scale (-1))).distance 0
+
+/-- Bounds the distance between `v` and `exp (-alpha) * below`, if `logDistance` is below 1. -/
+def alphaPressureDistance (prec terms : ℕ) (α : Bounds) (below v : ℚ) : ℚ :=
+  let d := logDistance prec terms α below v
+  v * d / (1 - d)
+
 section Spec
 
 variable {x}
@@ -100,6 +116,64 @@ noncomputable abbrev pReal (x : Input) : ℕ → ℝ :=
 
 theorem pReal_eq (k : ℕ) : x.pReal k = x.p k := by
   simp [pReal, halfPressure, p]
+
+theorem diff_pReal (i : ℕ) : diff x.pReal i = ((x.p (i + 1) - x.p i : ℚ) : ℝ) := by
+  simp only [diff, pReal_eq]
+  push_cast
+  rfl
+
+theorem meanPressure_pReal (i : ℕ) :
+    meanPressure x.pReal i = (((x.p i + x.p (i + 1)) / 2 : ℚ) : ℝ) := by
+  simp only [meanPressure, pReal_eq]
+  push_cast
+  rfl
+
+/-- `alphaPressureDistance` bounds the true distance from above. -/
+theorem abs_sub_alphaPressure_le {prec terms i : ℕ} {a : Bounds} {α : ℕ → ℝ} {v : ℚ}
+    (hα : a.Encloses (α i)) (hv : 0 < v) (hvp : v ≤ x.p (i + 1))
+    (hd : logDistance prec terms a (x.p (i + 1)) v < 1) :
+    |(v : ℝ) - alphaPressure x.pReal α i|
+      ≤ alphaPressureDistance prec terms a (x.p (i + 1)) v := by
+  set d := logDistance prec terms a (x.p (i + 1)) v with hdef
+  have hv' : (0 : ℝ) < v := by exact_mod_cast hv
+  have hb : (0 : ℝ) < x.p (i + 1) := by exact_mod_cast hv.trans_le hvp
+  have hd' : (d : ℝ) < 1 := by exact_mod_cast hd
+  set t := Real.log ((x.p (i + 1) / v : ℚ) : ℝ) - α i with ht
+  have htd : |t| ≤ d := by
+    have h := ((Bounds.encloses_log prec terms ((one_le_div hv).2 hvp)).add
+      (hα.scale (-1))).abs_sub_le 0
+    have e : ((0 : ℚ) : ℝ) - (Real.log ((x.p (i + 1) / v : ℚ) : ℝ) + ((-1 : ℚ) : ℝ) * α i)
+        = -t := by
+      push_cast [ht]
+      ring
+    rwa [e, abs_neg] at h
+  have hexact : alphaPressure x.pReal α i = v * Real.exp t := by
+    rw [alphaPressure, pReal_eq, ht, sub_eq_add_neg, Real.exp_add]
+    push_cast
+    rw [Real.exp_log (div_pos hb hv')]
+    field_simp
+  obtain ⟨h₁, h₂⟩ := abs_le.1 htd
+  have hpos : (0 : ℝ) < 1 - d := by linarith
+  have hd0 : (0 : ℝ) ≤ d := (abs_nonneg t).trans htd
+  -- `1 - d ≤ exp t ≤ 1 / (1 - d)`.
+  have lower : 1 - (d : ℝ) ≤ Real.exp t := by linarith [Real.add_one_le_exp t]
+  have upper : Real.exp t ≤ 1 / (1 - d) := by
+    rw [le_div_iff₀ hpos, ← le_div_iff₀' (Real.exp_pos t), one_div, ← Real.exp_neg]
+    linarith [Real.add_one_le_exp (-t)]
+  have e : 1 / (1 - (d : ℝ)) = 1 + d / (1 - d) := by field_simp; ring
+  have hle : (d : ℝ) ≤ d / (1 - d) := by
+    rw [le_div_iff₀ hpos]
+    nlinarith
+  have hfinal : |1 - Real.exp t| ≤ d / (1 - d) := by
+    rw [abs_le]
+    constructor <;> linarith
+  calc |(v : ℝ) - alphaPressure x.pReal α i| = v * |1 - Real.exp t| := by
+        rw [hexact, ← abs_of_pos hv', ← abs_mul, abs_of_pos hv', mul_sub, mul_one]
+    _ ≤ v * (d / (1 - d)) := mul_le_mul_of_nonneg_left hfinal hv'.le
+    _ = alphaPressureDistance prec terms a (x.p (i + 1)) v := by
+        simp only [alphaPressureDistance, ← hdef]
+        push_cast
+        ring
 
 theorem special_iff (i : ℕ) :
     IsSpecialTop x.toppres x.pReal i ↔ i = 0 ∧ x.p 0 ≤ x.toppres := by

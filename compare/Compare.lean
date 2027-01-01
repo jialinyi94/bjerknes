@@ -6,9 +6,10 @@ import Bjerknes.Column.Enclosure
 Usage: `lake env lean --run compare/Compare.lean CASE.in...`, with `CASE.out` next to each input.
 The file formats are described in `fortran/driver.F90`.
 
-For each number, the error is the distance from the Fortran value to the far end of the bounds.
-By `Input.enclosures_spec` and `Bounds.Encloses.abs_sub_le` it is at least the true difference
-between the Fortran value and the real-valued definition. The program fails if an error exceeds
+The error reported for a number is at least the true difference between the Fortran value and the
+real-valued definition. The theorems behind this are listed in `Bjerknes/Column/Enclosure.lean`,
+together with `Bounds.Encloses.abs_sub_le`. That this program applies them to the right numbers is
+checked by reading, not by proof. The program fails if an error exceeds
 twice a rounding estimate made from the input alone, or if a number is missing.
 
 The estimate follows the operations of the Fortran code to first order. It is not proved, and
@@ -112,11 +113,6 @@ def estimate (x : Input) (mean : Bool) (e : Input.Enclosures) : Estimate := Id.r
     eφ[i + 1]! + RT[i]! * (eα[i]! + 2 * u * α[i]!) + u * (toFloat (e.layer i).hi).abs
   return ⟨(ep[·]!), (eΔ[·]!), (eδ[·]!), (eα[·]!), (eρ[·]!), (eP[·]!), (eφ[·]!), (eψ[·]!)⟩
 
-/-- Relative error of a layer pressure `v` against `exp (-α) * below`, from logarithms:
-`log (exact / v) = log (below / v) - α`. -/
-def expError (prec terms : Nat) (α : Bounds) (below v : ℚ) : ℚ :=
-  ((Bounds.log prec terms (below / v)).add (α.scale (-1))).distance 0
-
 def compareCase (path : System.FilePath) (worst : Std.HashMap String Worst) :
     IO (Std.HashMap String Worst) := do
   let fail {β : Type} (m : String) : IO β := throw (.userError s!"{path}: {m}")
@@ -179,8 +175,10 @@ def compareCase (path : System.FilePath) (worst : Std.HashMap String Worst) :
         rows := rows.push ("presf", (Bounds.exact m).distance v, m, est.presf i)
       else
         unless 0 < v && v ≤ x.p (i + 1) do fail s!"presf {c + 1} {level} is out of range"
-        rows := rows.push ("presf", v * expError prec terms (e.alpha i) (x.p (i + 1)) v, v,
-          est.presf i)
+        unless Input.logDistance prec terms (e.alpha i) (x.p (i + 1)) v < 1 do
+          fail s!"presf {c + 1} {level} is too far off"
+        rows := rows.push ("presf",
+          Input.alphaPressureDistance prec terms (e.alpha i) (x.p (i + 1)) v, v, est.presf i)
     for (name, error, size, bound) in rows do
       let err := toFloat error
       -- An error of zero passes even where the estimate is zero, as for the inputs.
