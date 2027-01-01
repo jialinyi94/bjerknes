@@ -1,0 +1,271 @@
+routine	stage	block	file	lines	computes	defined	proved	matched
+GPHPRE	step	vertical	arpifs/adiab/gphpre.F90	282	Half- and full-level pressure and the layer quantities delta, alpha	other branch	other branch	other branch
+GPGRXYB	step	vertical	arpifs/adiab/gpgrxyb.F90	209	Horizontal gradients of the layer quantities	no	no	no
+GP_SPV	step	vertical	arpifs/adiab/gp_spv.F90	141	Surface pressure and its gradient from its logarithm	no	no	no
+GPRCP	step	vertical	arpifs/adiab/gprcp.F90	351	Gas constant and heat capacity of moist air	no	no	no
+ACCUMULATE	step	vertical	arpifs/adiab/gprcp.F90	20	Inner sum of GPRCP over water species	no	no	no
+GPRT	step	vertical	arpifs/adiab/gprt.F90	104	RT and its horizontal gradient	no	no	no
+CTVTOT	step	vertical	arpifs/adiab/ctvtot.F90	100	Temperature from virtual temperature	no	no	no
+GPCTY	step	vertical	arpifs/adiab/gpcty.F90	318	Vertical velocities and divergence integral (continuity equation)	no	no	no
+VERDISINT	step	vertical	arpifs/utility/verdisint.F90	478	Applies a vertical integral or derivative operator	no	no	no
+VERINT	step	vertical	arpifs/utility/verint.F90	210	Vertical integral as a matrix product	no	no	no
+VERDER	step	vertical	arpifs/utility/verder.F90	130	Vertical derivative as a matrix product	no	no	no
+GPGEO	step	vertical	arpifs/adiab/gpgeo.F90	159	Geopotential on half and full levels	other branch	other branch	other branch
+GPGRGEO	step	vertical	arpifs/adiab/gpgrgeo.F90	318	Horizontal gradient of geopotential	no	no	no
+GPGRP	step	vertical	arpifs/adiab/gpgrp.F90	181	Pressure gradient force	no	no	no
+GP_TNDLAGADIAB_UV	step	vertical	arpifs/adiab/gp_tndlagadiab_uv.F90	173	Explicit wind tendency: pressure gradient and Coriolis	no	no	no
+LTINV	step	transform	contrib/ectrans/src/trans/internal/ltinv_mod.F90	319	Inverse Legendre step for one zonal wavenumber	no	no	no
+PREPSNM	step	transform	contrib/ectrans/src/trans/internal/prepsnm_mod.F90	72	Selects the derivative coefficients for one wavenumber	no	no	no
+PRFI1B	step	transform	contrib/ectrans/src/trans/internal/prfi1b_mod.F90	108	Gathers spectral coefficients of one wavenumber	no	no	no
+VDTUV	step	transform	contrib/ectrans/src/trans/internal/vdtuv_mod.F90	135	Spectral wind from vorticity and divergence	no	no	no
+SPNSDE	step	transform	contrib/ectrans/src/trans/internal/spnsde_mod.F90	108	North-south derivative in spectral space	no	no	no
+LEINV	step	transform	contrib/ectrans/src/trans/internal/leinv_mod.F90	208	Inverse Legendre transform kernel	no	no	no
+ASRE1B	step	transform	contrib/ectrans/src/trans/internal/asre1b_mod.F90	94	Recombines symmetric and antisymmetric parts	no	no	no
+FOURIER_IN	step	transform	contrib/ectrans/src/trans/internal/fourier_in_mod.F90	60	Reads Fourier coefficients of one latitude	no	no	no
+FSC	step	transform	contrib/ectrans/src/trans/internal/fsc_mod.F90	179	Scaling by latitude and east-west derivatives	no	no	no
+FTINV	step	transform	contrib/ectrans/src/trans/internal/ftinv_mod.F90	103	Inverse Fourier transform of one latitude	no	no	no
+FFT992	step	transform	contrib/ectrans/src/trans/algor/fft992.F90	58	Real FFT for lengths 2^a 3^b 5^c	no	no	no
+BLUESTEIN_FFT	step	transform	contrib/ectrans/src/trans/algor/bluestein_mod.F90	182	FFT for other lengths	no	no	no
+FFT992_CC	step	transform	contrib/ectrans/src/trans/algor/fft992_cc.F90	129	Converts between two storage orders of Fourier coefficients	no	no	no
+FTDIR	step	transform	contrib/ectrans/src/trans/internal/ftdir_mod.F90	111	Direct Fourier transform of one latitude	no	no	no
+FOURIER_OUT	step	transform	contrib/ectrans/src/trans/internal/fourier_out_mod.F90	59	Writes Fourier coefficients of one latitude	no	no	no
+LTDIR	step	transform	contrib/ectrans/src/trans/internal/ltdir_mod.F90	186	Direct Legendre step for one zonal wavenumber	no	no	no
+PRFI2	step	transform	contrib/ectrans/src/trans/internal/prfi2_mod.F90	86	Splits Fourier data into symmetric and antisymmetric parts (caller)	no	no	no
+PRFI2B	step	transform	contrib/ectrans/src/trans/internal/prfi2b_mod.F90	86	Splits Fourier data into symmetric and antisymmetric parts	no	no	no
+LDFOU2	step	transform	contrib/ectrans/src/trans/internal/ldfou2_mod.F90	84	Scales wind by latitude before the direct transform	no	no	no
+LEDIR	step	transform	contrib/ectrans/src/trans/internal/ledir_mod.F90	266	Direct Legendre transform kernel (Gaussian quadrature)	no	no	no
+UVTVD	step	transform	contrib/ectrans/src/trans/internal/uvtvd_mod.F90	131	Vorticity and divergence from spectral wind	no	no	no
+UPDSP	step	transform	contrib/ectrans/src/trans/internal/updsp_mod.F90	153	Stores results for one wavenumber (caller)	no	no	no
+UPDSPB	step	transform	contrib/ectrans/src/trans/internal/updspb_mod.F90	142	Stores results for one wavenumber	no	no	no
+SITNU	step	semi-implicit	arpifs/adiab/sitnu.F90	149	Linear operators tau and nu (divergence to temperature and surface pressure)	no	no	no
+SIGAM	step	semi-implicit	arpifs/adiab/sigam.F90	146	Linear operator gamma (temperature to geopotential)	no	no	no
+SPCIMPFINIT	step	semi-implicit	arpifs/adiab/spcimpfinit.F90	173	Prepares the implicit Coriolis terms	no	no	no
+SPCSI	step	semi-implicit	arpifs/adiab/spcsi.F90	410	Semi-implicit solve in spectral space	no	no	no
+SPCIMPFSOLVE	step	semi-implicit	arpifs/adiab/spcimpfsolve.F90	194	Builds the systems coupled by the implicit Coriolis terms	no	no	no
+SIMPLICO	step	semi-implicit	algor/external/linalg/simplico.F90	252	Solves complex pentadiagonal systems	no	no	no
+MXMAOP	step	semi-implicit	algor/external/linalg/mxmaop.F90	125	Matrix product used for the vertical mode transform	no	no	no
+LASURE	step	advection	arpifs/adiab/lasure.F90	163	Sets the scheme's time and decentring factors	no	no	no
+LASSIE	step	advection	arpifs/adiab/lassie.F90	214	Linear terms of the semi-implicit scheme at grid points	no	no	no
+LAVENT	step	advection	arpifs/adiab/lavent.F90	454	Wind used to find departure points	no	no	no
+LATTEX	step	advection	arpifs/adiab/lattex.F90	766	Explicit terms of wind, temperature and tracers before interpolation	no	no	no
+LATTEX_DNT	step	advection	arpifs/adiab/lattex_dnt.F90	404	Two-time-level extrapolation of nonlinear terms	no	no	no
+LATTES	step	advection	arpifs/adiab/lattes.F90	509	Explicit terms of the surface pressure equation	no	no	no
+LAVABO	step	advection	arpifs/adiab/lavabo.F90	299	Values above the top and below the bottom level	no	no	no
+SLEXTPOL	step	advection	arpifs/interpol/slextpol.F90	354	Extends fields across the poles	no	no	no
+LAPINEA	step	advection	arpifs/adiab/lapinea.F90	393	Trajectory step for one block of columns	no	no	no
+LARMES_XYZ	step	advection	arpifs/adiab/larmes_xyz.F90	409	Departure points by iteration in Cartesian coordinates	no	no	no
+LARCINA	step	advection	arpifs/adiab/larcina.F90	504	Interpolates wind to the departure point	no	no	no
+LAPINEB	step	advection	arpifs/adiab/lapineb.F90	1211	Interpolation step and sum of all terms for one block	no	no	no
+LARCINB	step	advection	arpifs/adiab/larcinb.F90	1466	Interpolates all variables to the departure point	no	no	no
+LASCAW	step	advection	arpifs/interpol/lascaw.F90	1184	Interpolation indices and weights	no	no	no
+LASCAW_CLA	step	advection	arpifs/interpol/lascaw_cla.F90	241	Cubic weights in latitude	no	no	no
+LASCAW_CLO	step	advection	arpifs/interpol/lascaw_clo.F90	223	Cubic weights in longitude	no	no	no
+LASCAW_VINTW	step	advection	arpifs/interpol/lascaw_vintw.F90	291	Vertical cubic weights	no	no	no
+LAITLI	step	advection	arpifs/interpol/laitli.F90	212	Trilinear interpolation	no	no	no
+LAITRE_GMV	step	advection	arpifs/adiab/laitre_gmv.F90	218	Chooses the interpolation for wind and temperature	no	no	no
+LAITRE_GFL	step	advection	arpifs/adiab/laitre_gfl.F90	406	Chooses the interpolation for water species	no	no	no
+LAITRI	step	advection	arpifs/interpol/laitri.F90	515	32-point cubic interpolation with quasi-monotone limiter	no	no	no
+LAITRIQM3D	step	advection	arpifs/interpol/laitriqm3d.F90	295	32-point interpolation with a three-dimensional limiter	no	no	no
+LAITRI_WENO	step	advection	arpifs/interpol/laitri_weno.F90	792	56-point interpolation with vertical WENO weights	no	no	no
+LAIDDI	step	advection	arpifs/interpol/laiddi.F90	184	12-point horizontal interpolation (surface pressure)	no	no	no
+SPCHOR	step	diffusion	arpifs/adiab/spchor.F90	1107	Implicit horizontal diffusion in spectral space	no	no	no
+SPFILT	step	diffusion	arpifs/adiab/spfilt.F90	73	Spectral filter of the pressure gradient term	no	no	no
+FSPGLH	step	diffusion	arpifs/adiab/fspglh.F90	123	Rayleigh friction on the zonal-mean wind, applied in Fourier space	no	no	no
+SLTEND	step	coupling	arpifs/phys_ec/sltend.F90	467	Averages physics tendencies along the trajectory and updates the profile	no	no	no
+GPADDSLPHY	step	coupling	arpifs/adiab/gpaddslphy.F90	108	Adds physics tendencies to the advected terms	no	no	no
+GPMKTEND	step	coupling	arpifs/adiab/gpmktend.F90	111	Converts new values to tendencies	no	no	no
+STATE_COPY	step	coupling	arpifs/phys_ec/state_copy.F90	34	Copies a model state	no	no	no
+STATE_UPDATE	step	coupling	arpifs/phys_ec/state_update.F90	54	State plus tendency times time step	no	no	no
+STATE_INCREMENT	step	coupling	arpifs/phys_ec/state_increment.F90	81	Adds one process's tendency to the total	no	no	no
+RADPAR	step	radiation	arpifs/phys_radi/radpar.F90	550	Prepares column input for radiation	no	no	no
+CCLOUD	step	radiation	arpifs/phys_ec/ccloud.F90	472	Cloud cover and liquid water path for radiation	no	no	no
+UPDCAL	step	radiation	arpifs/climate/updcal.F90	109	Advances the calendar date	no	no	no
+CLOUD_OVERLAP_DECORR_LEN	step	radiation	arpifs/phys_radi/cloud_overlap_decorr_len.F90	118	Decorrelation length of cloud overlap	no	no	no
+COS_SZA	step	radiation	arpifs/phys_ec/cos_sza.F90	333	Cosine of the solar zenith angle, averaged over the step	no	no	no
+RADINTG	step	radiation	arpifs/phys_radi/radintg.F90	2240	Interpolates to and from the radiation grid	no	no	no
+RDSCAW	step	radiation	arpifs/interpol/rdscaw.F90	295	Interpolation weights for the radiation grid	no	no	no
+LAIDDI_RAD	step	radiation	arpifs/interpol/laiddi_rad.F90	88	12-point interpolation for the radiation grid	no	no	no
+RADACT	step	radiation	arpifs/phys_radi/radact.F90	1467	Climatological aerosol	no	no	no
+LEGTRI	step	radiation	arpifs/transform/legtri.F90	107	Legendre functions for climatologies	no	no	no
+RADOZC	step	radiation	arpifs/phys_radi/radozc.F90	194	Climatological ozone	no	no	no
+RADGHG	step	radiation	arpifs/phys_radi/radghg.F90	246	Climatological greenhouse gases	no	no	no
+INTERP_GAS	step	radiation	arpifs/phys_radi/radghg.F90	68	Interpolates a gas climatology	no	no	no
+RADIATION_SCHEME	step	radiation	arpifs/phys_radi/radiation_scheme.F90	723	Passes model columns to ecRad and back	no	no	no
+LIQUID_EFFECTIVE_RADIUS	step	radiation	arpifs/phys_radi/liquid_effective_radius.F90	239	Effective radius of cloud droplets	no	no	no
+ICE_EFFECTIVE_RADIUS	step	radiation	arpifs/phys_radi/ice_effective_radius.F90	193	Effective radius of ice particles	no	no	no
+RADIATION	step	radiation	radiation/module/radiation_interface.F90	309	Top level of ecRad	no	no	no
+GAS_OPTICS	step	radiation	radiation/module/radiation_ifs_rrtm.F90	375	Gas optical depth in all spectral intervals	no	no	no
+RRTM_PREPARE_GASES	step	radiation	arpifs/phys_radi/rrtm_prepare_gases.F90	231	Converts gas concentrations to column amounts	no	no	no
+RRTM_SETCOEF_140GP	step	radiation	arpifs/phys_radi/rrtm_setcoef_140gp.F90	285	Longwave interpolation coefficients	no	no	no
+RRTM_GAS_OPTICAL_DEPTH	step	radiation	arpifs/phys_radi/rrtm_gas_optical_depth.F90	189	Longwave optical depth, all bands	no	no	no
+PLANCK_FUNCTION_ATMOS	step	radiation	radiation/module/radiation_ifs_rrtm.F90	129	Planck function of the air	no	no	no
+PLANCK_FUNCTION_SURF	step	radiation	radiation/module/radiation_ifs_rrtm.F90	95	Planck function of the surface	no	no	no
+SRTM_SETCOEF	step	radiation	arpifs/phys_radi/srtm_setcoef.F90	237	Shortwave interpolation coefficients	no	no	no
+SRTM_GAS_OPTICAL_DEPTH	step	radiation	arpifs/phys_radi/srtm_gas_optical_depth.F90	325	Shortwave optical depth, all bands	no	no	no
+CROP_CLOUD_FRACTION	step	radiation	radiation/module/radiation_cloud.F90	31	Removes negligible clouds	no	no	no
+CLOUD_OPTICS	step	radiation	radiation/module/radiation_cloud_optics.F90	289	Cloud optical properties	no	no	no
+CALC_LIQ_OPTICS_SOCRATES	step	radiation	radiation/module/radiation_liquid_optics_socrates.F90	30	Optical properties of droplets	no	no	no
+CALC_ICE_OPTICS_FU_LW	step	radiation	radiation/module/radiation_ice_optics_fu.F90	43	Longwave optical properties of ice	no	no	no
+CALC_ICE_OPTICS_FU_SW	step	radiation	radiation/module/radiation_ice_optics_fu.F90	41	Shortwave optical properties of ice	no	no	no
+ADD_AEROSOL_OPTICS	step	radiation	radiation/module/radiation_aerosol_optics.F90	270	Aerosol optical properties (chooses the method)	no	no	no
+ADD_AEROSOL_OPTICS_DIRECT	step	radiation	radiation/module/radiation_aerosol_optics.F90	177	Adds given aerosol optical properties	no	no	no
+CALC_RH_INDEX	step	radiation	radiation/module/radiation_aerosol_optics_data.F90	24	Humidity class for aerosol tables	no	no	no
+DELTA_EDDINGTON	step	radiation	radiation/module/radiation_delta_eddington.h	18	Delta-Eddington scaling	no	no	no
+DELTA_EDDINGTON_EXTENSIVE	step	radiation	radiation/module/radiation_delta_eddington.h	24	Delta-Eddington scaling, extensive variables	no	no	no
+DELTA_EDDINGTON_SCAT_OD	step	radiation	radiation/module/radiation_delta_eddington.h	17	Delta-Eddington scaling from scattering depth	no	no	no
+SOLVER_MCICA_LW	step	radiation	radiation/module/radiation_mcica_lw.F90	312	Longwave fluxes with random cloud columns	no	no	no
+SOLVER_MCICA_SW	step	radiation	radiation/module/radiation_mcica_sw.F90	299	Shortwave fluxes with random cloud columns	no	no	no
+SOLVER_CLOUDLESS_LW	step	radiation	radiation/module/radiation_cloudless_lw.F90	153	Longwave clear-sky fluxes	no	no	no
+SOLVER_CLOUDLESS_SW	step	radiation	radiation/module/radiation_cloudless_sw.F90	217	Shortwave clear-sky fluxes	no	no	no
+CALC_NO_SCATTERING_TRANSMITTANCE_LW	step	radiation	radiation/module/radiation_two_stream.F90	73	Longwave transmittance without scattering	no	no	no
+EXP_FAST	step	radiation	radiation/module/radiation_two_stream.F90	8	Approximate exponential	no	no	no
+CALC_FLUXES_NO_SCATTERING_LW	step	radiation	radiation/module/radiation_adding_ica_lw.F90	52	Longwave fluxes without scattering	no	no	no
+CLOUD_GENERATOR	step	radiation	radiation/module/radiation_cloud_generator.F90	187	Random cloudy sub-columns	no	no	no
+GENERATE_COLUMN_EXP_RAN	step	radiation	radiation/module/radiation_cloud_generator.F90	129	One random sub-column	no	no	no
+CUM_CLOUD_COVER_EXP_RAN	step	radiation	radiation/module/radiation_cloud_cover.F90	88	Cumulative cloud cover, exponential-random overlap	no	no	no
+BETA2ALPHA	step	radiation	radiation/module/radiation_cloud_cover.F90	23	Converts overlap parameters	no	no	no
+INITIALIZE_RANDOM_NUMBERS	step	radiation	algor/module/random_numbers_mix.F90	93	Seeds the random number generator	no	no	no
+UNIFORM_DISTRIBUTION	step	radiation	algor/module/random_numbers_mix.F90	73	Uniform random numbers	no	no	no
+CALC_TWO_STREAM_GAMMAS_LW	step	radiation	radiation/module/radiation_two_stream.F90	39	Longwave two-stream coefficients	no	no	no
+CALC_TWO_STREAM_GAMMAS_SW	step	radiation	radiation/module/radiation_two_stream.F90	42	Shortwave two-stream coefficients	no	no	no
+CALC_REFLECTANCE_TRANSMITTANCE_LW	step	radiation	radiation/module/radiation_two_stream.F90	85	Longwave layer reflectance and transmittance	no	no	no
+CALC_REFLECTANCE_TRANSMITTANCE_SW	step	radiation	radiation/module/radiation_two_stream.F90	149	Shortwave layer reflectance and transmittance	no	no	no
+FAST_ADDING_ICA_LW	step	radiation	radiation/module/radiation_adding_ica_lw.F90	126	Longwave adding method	no	no	no
+ADDING_ICA_SW	step	radiation	radiation/module/radiation_adding_ica_sw.F90	123	Shortwave adding method	no	no	no
+CALC_LW_DERIVATIVES_ICA	step	radiation	radiation/module/radiation_lw_derivatives.F90	40	Derivative of longwave flux by surface flux	no	no	no
+MODIFY_LW_DERIVATIVES_ICA	step	radiation	radiation/module/radiation_lw_derivatives.F90	44	Combines clear and cloudy derivatives	no	no	no
+CALC_SURFACE_SPECTRAL	step	radiation	radiation/module/radiation_flux.F90	128	Surface fluxes per spectral band	no	no	no
+INDEXED_SUM	step	radiation	radiation/module/radiation_flux.F90	19	Sums spectral points into bands	no	no	no
+RADHEATN	step	radiation	arpifs/phys_radi/radheatn.F90	608	Heating rates from fluxes	no	no	no
+CALC	step	radiation	arpifs/module/yoe_spectral_planck.F90	60	Planck function table for surface emission	no	no	no
+RRTM_TAUMOL1	step	radiation	arpifs/phys_radi/rrtm_taumol1.F90	285	Longwave optical depth, band 1	no	no	no
+RRTM_TAUMOL2	step	radiation	arpifs/phys_radi/rrtm_taumol2.F90	133	Longwave optical depth, band 2	no	no	no
+RRTM_TAUMOL3	step	radiation	arpifs/phys_radi/rrtm_taumol3.F90	400	Longwave optical depth, band 3	no	no	no
+RRTM_TAUMOL4	step	radiation	arpifs/phys_radi/rrtm_taumol4.F90	329	Longwave optical depth, band 4	no	no	no
+RRTM_TAUMOL5	step	radiation	arpifs/phys_radi/rrtm_taumol5.F90	357	Longwave optical depth, band 5	no	no	no
+RRTM_TAUMOL6	step	radiation	arpifs/phys_radi/rrtm_taumol6.F90	151	Longwave optical depth, band 6	no	no	no
+RRTM_TAUMOL7	step	radiation	arpifs/phys_radi/rrtm_taumol7.F90	355	Longwave optical depth, band 7	no	no	no
+RRTM_TAUMOL8	step	radiation	arpifs/phys_radi/rrtm_taumol8.F90	191	Longwave optical depth, band 8	no	no	no
+RRTM_TAUMOL9	step	radiation	arpifs/phys_radi/rrtm_taumol9.F90	342	Longwave optical depth, band 9	no	no	no
+RRTM_TAUMOL10	step	radiation	arpifs/phys_radi/rrtm_taumol10.F90	122	Longwave optical depth, band 10	no	no	no
+RRTM_TAUMOL11	step	radiation	arpifs/phys_radi/rrtm_taumol11.F90	150	Longwave optical depth, band 11	no	no	no
+RRTM_TAUMOL12	step	radiation	arpifs/phys_radi/rrtm_taumol12.F90	273	Longwave optical depth, band 12	no	no	no
+RRTM_TAUMOL13	step	radiation	arpifs/phys_radi/rrtm_taumol13.F90	338	Longwave optical depth, band 13	no	no	no
+RRTM_TAUMOL14	step	radiation	arpifs/phys_radi/rrtm_taumol14.F90	122	Longwave optical depth, band 14	no	no	no
+RRTM_TAUMOL15	step	radiation	arpifs/phys_radi/rrtm_taumol15.F90	295	Longwave optical depth, band 15	no	no	no
+RRTM_TAUMOL16	step	radiation	arpifs/phys_radi/rrtm_taumol16.F90	274	Longwave optical depth, band 16	no	no	no
+SRTM_TAUMOL16	step	radiation	arpifs/phys_radi/srtm_taumol16.F90	187	Shortwave optical depth, band 16	no	no	no
+SRTM_TAUMOL17	step	radiation	arpifs/phys_radi/srtm_taumol17.F90	201	Shortwave optical depth, band 17	no	no	no
+SRTM_TAUMOL18	step	radiation	arpifs/phys_radi/srtm_taumol18.F90	174	Shortwave optical depth, band 18	no	no	no
+SRTM_TAUMOL19	step	radiation	arpifs/phys_radi/srtm_taumol19.F90	175	Shortwave optical depth, band 19	no	no	no
+SRTM_TAUMOL20	step	radiation	arpifs/phys_radi/srtm_taumol20.F90	149	Shortwave optical depth, band 20	no	no	no
+SRTM_TAUMOL21	step	radiation	arpifs/phys_radi/srtm_taumol21.F90	208	Shortwave optical depth, band 21	no	no	no
+SRTM_TAUMOL22	step	radiation	arpifs/phys_radi/srtm_taumol22.F90	185	Shortwave optical depth, band 22	no	no	no
+SRTM_TAUMOL23	step	radiation	arpifs/phys_radi/srtm_taumol23.F90	134	Shortwave optical depth, band 23	no	no	no
+SRTM_TAUMOL24	step	radiation	arpifs/phys_radi/srtm_taumol24.F90	180	Shortwave optical depth, band 24	no	no	no
+SRTM_TAUMOL25	step	radiation	arpifs/phys_radi/srtm_taumol25.F90	125	Shortwave optical depth, band 25	no	no	no
+SRTM_TAUMOL26	step	radiation	arpifs/phys_radi/srtm_taumol26.F90	99	Shortwave optical depth, band 26	no	no	no
+SRTM_TAUMOL27	step	radiation	arpifs/phys_radi/srtm_taumol27.F90	127	Shortwave optical depth, band 27	no	no	no
+SRTM_TAUMOL28	step	radiation	arpifs/phys_radi/srtm_taumol28.F90	188	Shortwave optical depth, band 28	no	no	no
+SRTM_TAUMOL29	step	radiation	arpifs/phys_radi/srtm_taumol29.F90	147	Shortwave optical depth, band 29	no	no	no
+GWDRAG	step	gravity-wave drag	arpifs/phys_ec/gwdrag.F90	304	Orographic gravity wave drag	no	no	no
+GWSETUP	step	gravity-wave drag	arpifs/phys_ec/gwsetup.F90	516	Low-level flow and blocking height	no	no	no
+GWPROFIL	step	gravity-wave drag	arpifs/phys_ec/gwprofil.F90	226	Vertical profile of wave stress	no	no	no
+GWDRAG_WMS	step	gravity-wave drag	arpifs/phys_ec/gwdrag_wms.F90	651	Non-orographic gravity wave drag	no	no	no
+VDFOUTER	step	turbulence	arpifs/phys_ec/vdfouter.F90	638	Substeps of vertical diffusion	no	no	no
+VDFMAIN	step	turbulence	arpifs/phys_ec/vdfmain.F90	1385	Vertical diffusion, main routine	no	no	no
+VDFDPBL	step	turbulence	arpifs/phys_ec/vdfdpbl.F90	179	Diagnosed boundary-layer height	no	no	no
+VDFHGHTN	step	turbulence	arpifs/phys_ec/vdfhghtn.F90	433	Boundary-layer height and updraught properties	no	no	no
+VDFEXCU	step	turbulence	arpifs/phys_ec/vdfexcu.F90	571	Exchange coefficients between levels	no	no	no
+VDFTOFDC	step	turbulence	arpifs/phys_ec/vdftofdc.F90	169	Drag of small-scale orography	no	no	no
+VDFDIFM	step	turbulence	arpifs/phys_ec/vdfdifm.F90	301	Implicit diffusion of momentum	no	no	no
+VDFDIFH	step	turbulence	arpifs/phys_ec/vdfdifh.F90	581	Implicit diffusion of heat and moisture	no	no	no
+VDFINCR	step	turbulence	arpifs/phys_ec/vdfincr.F90	231	Tendencies, fluxes and dissipation	no	no	no
+CUCALLN	step	convection	arpifs/phys_ec/cucalln.F90	496	Input and output of the convection scheme	no	no	no
+CUMASTRN	step	convection	arpifs/phys_ec/cumastrn.F90	1574	Mass-flux convection, main routine	no	no	no
+CUININ	step	convection	arpifs/phys_ec/cuinin.F90	212	Half-level values and initialisation	no	no	no
+CUBASEN	step	convection	arpifs/phys_ec/cubasen.F90	714	Cloud base and first ascent	no	no	no
+CUASCN	step	convection	arpifs/phys_ec/cuascn.F90	842	Ascent in updraughts	no	no	no
+CUBASMCN	step	convection	arpifs/phys_ec/cubasmcn.F90	159	Mid-level convection base	no	no	no
+CUENTR	step	convection	arpifs/phys_ec/cuentr.F90	166	Entrainment and detrainment	no	no	no
+CUADJTQ	step	convection	arpifs/phys_ec/cuadjtq.F90	555	Saturation adjustment	no	no	no
+CUDLFSN	step	convection	arpifs/phys_ec/cudlfsn.F90	285	Level of free sinking	no	no	no
+CUDDRAFN	step	convection	arpifs/phys_ec/cuddrafn.F90	286	Downdraught	no	no	no
+CUFLXN	step	convection	arpifs/phys_ec/cuflxn.F90	490	Final fluxes and precipitation	no	no	no
+CUDTDQN	step	convection	arpifs/phys_ec/cudtdqn.F90	445	Tendencies of temperature and moisture	no	no	no
+CUDUDV	step	convection	arpifs/phys_ec/cududv.F90	400	Tendencies of wind	no	no	no
+CUBIDIAG	step	convection	arpifs/phys_ec/cubidiag.F90	104	Solves bidiagonal systems	no	no	no
+CUCCDIA	step	convection	arpifs/phys_ec/cuccdia.F90	138	Diagnosed convective cloud	no	no	no
+SATUR	step	cloud	arpifs/phys_ec/satur.F90	134	Saturation specific humidity	no	no	no
+CLOUD_SATADJ	step	cloud	arpifs/phys_ec/cloud_satadj.F90	1064	Saturation adjustment of cloud	no	no	no
+CLOUD_SUPERSATCHECK	step	cloud	arpifs/phys_ec/cloud_supersatcheck.F90	213	Limits supersaturation	no	no	no
+QSATMIXADJ	step	cloud	arpifs/phys_ec/cloud_satadj.F90	70	Mixed-phase saturation adjustment	no	no	no
+CLOUDSC	step	cloud	arpifs/phys_ec/cloudsc.F90	4303	Cloud and precipitation microphysics	no	no	no
+METHOX	step	cloud	arpifs/phys_ec/methox.F90	123	Water vapour from methane oxidation	no	no	no
+QNEGAT	step	cloud	arpifs/phys_ec/qnegat.F90	165	Removes negative humidity	no	no	no
+SURFBC_CTL	step	surface	surf/module/surfbc_ctl_mod.F90	418	Tile fractions and surface boundary conditions	no	no	no
+SURFRAD_CTL	step	surface	surf/module/surfrad_ctl_mod.F90	784	Surface albedo and emissivity	no	no	no
+CANALB	step	surface	surf/module/canalb_mod.F90	183	Urban albedo	no	no	no
+SURFEXCDRIVER_CTL	step	surface	surf/module/surfexcdriver_ctl_mod.F90	1147	Surface exchange, all tiles	no	no	no
+VUPDZ0	step	surface	surf/module/vupdz0_mod.F90	484	Roughness lengths	no	no	no
+VSURF	step	surface	surf/module/vsurf_mod.F90	751	Surface values of temperature and humidity	no	no	no
+COTWORESTRESS	step	surface	surf/module/cotworestress_mod.F90	491	Canopy conductance and CO2 uptake	no	no	no
+FARQUHAR	step	surface	surf/module/farquhar_mod.F90	1257	Photosynthesis	no	no	no
+ARRHENIUS_FN	step	surface	surf/module/farquhar_mod.F90	19	Temperature response	no	no	no
+ARRHENIUS_MODIFIED_FN	step	surface	surf/module/farquhar_mod.F90	20	Temperature response with a high-temperature limit	no	no	no
+SRFCOTWO	step	surface	surf/module/srfcotwo_mod.F90	514	CO2 flux output values	no	no	no
+VLAMSK	step	surface	surf/module/vlamsk_mod.F90	280	Skin layer conductivity	no	no	no
+VEXCS	step	surface	surf/module/vexcs_mod.F90	498	Surface exchange coefficients	no	no	no
+VEVAP	step	surface	surf/module/vevap_mod.F90	275	Evaporation efficiency	no	no	no
+SURFSEB_CTL	step	surface	surf/module/surfseb_ctl_mod.F90	509	Surface energy balance and skin temperature	no	no	no
+SURFPP_CTL	step	surface	surf/module/surfpp_ctl_mod.F90	377	Surface quantities after vertical diffusion	no	no	no
+VOSKIN	step	surface	surf/module/voskin_mod.F90	311	Warm layer and cool skin of the ocean	no	no	no
+SURFTSTP_CTL	step	surface	surf/module/surftstp_ctl_mod.F90	1099	Surface time step, all components	no	no	no
+SRFENE	step	surface	surf/module/srfene_mod.F90	191	Soil energy	no	no	no
+SRFWL	step	surface	surf/module/srfwl_mod.F90	295	Interception reservoir	no	no	no
+SRFSN_DRIVER	step	surface	surf/module/srfsn_driver_mod.F90	488	Multi-layer snow	no	no	no
+SRFSN_VGRID	step	surface	surf/module/srfsn_vgrid_mod.F90	234	Snow layer thicknesses	no	no	no
+SRFSN_REGRID	step	surface	surf/module/srfsn_regrid_mod.F90	280	Moves snow mass and energy between layers	no	no	no
+SRFSN_SSRABS	step	surface	surf/module/srfsn_ssrabs_mod.F90	177	Absorption of sunlight in snow	no	no	no
+SRFSN_WEBAL	step	surface	surf/module/srfsn_webal_mod.F90	416	Snow water and energy balance	no	no	no
+SRFSN_RSN	step	surface	surf/module/srfsn_rsn_mod.F90	212	Snow density	no	no	no
+SRFSN_ASN	step	surface	surf/module/srfsn_asn_mod.F90	127	Snow albedo	no	no	no
+SRFRCG	step	surface	surf/module/srfrcg_mod.F90	198	Soil heat capacity	no	no	no
+SRFT	step	surface	surf/module/srft_mod.F90	429	Soil temperature (implicit)	no	no	no
+SRFWDIF	step	surface	surf/module/srfwdif_mod.F90	170	Soil moisture (tridiagonal solve)	no	no	no
+SRFI	step	surface	surf/module/srfi_mod.F90	301	Sea ice temperature	no	no	no
+SRFWEXC_VG	step	surface	surf/module/srfwexc_vg_mod.F90	666	Soil water fluxes	no	no	no
+SRFWINC	step	surface	surf/module/srfwinc_mod.F90	171	New soil moisture	no	no	no
+SRFWNG	step	surface	surf/module/srfwng_mod.F90	192	Removes negative soil moisture	no	no	no
+FLAKE_DRIVER	step	surface	surf/module/flake_driver_mod.F90	290	Lake model, column interface	no	no	no
+FLAKERAD	step	surface	surf/module/flakerad_mod.F90	185	Radiation in lake water	no	no	no
+FLAKEENE	step	surface	surf/module/flakeene_mod.F90	731	Lake temperature and ice	no	no	no
+SRFVEGEVOL	step	surface	surf/module/srfvegevol_mod.F90	322	Vegetation parameters	no	no	no
+SUVERT	setup	vertical	arpifs/setup/suvert.F90	332	Vertical coordinate coefficients and their checks	no	no	no
+SUVFE_ADJUST_AB	setup	vertical	arpifs/setup/suvert.F90	230	Adjusts layer coefficients to the finite-element integral	no	no	no
+SUNH_VERTFESPLINE	setup	vertical	arpifs/setup/sunh_vertfespline.F90	545	Builds all vertical operators	no	no	no
+SUVERTFEB	setup	vertical	arpifs/setup/suvertfeb.F90	460	Builds one integral or derivative matrix	no	no	no
+SUVFE_OPER_SETUP	setup	vertical	arpifs/setup/suvfe_oper_setup.F90	143	Chooses bases and boundary conditions of one operator	no	no	no
+SUVFE_KNOT	setup	vertical	arpifs/setup/suvfe_knot.F90	285	Spline knots	no	no	no
+SUVFE_CPSPLINES	setup	vertical	arpifs/setup/suvfe_cpsplines.F90	263	B-spline basis as piecewise polynomials	no	no	no
+SUVFE_BASIS	setup	vertical	arpifs/setup/suvfe_basis.F90	117	Basis evaluation at the levels	no	no	no
+SUVFE_IMPLICITBC	setup	vertical	arpifs/setup/suvfe_implicitbc.F90	148	Boundary conditions built into the basis	no	no	no
+SUVFE_MATRIX	setup	vertical	arpifs/setup/suvfe_matrix.F90	476	Mass and stiffness matrices	no	no	no
+SETGP2VFE	setup	vertical	arpifs/module/suvfe_hlp.F90	120	Matrix from grid values to spline coefficients	no	no	no
+SULEG	setup	transform	contrib/ectrans/src/trans/internal/suleg_mod.F90	1190	Legendre polynomials and Gaussian weights	no	no	no
+PRE_SULEG	setup	transform	contrib/ectrans/src/trans/internal/pre_suleg_mod.F90	58	Coefficients for derivatives and the inverse Laplacian	no	no	no
+INI_POL	setup	transform	contrib/ectrans/src/trans/internal/tpm_pol.F90	72	Starting data for Legendre polynomials	no	no	no
+SUGAW	setup	transform	contrib/ectrans/src/trans/internal/sugaw_mod.F90	418	Gaussian latitudes and weights	no	no	no
+GAWL	setup	transform	contrib/ectrans/src/trans/internal/gawl_mod.F90	103	Newton iteration for one Gaussian latitude	no	no	no
+CPLEDN	setup	transform	contrib/ectrans/src/trans/internal/cpledn_mod.F90	121	Legendre polynomial and its derivative	no	no	no
+SUPOLF	setup	transform	contrib/ectrans/src/trans/internal/supolf_mod.F90	271	Associated Legendre functions, one wavenumber	no	no	no
+SUPOL	setup	transform	contrib/ectrans/src/trans/internal/supol_mod.F90	160	Associated Legendre functions, one latitude	no	no	no
+SUSI	setup	semi-implicit	arpifs/setup/susi.F90	276	Vertical matrix of the semi-implicit scheme, its eigenvalues and inverse	no	no	no
+SUBMAT	setup	semi-implicit	arpifs/setup/submat.F90	105	Builds that matrix from tau, nu and gamma	no	no	no
+SUHDIR	setup	diffusion	arpifs/setup/suhdir.F90	357	Diffusion strength	no	no	no
+SUHDF_EC	setup	diffusion	arpifs/setup/suhdf_ec.F90	694	Diffusion coefficient for each wavenumber	no	no	no
+SURCORDI	setup	diffusion	arpifs/setup/surcordi.F90	126	Correction for diffusion along pressure levels	no	no	no
+SURAYFRIC	setup	diffusion	arpifs/setup/surayfric.F90	126	Rayleigh friction profile	no	no	no
+SUVSLETA	setup	advection	arpifs/interpol/suvsleta.F90	521	Vertical interpolation tables	no	no	no
+SUHSLMER	setup	advection	arpifs/interpol/suhslmer.F90	199	Interpolation tables along meridians	no	no	no
+SUVSPLIP	setup	advection	arpifs/interpol/suvsplip.F90	309	Vertical spline tables	no	no	no
