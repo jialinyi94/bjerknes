@@ -138,6 +138,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let (r, e₀, Lv, Ls, s, dt, qmin) := (fix 0, fix 1, fix 2, fix 3, fix 4, const[6]!, const[7]!)
   let float (x : ℚ) := (toFloat x).abs
   let mut acts := #[0, 0, 0, 0]
+  -- For `CLOUD_SATADJ` all columns together, by quantity: results, exact values and estimates.
+  let mut all : Array (Array ℚ × Array ℚ × Array Float) := Array.replicate 15 (#[], #[], #[])
   for c in columns do
     let get (name : String) := d.values path name c 0 levels
     let p ← get "p"
@@ -178,12 +180,12 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
       let mut flux := #[]
       let mut sum : ℚ := 0
       let mut passed := #[]
-      let mut all : Float := 0
+      let mut throughput : Float := 0
       for k in [0:levels] do
         sum := sum - want[k]! * dp[k]! / const[5]!
         flux := flux.push sum
-        all := all + (float want[k]! + size * 1e-3) * float (dp[k]! / const[5]!)
-        passed := passed.push all
+        throughput := throughput + (float want[k]! + size * 1e-3) * float (dp[k]! / const[5]!)
+        passed := passed.push throughput
       check rows path "QNEGAT" "flux" (← get s!"flux{n}") flux (fun k => 10 * (k.toFloat + 10) * u * passed[k]!)
         (limit := 1e-10)
     let t ← get "t"
@@ -223,8 +225,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
       let gain (k : ℕ) : Float :=
         let change := ((want[k]!)[5]!).float
         if change ≤ -1e-8 then 1 + 2 * float q[k]! / change.abs else 1
-      for (name, j, what) in [("rT", 0, "temperature"), ("rQ", 1, "vapour"), ("rA", 2, "cloudy area"),
-          ("rL", 3, "liquid"), ("rI", 4, "ice")] do
+      for (name, j) in [("rT", 0), ("rQ", 1), ("rA", 2), ("rL", 3), ("rI", 4)] do
         let estimate (k : ℕ) : Float :=
           let water := float q[k]! + float l[k]! + float i[k]!
           let amount := water * (if (want[k]!)[6]!.raw == 0 then 1 else gain k)
@@ -234,8 +235,13 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
             | 0 => 3000 * cloud
             | 2 => 200 * u * gain k / toFloat dt
             | _ => cloud
-        check rows path "CLOUD_SATADJ" what (← get s!"{name}{n}") (want.map fun x => x[j]!.toRat) estimate
-          (limit := 1e-5)
+        let got ← get s!"{name}{n}"
+        all := all.modify (5 * (n - 1) + j) fun (x, y, z) =>
+          (x ++ got, y ++ want.map (·[j]!.toRat), z ++ (Array.range levels).map estimate)
+  for n in [0, 1, 2] do
+    for (j, what) in [(0, "temperature"), (1, "vapour"), (2, "cloudy area"), (3, "liquid"), (4, "ice")] do
+      let (got, want, estimates) := all[5 * n + j]!
+      check rows path "CLOUD_SATADJ" what got want (fun k => estimates[k]!) (limit := 1e-8)
   IO.println s!"The check for supersaturation acts at {acts[0]!} points of the state in the data, \
     {acts[1]!} of the warmer and moister one, {acts[2]!} of the moister one, and {acts[3]!} of the one for the limits, of \
     {levels * columns.length} each.\n"
