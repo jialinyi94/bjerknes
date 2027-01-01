@@ -1,0 +1,36 @@
+From 373d611e0d59c61d3dfae720c80c70a04c8d2a31 Mon Sep 17 00:00:00 2001
+From: jialinyi94 <373620447+jialinyi94@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 16:00:51 +0000
+Subject: [PATCH] Accumulate the rain and snow diagnostic fluxes in CLOUDSC
+ from their own values
+
+The running sums of PFSQRF, PFSQSF, PFCQRNG and PFCQSNG took the value at the
+level above from the liquid and ice fluxes. Take it from the same flux.
+---
+ ifs-source/arpifs/phys_ec/cloudsc.F90 | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/ifs-source/arpifs/phys_ec/cloudsc.F90 b/ifs-source/arpifs/phys_ec/cloudsc.F90
+index ea7e342..4e8b1f3 100644
+--- a/ifs-source/arpifs/phys_ec/cloudsc.F90
++++ b/ifs-source/arpifs/phys_ec/cloudsc.F90
+@@ -4248,12 +4248,12 @@ DO JK=1,KLEV
+     ZGDPH_R = -ZRG_R*(PAPH(JL,JK+1)-PAPH(JL,JK))*ZQTMST
+     PFSQLF(JL,JK+1)  = PFSQLF(JL,JK)
+     PFSQIF(JL,JK+1)  = PFSQIF(JL,JK)
+-    PFSQRF(JL,JK+1)  = PFSQLF(JL,JK)
+-    PFSQSF(JL,JK+1)  = PFSQIF(JL,JK)
++    PFSQRF(JL,JK+1)  = PFSQRF(JL,JK)
++    PFSQSF(JL,JK+1)  = PFSQSF(JL,JK)
+     PFCQLNG(JL,JK+1) = PFCQLNG(JL,JK)
+     PFCQNNG(JL,JK+1) = PFCQNNG(JL,JK)
+-    PFCQRNG(JL,JK+1) = PFCQLNG(JL,JK)
+-    PFCQSNG(JL,JK+1) = PFCQNNG(JL,JK)
++    PFCQRNG(JL,JK+1) = PFCQRNG(JL,JK)
++    PFCQSNG(JL,JK+1) = PFCQSNG(JL,JK)
+     PFSQLTUR(JL,JK+1) = PFSQLTUR(JL,JK)
+     PFSQITUR(JL,JK+1) = PFSQITUR(JL,JK)
+ 
+-- 
+2.43.0
+
