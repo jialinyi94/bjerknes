@@ -11,7 +11,7 @@ VERINT	step	vertical	arpifs/utility/verint.F90	210	Vertical integral as a matrix
 GPGEO	step	vertical	arpifs/adiab/gpgeo.F90	159	Geopotential on half and full levels	yes	other branch	yes
 GPGRGEO	step	vertical	arpifs/adiab/gpgrgeo.F90	318	Horizontal gradient of geopotential	yes	yes	yes
 GPGRP	step	vertical	arpifs/adiab/gpgrp.F90	181	Pressure gradient force	yes	yes	yes
-GP_TNDLAGADIAB_UV	step	vertical	arpifs/adiab/gp_tndlagadiab_uv.F90	173	Explicit wind tendency: pressure gradient and Coriolis	yes	yes	no
+GP_TNDLAGADIAB_UV	step	vertical	arpifs/adiab/gp_tndlagadiab_uv.F90	173	Explicit wind tendency: pressure gradient and Coriolis	yes	yes	yes
 LTINV	step	transform	contrib/ectrans/src/trans/internal/ltinv_mod.F90	319	Inverse Legendre step for one zonal wavenumber	yes	yes	yes
 PREPSNM	step	transform	contrib/ectrans/src/trans/internal/prepsnm_mod.F90	72	Selects the derivative coefficients for one wavenumber	yes	yes	yes
 PRFI1B	step	transform	contrib/ectrans/src/trans/internal/prfi1b_mod.F90	108	Gathers spectral coefficients of one wavenumber	no	no	no
@@ -38,41 +38,41 @@ UPDSPB	step	transform	contrib/ectrans/src/trans/internal/updspb_mod.F90	142	Stor
 SITNU	step	semi-implicit	arpifs/adiab/sitnu.F90	149	Linear operators tau and nu (divergence to temperature and surface pressure)	yes	no	yes
 SIGAM	step	semi-implicit	arpifs/adiab/sigam.F90	146	Linear operator gamma (temperature to geopotential)	yes	no	yes
 SPCIMPFINIT	step	semi-implicit	arpifs/adiab/spcimpfinit.F90	173	Prepares the implicit Coriolis terms	yes	yes	yes
-SPCSI	step	semi-implicit	arpifs/adiab/spcsi.F90	410	Semi-implicit solve in spectral space	yes	yes	no
+SPCSI	step	semi-implicit	arpifs/adiab/spcsi.F90	410	Semi-implicit solve in spectral space	yes	yes	yes
 SPCIMPFSOLVE	step	semi-implicit	arpifs/adiab/spcimpfsolve.F90	194	Builds the systems coupled by the implicit Coriolis terms	yes	yes	yes
 SPCIMPFPOST	step	semi-implicit	arpifs/adiab/spcimpfpost.F90	185	Vorticity from divergence after the solve, with the implicit Coriolis terms	yes	yes	yes
 SIMPLICO	step	semi-implicit	algor/external/linalg/simplico.F90	252	Solves complex pentadiagonal systems	yes	yes	yes
 MXMAOP	step	semi-implicit	algor/external/linalg/mxmaop.F90	125	Matrix product used for the vertical mode transform	yes	yes	no
-LASURE	step	advection	arpifs/adiab/lasure.F90	163	Sets the scheme's time and decentring factors	yes	yes	no
-LASSIE	step	advection	arpifs/adiab/lassie.F90	214	Linear terms of the semi-implicit scheme at grid points	yes	yes	no
+LASURE	step	advection	arpifs/adiab/lasure.F90	163	Sets the scheme's time and decentring factors	yes	yes	yes
+LASSIE	step	advection	arpifs/adiab/lassie.F90	214	Linear terms of the semi-implicit scheme at grid points	yes	yes	yes
 LAVENT	step	advection	arpifs/adiab/lavent.F90	454	Wind used to find departure points	yes	yes	yes
-LATTEX	step	advection	arpifs/adiab/lattex.F90	766	Explicit terms of wind, temperature and tracers before interpolation	yes	yes	no
-LATTEX_DNT	step	advection	arpifs/adiab/lattex_dnt.F90	404	Two-time-level extrapolation of nonlinear terms	yes	yes	no
-LATTES	step	advection	arpifs/adiab/lattes.F90	509	Explicit terms of the surface pressure equation	yes	yes	no
+LATTEX	step	advection	arpifs/adiab/lattex.F90	766	Explicit terms of wind, temperature and tracers before interpolation	yes	yes	yes
+LATTEX_DNT	step	advection	arpifs/adiab/lattex_dnt.F90	404	Two-time-level extrapolation of nonlinear terms	yes	yes	yes
+LATTES	step	advection	arpifs/adiab/lattes.F90	509	Explicit terms of the surface pressure equation	yes	yes	yes
 LAVABO	step	advection	arpifs/adiab/lavabo.F90	299	Values above the top and below the bottom level	no	no	no
-SLEXTPOL	step	advection	arpifs/interpol/slextpol.F90	354	Extends fields across the poles	yes	yes	no
-LAPINEA	step	advection	arpifs/adiab/lapinea.F90	393	Trajectory step for one block of columns	yes	yes	no
-LARMES_XYZ	step	advection	arpifs/adiab/larmes_xyz.F90	409	Departure points by iteration in Cartesian coordinates	yes	yes	no
+SLEXTPOL	step	advection	arpifs/interpol/slextpol.F90	354	Extends fields across the poles	yes	yes	yes
+LAPINEA	step	advection	arpifs/adiab/lapinea.F90	393	Trajectory step for one block of columns	yes	yes	yes
+LARMES_XYZ	step	advection	arpifs/adiab/larmes_xyz.F90	409	Departure points by iteration in Cartesian coordinates	yes	yes	yes
 LARCINA	step	advection	arpifs/adiab/larcina.F90	504	Interpolates wind to the departure point	yes	yes	yes
-LAPINEB	step	advection	arpifs/adiab/lapineb.F90	1211	Interpolation step and sum of all terms for one block	yes	yes	no
-LARCINB	step	advection	arpifs/adiab/larcinb.F90	1466	Interpolates all variables to the departure point	yes	yes	no
+LAPINEB	step	advection	arpifs/adiab/lapineb.F90	1211	Interpolation step and sum of all terms for one block	yes	yes	yes
+LARCINB	step	advection	arpifs/adiab/larcinb.F90	1466	Interpolates all variables to the departure point	yes	yes	yes
 LASCAW	step	advection	arpifs/interpol/lascaw.F90	1184	Interpolation indices and weights	yes	yes	yes
 LASCAW_CLA	step	advection	arpifs/interpol/lascaw_cla.F90	241	Cubic weights in latitude	yes	yes	yes
 LASCAW_CLO	step	advection	arpifs/interpol/lascaw_clo.F90	223	Cubic weights in longitude	yes	yes	yes
 LASCAW_VINTW	step	advection	arpifs/interpol/lascaw_vintw.F90	291	Vertical cubic weights	yes	yes	yes
 LAITLI	step	advection	arpifs/interpol/laitli.F90	212	Trilinear interpolation	yes	yes	yes
-LAITRE_GMV	step	advection	arpifs/adiab/laitre_gmv.F90	218	Chooses the interpolation for wind and temperature	yes	yes	no
+LAITRE_GMV	step	advection	arpifs/adiab/laitre_gmv.F90	218	Chooses the interpolation for wind and temperature	yes	yes	yes
 LAITRE_GFL	step	advection	arpifs/adiab/laitre_gfl.F90	406	Chooses the interpolation for water species	yes	yes	no
 LAITRI	step	advection	arpifs/interpol/laitri.F90	515	32-point cubic interpolation with quasi-monotone limiter	yes	yes	yes
 LAITRIQM3D	step	advection	arpifs/interpol/laitriqm3d.F90	295	32-point interpolation with a three-dimensional limiter	yes	yes	yes
 LAITRI_WENO	step	advection	arpifs/interpol/laitri_weno.F90	792	56-point interpolation with vertical WENO weights	yes	yes	yes
 LAIDDI	step	advection	arpifs/interpol/laiddi.F90	184	12-point horizontal interpolation (surface pressure)	yes	yes	yes
 QMFIXER	step	mass correction	arpifs/control/qmfixer.F90	601	Restores the global total of water vapour and cloud after advection	yes	yes	no
-PFIXER	step	mass correction	arpifs/control/pfixer.F90	220	Scales surface pressure so that its global mean does not change	yes	yes	no
+PFIXER	step	mass correction	arpifs/control/pfixer.F90	220	Scales surface pressure so that its global mean does not change	yes	yes	yes
 GPPWC	step	mass correction	arpifs/adiab/gppwc.F90	106	Vertical sum of a mixing ratio times layer mass	yes	yes	no
 LAMINMAXINT	step	mass correction	arpifs/interpol/laminmaxint.F90	138	Smallest and largest value around the departure point	yes	yes	yes
-SPCHOR	step	diffusion	arpifs/adiab/spchor.F90	1107	Implicit horizontal diffusion in spectral space	yes	yes	no
-SPFILT	step	diffusion	arpifs/adiab/spfilt.F90	73	Spectral filter of the pressure gradient term	yes	yes	no
+SPCHOR	step	diffusion	arpifs/adiab/spchor.F90	1107	Implicit horizontal diffusion in spectral space	yes	yes	yes
+SPFILT	step	diffusion	arpifs/adiab/spfilt.F90	73	Spectral filter of the pressure gradient term	yes	yes	yes
 FSPGLH	step	diffusion	arpifs/adiab/fspglh.F90	123	Rayleigh friction on the zonal-mean wind, applied in Fourier space	yes	yes	no
 SLTEND	step	coupling	arpifs/phys_ec/sltend.F90	467	Averages physics tendencies along the trajectory and updates the profile	no	no	no
 GPADDSLPHY	step	coupling	arpifs/adiab/gpaddslphy.F90	108	Adds physics tendencies to the advected terms	no	no	no
@@ -267,7 +267,7 @@ SUSI	setup	semi-implicit	arpifs/setup/susi.F90	276	Vertical matrix of the semi-i
 SUBMAT	setup	semi-implicit	arpifs/setup/submat.F90	105	Builds that matrix from tau, nu and gamma	yes	no	yes
 SUHDIR	setup	diffusion	arpifs/setup/suhdir.F90	357	Diffusion strength	yes	yes	no
 SUHDF_EC	setup	diffusion	arpifs/setup/suhdf_ec.F90	694	Diffusion coefficient for each wavenumber	yes	yes	no
-SURCORDI	setup	diffusion	arpifs/setup/surcordi.F90	126	Correction for diffusion along pressure levels	yes	yes	no
+SURCORDI	setup	diffusion	arpifs/setup/surcordi.F90	126	Correction for diffusion along pressure levels	yes	yes	yes
 SURAYFRIC	setup	diffusion	arpifs/setup/surayfric.F90	126	Rayleigh friction profile	yes	yes	no
 SUVSLETA	setup	advection	arpifs/interpol/suvsleta.F90	521	Vertical interpolation tables	yes	yes	yes
 SUHSLMER	setup	advection	arpifs/interpol/suhslmer.F90	199	Interpolation tables along meridians	yes	yes	yes

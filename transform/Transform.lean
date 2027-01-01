@@ -35,16 +35,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   for j in [0:K] do
     unless toFloat (legendrePair K μ[j]!).2.toRat.abs < 1e-45 do throw (.userError "a latitude is not a zero")
     unless j = 0 || μ[j]!.raw < μ[j - 1]!.raw do throw (.userError "the latitudes are not in order")
-  let weight := tabulate K fun j => Id.run do
-    let mut s : Fix := 0
-    let mut a : Fix := 0
-    let mut b : Fix := 1
-    for n in [0:K] do
-      s := s + (2 * n + 1 : Nat) * b * b
-      (a, b) := (b, ((2 * n + 1 : Nat) * μ[j]! * b - (n : Fix) * a) / (n + 1 : Nat))
-    return 1 / s
   let cosine := μ.map fun x => Fix.sqrt (1 - x * x)
-  let (invCos, ε, P, wave) := (t.invCos, t.ε, t.P, t.wave)
+  let (weight, invCos, ε, P) := (t.weight, t.invCos, t.ε, t.P)
 
   -- Estimates: errors of the latitudes, weights, Legendre functions and of `RACTHE`.
   let cosF := cosine.map Fix.float
@@ -116,31 +108,17 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   -- From the grid to spectral space: coefficients for `n ≤ N + 1`, and their estimates.
   let toSpectral (name : String) (scaled : Bool) : IO (Array (Array Cplx) × Array (Array Float)) := do
     let g := (← gridValues name).map Fix.ofRat
-    let fourier := tabulate K fun j => tabulate (N + 1) fun m => Id.run do
-      let mut re : Fix := 0
-      let mut im : Fix := 0
-      for i in [0:L] do
-        let (c, t) := wave[m * i % L]!
-        let v := g[j * L + i]!
-        re := re + v * c
-        im := im - v * t
-      let f := (if scaled then invCos[j]! else 1) / (L : Fix)
-      return (⟨f * re, f * im⟩ : Cplx)
     let size := tabulate K fun j => Id.run do
       let mut s : Float := 0
       for i in [0:L] do s := s + g[j * L + i]!.float.abs
       return s / fix L * if scaled then invCosF[j]! else 1
-    let values := once fun m n => Id.run do
-      let mut s : Cplx := 0
-      for j in [0:K] do s := s + (fourier[j]!)[m]!.scale (weight[j]! * ((P[j]!)[m]!)[n]!)
-      return s
     let errors := once fun m n => Id.run do
       let mut s : Float := 0
       for j in [0:K] do
         let relative := weightError[j]! + (fix K + 20) * u + if scaled then 2 * invCosError[j]! else 0
         s := s + weightF[j]! * size[j]! * (((PError[j]!)[m]!)[n]! + ((Pf[j]!)[m]!)[n]! * relative)
       return s
-    return (values, errors)
+    return (t.toSpectral g scaled, errors)
 
   let compareSpectral (quantity name : String) (want : Array (Array Cplx)) (e : Array (Array Float)) : IO Unit := do
     let got ← spectral name
@@ -155,14 +133,10 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   compareSpectral "scalar" "out_sca" s es
   let (U, eU) ← toSpectral "in_u" true
   let (V, eV) ← toSpectral "in_v" true
-  /- `vorticity m U V n` for `n ≤ N` -/
-  let curl (U V : Array (Array Cplx)) := once fun m n => if N < n then 0 else
-    ((V[m]!)[n]!).rotate m - ((U[m]!)[n + 1]!).scale (n * (ε[m]!)[n + 1]!)
-      + if n = 0 then 0 else ((U[m]!)[n - 1]!).scale ((n + 1 : Nat) * (ε[m]!)[n]!)
   let curlError (eU eV : Array (Array Float)) := once fun m n => if N < n then 0 else
     fix m * (eV[m]!)[n]! + fix n * (ε[m]!)[n + 1]!.float * (eU[m]!)[n + 1]!
       + if n = 0 then 0 else fix (n + 1) * (ε[m]!)[n]!.float * (eU[m]!)[n - 1]!
-  compareSpectral "vorticity" "out_vor" (curl U V) (curlError eU eV)
-  compareSpectral "divergence" "out_div" (curl (V.map fun v => v.map fun x => 0 - x) U) (curlError eV eU)
+  compareSpectral "vorticity" "out_vor" (t.curl U V) (curlError eU eV)
+  compareSpectral "divergence" "out_div" (t.curl (V.map fun v => v.map fun x => 0 - x) U) (curlError eV eU)
 
 def main : List String → IO UInt32 := compareAll compareFile

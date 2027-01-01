@@ -22,8 +22,14 @@
 | `LARMES_XYZ` | longitude | 77824 | 3.97e-16 | 1.00e-13 | 3.97e-3 |
 | `LARMES_XYZ` | latitude | 77824 | 1.95e-15 | 1.00e-13 | 1.95e-2 |
 | `LARMES_XYZ` | vertical coordinate | 77824 | 1.32e-16 | 1.00e-13 | 1.32e-3 |
+| `the whole step` | vorticity | 19228 | 1.42e-13 | 3.00e-12 | 4.74e-2 |
+| `the whole step` | divergence | 19228 | 3.77e-10 | 2.02e-9 | 1.87e-1 |
+| `the whole step` | temperature | 19228 | 2.18e-15 | 1.00e-13 | 2.18e-2 |
+| `the whole step` | logarithm of surface pressure | 1012 | 2.05e-15 | 1.00e-13 | 2.05e-2 |
+| `SPFILT` | pressure gradient, vorticity | 19228 | 2.70e-12 | 3.30e-9 | 8.48e-4 |
+| `SPFILT` | pressure gradient, divergence | 19228 | 4.22e-15 | 1.00e-13 | 4.22e-2 |
 
-Errors are divided by the largest value of the quantity in the same step. The tolerance is the same for all quantities, 1e-13 of that value. It was chosen, not derived: nothing proves that the rounding errors of the Fortran stay below it.
+Errors and tolerances are divided by the largest value of the quantity in the same step. The tolerance is 1e-13 of that value, with two exceptions. The tolerance for vorticity and divergence is 3e-12 of the largest value of both, which is a vorticity. In the same way the tolerance for both parts of the pressure gradient is 1e-13 of the largest value of both, which is a divergence. The tolerances were chosen after seeing the errors, not derived: nothing proves that the rounding errors of the Fortran stay below them.
 
 ## Grid-point terms
 
@@ -33,7 +39,7 @@ At the start of a step the model transforms the spectral state to the grid and c
 
 **Is every term tested?** We removed terms from the program one at a time and ran it again: the slope of the ground in the geopotential and in the equations for temperature and pressure, the vertical motion over high ground in the equation for temperature, the gradient of the layer coefficient, the implicit part of temperature, and the filter correction in each direction. Each time the comparison failed. For the filter correction this needs the third step. The initial state is so smooth that in the second step the correction is below the rounding error.
 
-**What it does not show.** The Coriolis force cannot be seen in these numbers: without decentring it drops out of the residual, as `residual_coriolis` proves. The air is dry, so the gas constant is that of dry air everywhere. The fields that only the interpolation uses are not compared yet.
+**What it does not show.** The Coriolis force cannot be seen in these numbers: without decentring it drops out of the residual, as `residual_coriolis` proves. The air is dry, so the gas constant is that of dry air everywhere.
 
 ## Departure points
 
@@ -43,8 +49,32 @@ The model follows the air that arrives at each grid point back to where it was o
 
 **Is every part tested?** Six changes to the program were tried, and the comparison failed each time: no extrapolation of the eastward wind, full extrapolation of the vertical wind in the two uppermost levels, one iteration instead of two, no shift by half a turn beyond the poles, always starting from the previous vertical coordinate, and a start moved by a thousandth of a radian.
 
-**What it does not show.** The angles by which the wind is turned are not stored and not compared. The linear interpolation uses only one row beyond each pole. In the two uppermost levels the product of the present and the previous vertical wind is at most 1e-15 in absolute value at every point of both steps, so the share of the extrapolation is always about 0.88; a share near zero or one never occurs. The first step of a run, which has no previous state, is not compared.
+**What it does not show.** The linear interpolation uses only one row beyond each pole. In the two uppermost levels the product of the present and the previous vertical wind is at most 1e-15 in absolute value at every point of both steps, so the share of the extrapolation is always about 0.88; a share near zero or one never occurs. The first step of a run, which has no previous state, is not compared.
 
-## Not compared yet
+## The new state
 
-The new state: the other interpolations, the mass correction, the implicit solve and the diffusion. Only one resolution, one initial state and two steps were run.
+The rest of the step turns the terms and the departure points into the next state. The model stores it as spectral coefficients.
+
+**What is compared.** Nothing is taken from the next restart file: the new state is computed from the terms and the departure points above.
+
+1. Interpolation to the departure points, the sum of all terms, and the turning of the wind: `stencilAt`, `atDeparture`, `newWind`, `newTemperature` and `newPressure`, evaluated on fractions. The program repeats the formulas of `turnCos`, `turnSin` and `levelStrength`.
+2. The mass correction: `total` for the two means, and the formula of `scalePressure` for the logarithm of pressure.
+3. The transform to spectral space, with the formulas in `Bjerknes/Numeric/FixedPoint.lean`.
+4. The implicit equations `SolvesStep`, for each zonal wavenumber. OpenIFS solves them with the eigenvectors of the vertical matrix. The program does not use eigenvectors. It removes vorticity, and solves the remaining system for divergence by elimination with matrices of 19 levels. `solution_unique` proves that the equations have only one solution if every layer has a positive weight and the weighted form of the vertical matrix is not negative. For these levels that is computed, not proved ([vertical](../vertical/results.md)). The coefficients are the definitions `chainDiag`, `chainSub`, `chainSup`, `couple`, `siOperator`, `siTemperature`, `siPressure` and `siGeopotential`.
+5. Diffusion: the program repeats the formulas of `diffuse`, `diffuseTemperature`, `coefficient` and `temperatureCorrection`.
+6. Separately, the filtered pressure gradient that the model keeps for the next step, with the formula of `filter`.
+
+**The error of divergence** is the largest in the table, relative to its own size. Divergence is small here, about 1/500 of vorticity. In the third step we looked at the largest differences. They are 4e-18 per second and lie in a few waves that are symmetric about the axis of the Earth; the median is 1e-20. They come from the right-hand side of the implicit equations, not from solving them. There, temperature and the logarithm of pressure differ in the last digits, because the transform to spectral space multiplies their large constant part by rounded weights and Legendre functions. The pressure gradient in the implicit equations turns this into divergence. We repeated the calculation of the weights and Legendre functions in double precision outside the model. The errors found in this way explain the largest difference in divergence in the third step; about 4 % of it remains.
+
+**Is every part tested?** We changed the program in one place at a time and ran the third step. The comparison failed for each of these changes:
+
+- interpolation: no vertical filter for temperature; power zero in all levels; never six levels; no change of sign for the wind beyond the poles; no limiter for the wind;
+- sum of the terms: no turning of the wind, or turning in the opposite direction; no extrapolation with the residuals of the step before; no Coriolis force; no term for the height of the ground in the equation for pressure; no correction for temperature;
+- mass correction: none; or after the implicit part is added instead of before;
+- implicit equations: no Coriolis terms;
+- diffusion: none; only the background or only the part near the top; no correction for temperature; the correction also above the tropopause;
+- filter: none.
+
+The Coriolis force, which cancels in the terms at the grid points, is tested here.
+
+**What it does not show.** The air is dry, so the interpolation of water and its mass correction do not act. Physics is off. So is the friction near the top, and with 19 levels the diffusion coefficients take another branch than with the default 137. The levels, the matrix of the vertical integral and the reference state of the semi-implicit scheme are read from the setup routines of the model. Only one resolution, one initial state and two steps were run.
