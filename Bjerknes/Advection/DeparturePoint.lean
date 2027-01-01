@@ -1,6 +1,7 @@
 module
 
 public import Bjerknes.Advection.SphereWind
+public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Topology.MetricSpace.Contracting
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -15,24 +16,30 @@ by iteration (`LARMES_XYZ` in `arpifs/adiab/`, CY48R1.1; *IFS Documentation – 
 iteration takes the wind at the last estimate, moves back from the arrival point by half a time step with this wind and
 half a time step with the wind at the arrival point, and then moves the result radially onto the sphere. The vertical
 coordinate is treated in the same way and kept between the highest and the lowest level. By default the program starts
-from the departure point of the previous time step and iterates twice (`NITMP = 3`).
+from the departure point of the previous time step and iterates twice (`NITMP = 3`). In the first time step, and in the
+vertical also if the vertical wind has changed direction, it starts from a full step back with the wind at the arrival
+point.
 
-The wind at the departure point is extrapolated in time. In the uppermost levels, where pressure is at most 60 hPa, the
-vertical wind is a mixture of the extrapolated and the present wind (`LAVENT`).
+The wind at the departure point is extrapolated in time, except in the first time step. In the uppermost levels, where
+the standard pressure at the lower boundary of the layer is at most 60 hPa, the vertical wind is a mixture of the
+extrapolated and the present wind (`LAVENT`).
 
-The radius of the Earth is one here, and the wind at the departure point is any function of the position. The program
-interpolates it linearly.
+The radius of the Earth is one here, and the wind at the departure point is any function of the position with a bounded
+gradient. The program interpolates it linearly. At the poles themselves the interpolated wind depends a little on the
+meridian, so the bound does not hold there in the strict sense.
 
 * `verticalWind_mem`: the mixture lies between the present and the extrapolated wind.
-* `switch_small`: **where the product of the two vertical winds is below 1e-15 the mixture does not depend on its
-  sign**, so that the switch cannot detect a change of direction there.
+* `switch_small`: **where the product of the two vertical winds is at most 1e-15 in absolute value, the mixture hardly
+  depends on its sign**, so that the switch does not react to a change of direction there.
 * `departure_unique`: if half the time step times the gradient of the wind is small enough, **there is exactly one
   departure point**, and each iteration reduces the error at least by the factor `rate`.
-* `projection_small`: at the departure point the radial shift is at most three times the square of the distance that the
-  wind covers in a time step.
-* `departure_rotation`: for air that rotates like a solid body **the scheme gives an exact rotation, without any radial
-  shift**. The angle is `2 * arctan (x / 2)` instead of `x`, which is too small by at most `x ^ 3 / 12`
-  (`rotation_error`).
+* `startPoint_mem`: this includes the starting point of the program.
+* `projection_small`: if the wind is tangent to the sphere at the departure point, the radial shift there is at most
+  three times the square of the distance that the wind covers in a time step. An interpolated wind has a small radial
+  part, which adds to this.
+* `departure_rotation`: for air that rotates like a solid body, with the exact wind, **the scheme gives an exact
+  rotation, without any radial shift**. The angle is `2 * arctan (x / 2)` instead of `x`, which is too small by at most
+  `x ^ 3 / 12` (`rotation_error`).
 -/
 
 @[expose] public section
@@ -51,8 +58,12 @@ noncomputable def etaVelocity (m dη dp : ℝ) : ℝ := m * dη / dp
 the default constants `RSCALE` and `RSCALEOFF`. -/
 noncomputable def switch (w w' : ℝ) : ℝ := 1 / 2 * (1 - tanh (-1e14 * (w * w' + 1e-14)))
 
-/-- `LAVENT`: the vertical wind that is interpolated to the departure point, in the uppermost levels. Below them the
-factor is one. -/
+/-- `LAVENT`: the wind that is interpolated to the departure point, for the present wind `V` and the previous one `V'`.
+In the first time step it is `V` itself. -/
+def extrapolate (V V' : E) : E := (2 : ℝ) • V - V'
+
+/-- `LAVENT`: the vertical wind that is interpolated to the departure point, in the uppermost levels. Below them it is
+`extrapolate w w'`. -/
 noncomputable def verticalWind (w w' : ℝ) : ℝ := w + switch w w' * (w - w')
 
 /-- `LARMES_XYZ`: one iteration. Half the time step is `h`. The arrival point is `R` on the unit sphere at the vertical
@@ -63,16 +74,27 @@ noncomputable def departureStep (h lo hi : ℝ) (R V : E) (η w : ℝ) (Vd : E �
   let y := R - h • (Vd D + V)
   (‖y‖⁻¹ • y, min hi (max lo (η - h * (wd D + w))))
 
+/-- `LARMES_XYZ`: a full time step back with the wind at the arrival point. -/
+noncomputable def eulerPoint (h lo hi : ℝ) (R V : E) (η w : ℝ) : E × ℝ :=
+  let y := R - (2 * h) • V
+  (‖y‖⁻¹ • y, min hi (max lo (η - 2 * h * w)))
+
+/-- `LARMES_XYZ`: the starting point of the iteration, from the departure point `saved` of the previous time step, if
+there is one. The previous vertical wind at the arrival point is `w'`. -/
+noncomputable def startPoint (h lo hi : ℝ) (R V : E) (η w w' : ℝ) : Option (E × ℝ) → E × ℝ
+  | none => eulerPoint h lo hi R V η w
+  | some P => (P.1, if 0 < w' * w then P.2 else (eulerPoint h lo hi R V η w).2)
+
 /-- The points of the unit sphere with vertical coordinates from `lo` to `hi`. -/
 def shell (E : Type*) [NormedAddCommGroup E] (lo hi : ℝ) : Set (E × ℝ) := Metric.sphere 0 1 ×ˢ Icc lo hi
 
 /-- The factor by which an iteration reduces the error, for wind speeds up to `U` and a gradient up to `L`. -/
 noncomputable def rate (h U L : ℝ) : ℝ := h * L / (1 - h * U)
 
-theorem switch_eq (w w' : ℝ) : switch w w' = 1 / (1 + exp (-2 * (1e14 * (w * w' + 1e-14)))) := by
-  rw [switch, tanh_eq]
+theorem switch_eq_sigmoid (w w' : ℝ) : switch w w' = sigmoid (2 * (1e14 * (w * w' + 1e-14))) := by
+  rw [switch, tanh_eq, sigmoid_def]
   set a := 1e14 * (w * w' + 1e-14)
-  have e : exp (-2 * a) = exp (-a) * exp (-a) := by rw [← exp_add]; ring_nf
+  have e : exp (-(2 * a)) = exp (-a) * exp (-a) := by rw [← exp_add]; ring_nf
   have m : exp a * exp (-a) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
   have p := exp_pos a
   have q := exp_pos (-a)
@@ -80,10 +102,12 @@ theorem switch_eq (w w' : ℝ) : switch w w' = 1 / (1 + exp (-2 * (1e14 * (w * w
   field_simp
   linear_combination (2 * exp (-a)) * m
 
+theorem switch_eq (w w' : ℝ) : switch w w' = 1 / (1 + exp (-2 * (1e14 * (w * w' + 1e-14)))) := by
+  rw [switch_eq_sigmoid, sigmoid_def, one_div, neg_mul]
+
 theorem switch_mem (w w' : ℝ) : switch w w' ∈ Ioo 0 1 := by
-  rw [switch_eq]
-  have := exp_pos (-2 * (1e14 * (w * w' + 1e-14)))
-  exact ⟨by positivity, (div_lt_one (by positivity)).2 (by linarith)⟩
+  rw [switch_eq_sigmoid]
+  exact ⟨sigmoid_pos _, sigmoid_lt_one _⟩
 
 /-- **The vertical wind lies between the present and the extrapolated one.** -/
 theorem verticalWind_mem (w w' : ℝ) : verticalWind w w' ∈ segment ℝ w (2 * w - w') := by
@@ -191,7 +215,9 @@ theorem departureStep_dist (hh : 0 ≤ h) (hU : h * U < 1) (hU0 : 0 ≤ U) (hL :
         nlinarith [mul_nonneg hh hL, mul_nonneg hh hU0]
 
 /-- **There is exactly one departure point, and the iteration finds it from every starting point.** After `n` iterations
-the error is at most `rate ^ n` times the first error. -/
+the error is at most `rate ^ n` times the first error. The bounds `U` and `L` are for the extrapolated wind, and `L`
+also bounds its change with height: where layers are thin and the wind changes quickly with height the condition can
+fail. The unit of the vertical coordinate is free, and with it the relative size of the two parts of `L`. -/
 theorem departure_unique [CompleteSpace E] (hh : 0 ≤ h) (hU : h * U < 1) (hU0 : 0 ≤ U) (hL : 0 ≤ L)
     (hk : rate h U L < 1) (hR : ‖R‖ = 1) (hV : ⟪R, V⟫_ℝ = 0) (hl : lo ≤ hi)
     (hv : ∀ D ∈ shell E lo hi, ‖Vd D‖ ≤ U)
@@ -208,29 +234,43 @@ theorem departure_unique [CompleteSpace E] (hh : 0 ≤ h) (hU : h * U < 1) (hU0 
     fun D hD D' hD' => departureStep_dist hh hU hU0 hL hR hV (hv D hD) (hv D' hD') (hVd D hD D' hD') (hwd D hD D' hD')
   have closed : IsClosed (shell E lo hi) := Metric.isClosed_sphere.prod isClosed_Icc
   have start : ((R, lo) : E × ℝ) ∈ shell E lo hi := ⟨by simpa using hR, le_rfl, hl⟩
-  have cw : ContractingWith ⟨rate h U L, k0⟩ (maps.restrict f _ _) :=
-    ⟨by exact_mod_cast hk, LipschitzWith.of_dist_le_mul fun D D' => contr D D.2 D' D'.2⟩
+  have cw : ContractingWith (rate h U L).toNNReal (maps.restrict f _ _) :=
+    ⟨toNNReal_lt_one.2 hk, LipschitzWith.of_dist_le_mul fun D D' => by
+      rw [coe_toNNReal _ k0]; exact contr D D.2 D' D'.2⟩
   obtain ⟨P, hP, fixed, -⟩ := cw.exists_fixedPoint' closed.isComplete maps start (edist_ne_top _ _)
-  refine ⟨P, hP, fixed, fun Q hQ hq => ?_, fun D hD n => ?_⟩
-  · have a := contr Q hQ P hP
-    rw [hq, fixed] at a
-    have := dist_nonneg (x := Q) (y := P)
-    exact dist_le_zero.1 (by nlinarith)
-  · induction n with
-    | zero => simp
-    | succ n ih =>
-      have mem : f^[n] D ∈ shell E lo hi := maps.iterate n hD
-      rw [Function.iterate_succ_apply', pow_succ']
-      calc dist (f (f^[n] D)) P = dist (f (f^[n] D)) (f P) := by rw [fixed]
-        _ ≤ rate h U L * dist (f^[n] D) P := contr _ mem _ hP
-        _ ≤ rate h U L * (rate h U L ^ n * dist D P) := by gcongr
-        _ = _ := by ring
+  have hp : Function.IsFixedPt (maps.restrict f _ _) ⟨P, hP⟩ := Subtype.ext fixed
+  refine ⟨P, hP, fixed, fun Q hQ hq => congrArg Subtype.val
+    (cw.fixedPoint_unique' (x := ⟨Q, hQ⟩) (Subtype.ext hq) hp), fun D hD n => ?_⟩
+  have a := (cw.toLipschitzWith.iterate n).dist_le_mul ⟨D, hD⟩ ⟨P, hP⟩
+  rw [(hp.iterate n).eq, Subtype.dist_eq, maps.iterate_restrict] at a
+  rwa [NNReal.coe_pow, coe_toNNReal _ k0] at a
 
-/-- **The radial shift is small** at the departure point, if the wind there is tangent to the sphere. With `2 * h` the
-time step, `2 * h * U` is the distance that the wind covers in it. -/
+/-- The starting point lies in the same set, so the iteration converges from it. -/
+theorem startPoint_mem (hR : ‖R‖ = 1) (hV : ⟪R, V⟫_ℝ = 0) (hl : lo ≤ hi) (w' : ℝ) {saved : Option (E × ℝ)}
+    (hs : ∀ P ∈ saved, P ∈ shell E lo hi) : startPoint h lo hi R V η w w' saved ∈ shell E lo hi := by
+  have euler : eulerPoint h lo hi R V η w ∈ shell E lo hi := by
+    have n : ‖R - (2 * h) • V‖ ≠ 0 := by
+      intro e
+      have := norm_sub_sq_real R ((2 * h) • V)
+      rw [e, hR, real_inner_smul_right, hV] at this
+      nlinarith [sq_nonneg ‖(2 * h) • V‖]
+    refine ⟨?_, le_min hl (le_max_left _ _), min_le_left _ _⟩
+    simp [eulerPoint, norm_smul, n]
+  cases saved with
+  | none => exact euler
+  | some P =>
+    have := hs P rfl
+    refine ⟨this.1, ?_⟩
+    simp only [startPoint]
+    split
+    exacts [this.2, euler.2]
+
+/-- **The radial shift is small** at the departure point. With `2 * h` the time step, `2 * h * U` is the distance that
+the wind covers in it. The wind `v` at the departure point has a radial part of at most `ε`, because it is interpolated
+between winds that are tangent to the sphere at other points. -/
 theorem projection_small (hh : 0 ≤ h) (hU : h * U < 1) (hR : ‖R‖ = 1) (hV : ⟪R, V⟫_ℝ = 0) (hVU : ‖V‖ ≤ U) {v D : E}
-    (hv : ‖v‖ ≤ U) (ht : ⟪D, v⟫_ℝ = 0) (hD : D = ‖R - h • (v + V)‖⁻¹ • (R - h • (v + V))) :
-    |‖R - h • (v + V)‖ - 1| ≤ 3 * (2 * h * U) ^ 2 := by
+    (hv : ‖v‖ ≤ U) {ε : ℝ} (ht : |⟪D, v⟫_ℝ| ≤ ε) (hD : D = ‖R - h • (v + V)‖⁻¹ • (R - h • (v + V))) :
+    |‖R - h • (v + V)‖ - 1| ≤ 3 * (2 * h * U) ^ 2 + 2 * h * ε := by
   set y := R - h • (v + V) with hy
   have n0 : 0 < ‖y‖ := lt_of_lt_of_le (by linarith) (one_sub_le_norm hh hR hV hv)
   have U0 := (norm_nonneg V).trans hVU
@@ -249,13 +289,14 @@ theorem projection_small (hh : 0 ≤ h) (hU : h * U < 1) (hR : ‖R‖ = 1) (hV 
   have RD : ‖R - D‖ ≤ 4 * h * U := by
     have := norm_sub_le_norm_sub_add_norm_sub R y D
     linarith
-  have ip : |⟪R, v⟫_ℝ| ≤ 4 * h * U * U := by
-    rw [show ⟪R, v⟫_ℝ = ⟪R - D, v⟫_ℝ by rw [inner_sub_left, ht, sub_zero]]
-    exact (abs_real_inner_le_norm _ _).trans (mul_le_mul RD hv (norm_nonneg _) (by positivity))
+  have ip : |⟪R, v⟫_ℝ| ≤ 4 * h * U * U + ε := by
+    rw [show ⟪R, v⟫_ℝ = ⟪R - D, v⟫_ℝ + ⟪D, v⟫_ℝ by rw [inner_sub_left, sub_add_cancel]]
+    exact (abs_add_le _ _).trans (add_le_add ((abs_real_inner_le_norm _ _).trans
+      (mul_le_mul RD hv (norm_nonneg _) (by positivity))) ht)
   have sq1 : ‖y‖ ^ 2 - 1 = ‖h • (v + V)‖ ^ 2 - 2 * h * ⟪R, v⟫_ℝ := by
     rw [hy, norm_sub_sq_real, hR, real_inner_smul_right, inner_add_right, hV]
     ring
-  have sq2 : |‖y‖ ^ 2 - 1| ≤ 3 * (2 * h * U) ^ 2 := by
+  have sq2 : |‖y‖ ^ 2 - 1| ≤ 3 * (2 * h * U) ^ 2 + 2 * h * ε := by
     have ⟨i1, i2⟩ := abs_le.1 ip
     have t : ‖h • (v + V)‖ ^ 2 ≤ (2 * h * U) ^ 2 := by gcongr
     have j1 := mul_le_mul_of_nonneg_left i1 (mul_nonneg two_pos.le hh)

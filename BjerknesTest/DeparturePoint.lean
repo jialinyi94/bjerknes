@@ -84,4 +84,11 @@ example (l θ : ℝ) (D : Space × ℝ) (hD : D ∈ shell Space 0 1) (n : ℕ) :
     rw [e, norm_position]
     norm_num
 
+/-- **The starting point after a change of direction of the vertical wind**: the saved point in the horizontal, and a full
+step back in the vertical. Without such a change the saved coordinate is used. -/
+example (R V P : Space) :
+    startPoint (1 / 2) 0 1 R V (1 / 2) (1 / 10) (-1 / 10) (some (P, 3 / 10)) = (P, 2 / 5)
+      ∧ startPoint (1 / 2) 0 1 R V (1 / 2) (1 / 10) (1 / 10) (some (P, 3 / 10)) = (P, 3 / 10) := by
+  constructor <;> norm_num [startPoint, eulerPoint]
+
 end BjerknesTest.DeparturePoint

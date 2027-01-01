@@ -80,8 +80,8 @@ theorem norm_windVector (l θ u v : ℝ) : ‖windVector l θ u v‖ = √(u ^ 2
   simp only [windVector, PiLp.toLp_apply, Matrix.cons_val]
   grind [sin_sq_add_cos_sq l, sin_sq_add_cos_sq θ]
 
-/-- **The longitude and latitude computed from a vector belong to its direction.** At
-the poles the longitude is zero. -/
+/-- **The longitude and latitude computed from a vector belong to its direction.** At the poles the longitude is zero
+here; in the program it depends on the compiler. -/
 theorem position_lonOf_latOf {y : Space} (hy : y ≠ 0) : position (lonOf y) (latOf y) = ‖y‖⁻¹ • y := by
   have hn : 0 < ‖y‖ := norm_pos_iff.2 hy
   have hs := norm_sq_space y
@@ -128,7 +128,8 @@ theorem turn_sq {lA θA lD θD : ℝ} (h : 1 + ⟪position lD θD, position lA �
   grind [sin_sq_add_cos_sq (lA - lD), sin_sq_add_cos_sq θA, sin_sq_add_cos_sq θD]
 
 /-- **The program turns the wind by the shortest rotation that takes the departure point to the arrival point.** The
-right-hand side is this rotation, applied to a vector that is tangent at the departure point. -/
+right-hand side is the usual formula for this rotation, applied to a vector that is tangent at the departure point. That
+the formula describes the shortest rotation is not proved here. -/
 theorem windVector_turn {lA θA lD θD : ℝ} (h : 1 + ⟪position lD θD, position lA θA⟫_ℝ ≠ 0) (u v : ℝ) :
     windVector lA θA (turnCos lA θA lD θD * u + turnSin lA θA lD θD * v)
         (-turnSin lA θA lD θD * u + turnCos lA θA lD θD * v)
