@@ -36,17 +36,17 @@ module yomcst
     & rcvd = 2.5_jprb * rd, rpi = 2.0_jprb * asin(1.0_jprb)
 end module yomcst
 
-#ifndef FINITE_ELEMENTS
-! Reached only on branches that are not covered here.
-subroutine verdisint()
-  error stop "verdisint: finite elements are not covered"
-end subroutine verdisint
-
 subroutine abor1(message)
   character(len=*), intent(in) :: message
   write (*, *) message
   error stop 1
 end subroutine abor1
+
+#ifndef FINITE_ELEMENTS
+! Reached only on branches that are not covered here.
+subroutine verdisint()
+  error stop "verdisint: finite elements are not covered"
+end subroutine verdisint
 
 subroutine posnam()
   error stop "posnam: namelists are not covered"
