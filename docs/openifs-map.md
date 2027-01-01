@@ -88,7 +88,7 @@ Line counts include comments and declarations. Another 56 control routines (22,2
 
 ### Horizontal diffusion, filter and friction
 
-- **Targets.** Every wave is multiplied by a factor between 0 and 1. The spectral diffusion, including the extra damping near the top, leaves the zonal mean alone (Part III, 2.2.11; the code agrees, `LM0DAMP=.FALSE.`). With 91 levels or fewer a separate friction does slow the zonal-mean wind, but only if the model top lies above 9.9 hPa. With the 19 levels of our dry step it is off, so `FSPGLH` does not run there. Temperature needs care: its diffusion includes a surface pressure term.
+- **Targets.** **Proved** (`Bjerknes/Dynamics/Diffusion.lean`): every wave is multiplied by a factor between 0 and 1, and shorter waves are never damped less. The coefficients are not negative and are zero for the global mean. Temperature is different: the program damps `T - c ln(ps)`, so `T` alone can grow. Below the tropopause `c` is the derivative of a reference temperature in the logarithm of surface pressure at a fixed model level. The reference has a constant lapse rate. The filter acts only on the vorticity of the pressure gradient. Its factors lie between 0 and 1 too, but it is strongest at about 0.84 of the truncation, not at the smallest wave. The spectral diffusion, including the extra damping near the top, leaves the zonal mean alone (Part III, 2.2.11; the code agrees, `LM0DAMP=.FALSE.`). With 91 levels or fewer a separate friction does slow the zonal mean of the eastward wind, but only if the model top lies above 9.9 hPa. With the 19 levels of our dry step it is off, so `FSPGLH` does not run there.
 - **Comparison.** `SPFILT`, `FSPGLH` and the unstretched branch of `SPCHOR`, on random coefficients.
 - **Hardest.** Nothing deep; the setup of the coefficients has many special cases.
 
@@ -131,8 +131,8 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
-| Step, dynamical core | 75 | 21 | 16 | 10 |
-| Setup operators | 28 | 9 | 8 | 2 |
+| Step, dynamical core | 75 | 24 | 19 | 10 |
+| Setup operators | 28 | 13 | 12 | 2 |
 | Step, physics | 170 | 0 | 0 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
