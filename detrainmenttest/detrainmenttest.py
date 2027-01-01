@@ -42,8 +42,9 @@ def run(version, precision, step, original, changed, record):
             assert key not in events
             events[key] = (r[n + 2], r[n + 3])
     out = dict(version=version, precision=precision, step=int(step), columns=0, types=[0] * 4, hit_types=[0] * 4, layers=0,
-               hit_layers=len(events), negative=[0, 0], worst_lude=0.0, worst_sum=[0.0, 0.0], worst_water=[0.0, 0.0])
-    extra, lost, taken, warm, dry = [], [], [], [], []
+               hit_layers=len(events), capped=sum(z >= p for p, z in events.values()),
+               least=[9.0, 9.0], negative=[0, 0], worst_lude=0.0, worst_sum=[0.0, 0.0], worst_water=[0.0, 0.0])
+    extra, lost, taken, less, warm, dry = [], [], [], [], [], []
     for s in range(len(a) // SIZE):
         x, y = split(a, s), split(b, s)
         for name in ("type", "cape", "ph", "q", "rain", "snow", "mfu", "snde"):
@@ -68,12 +69,16 @@ def run(version, precision, step, original, changed, record):
                     continue
                 before, size = events[s, i, k]
                 assert 0 < size <= before
+                j = index[k]
+                for m, d in enumerate((x, y)):
+                    out["least"][m] = min(out["least"][m], 1 + dt * d["dq"][j] / d["q"][j])
                 for m, sign in ((0, 1), (1, -1)):
                     out["worst_lude"] = max(out["worst_lude"], abs(lude[m][k] - (before + sign * size)) / before)
                     out["worst_sum"][m] = max(out["worst_sum"][m], abs(lude[m][k] - parts[m][k]) / before)
             extra.append(DAY * sum(events[s, i, k][1] for k in hit))
             taken.append(DAY * sum(events[s, i, k][0] for k in hit))
             lost.append(DAY * sum(lude[0][k] - parts[0][k] for k in hit))
+            less.append(DAY * sum(parts[0][k] - parts[1][k] for k in hit))
             warm.append(max(abs(x["dt"][j] - y["dt"][j]) for j in index) * dt)
             dry.append(max(abs(x["dq"][j] - y["dq"][j]) * dt / x["q"][j] for j in index))
         for m, d in enumerate((x, y)):
@@ -90,7 +95,7 @@ def run(version, precision, step, original, changed, record):
                 terms += [d[f][j + o] for f in ("ludeli", "snde") for o in (0, NC * NL) for j in index]
                 terms += [d["rain"][NL * NC + i], d["snow"][NL * NC + i]]
                 out["worst_water"][m] = max(out["worst_water"][m], abs(sum(terms)) * DAY)
-    for name, v in (("extra", extra), ("before", taken), ("lost", lost), ("warm", warm), ("dry", dry)):
+    for name, v in (("extra", extra), ("before", taken), ("lost", lost), ("less", less), ("warm", warm), ("dry", dry)):
         out[name] = [median(v), max(v)] if v else None
     print(json.dumps(out))
 
@@ -107,11 +112,18 @@ def report(name):
               f"{r['negative'][1]} |")
     print("\nIn the columns that change, median / maximum, in mm per day unless given otherwise:\n")
     print("| Version | Precision | Step, s | Detrainment before the correction, in these layers | Size of the correction | Water lost "
-          "by the present code | Largest difference of temperature in a step, K | of humidity, relative |")
-    print("|---|---|---:|---:|---:|---:|---:|---:|")
+          "by the present code | Liquid + ice to the cloud scheme, present - changed | Largest difference of temperature in a step, K | of humidity, relative |")
+    print("|---|---|---:|---:|---:|---:|---:|---:|---:|")
     for r in rows:
-        v = " | ".join(f"{r[n][0]:.2g} / {r[n][1]:.2g}" for n in ("before", "extra", "lost", "warm", "dry"))
+        v = " | ".join(f"{r[n][0]:.2g} / {r[n][1]:.2g}" for n in ("before", "extra", "lost", "less", "warm", "dry"))
         print(f"| {r['version']} | {r['precision']} | {r['step']} | {v} |")
+    print("\nIn the layers that change:\n")
+    print("| Version | Precision | Step, s | Layers | of these, detrainment set to zero by the change | Lowest humidity after "
+          "convection / before, present / changed |")
+    print("|---|---|---:|---:|---:|---:|")
+    for r in rows:
+        print(f"| {r['version']} | {r['precision']} | {r['step']} | {r['hit_layers']} | {r['capped']} | {r['least'][0]:.2f} / "
+              f"{r['least'][1]:.2f} |")
     print("\nLargest error, present / changed:\n")
     print("| Version | Precision | Step, s | detrained water - (liquid + ice), relative | water budget of a column, mm per day | "
           "detrainment against the recorded value + or - the correction, relative |")
@@ -124,7 +136,7 @@ def report(name):
         assert sum(r["hit_types"]) > 0, r
         assert r["worst_lude"] < (1e-14 if double else 1e-5), r
         assert r["worst_sum"][1] < (1e-14 if double else 1e-5), r
-        assert r["worst_water"][1] < (1e-8 if double else 1), r
+        assert r["worst_water"][1] < (1e-10 if double else 1e-2), r
 
 
 if sys.argv[1] == "run":
