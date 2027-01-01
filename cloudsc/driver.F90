@@ -79,7 +79,9 @@ program driver
       clv(:,:,3) = 0.5_jprb * clv(:,:,4)
       snde(:,:,1) = snde(:,:,2)
     end if
-    if (n == 3) q = 0.01_jprb * q
+    if (n == 3) then
+      q = 0.01_jprb * q; tq = 0.01_jprb * tq
+    end if
     ! Water from convection is liquid above 0 C and ice below -23 C.
     warm = min(1.0_jprb, max(0.0_jprb, (t - rtt + 23.0_jprb) / 23.0_jprb))
     ludeli = 0.0_jprb
