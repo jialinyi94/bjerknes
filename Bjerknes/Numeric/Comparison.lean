@@ -58,9 +58,10 @@ def Data.values (d : Data) (path : System.FilePath) (name : String) (c first cou
     | some v => pure v
     | none => throw (.userError s!"{path}: missing: {name} {first + i} {c}")
 
-/-- Compare the numbers `got` of a routine with the exact values `want`. -/
+/-- Compare the numbers `got` of a routine with the exact values `want`. Estimates may be at most `limit` times the
+largest value. -/
 def check (rows : IO.Ref (Array Row)) (path : System.FilePath) (routine quantity : String)
-    (got want : Array ℚ) (estimate : ℕ → Float) : IO Unit := do
+    (got want : Array ℚ) (estimate : ℕ → Float) (limit : Float := estimateLimit) : IO Unit := do
   let fail {β : Type} (m : String) : IO β := throw (.userError s!"{path}: {m}")
   let abs (x : ℚ) : Float := (toFloat x).abs
   unless got.size == want.size do fail s!"{quantity}: wrong number of values"
@@ -71,7 +72,7 @@ def check (rows : IO.Ref (Array Row)) (path : System.FilePath) (routine quantity
     let e := estimate i
     unless error ≤ e do
       fail s!"{routine}, {quantity} {i}: error {short error}, estimate {short e}"
-    unless e ≤ estimateLimit * size do
+    unless e ≤ limit * size do
       fail s!"{routine}, {quantity} {i}: estimate {short e} is too large to test {short size}"
     -- Where the estimate is zero, so is the error.
     let ratio := if e == 0 then 0 else error / e

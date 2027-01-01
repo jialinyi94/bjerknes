@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.12)
+project(driver LANGUAGES C Fortran)
+find_package(fiat REQUIRED)
+find_package(ectrans REQUIRED)
+add_executable(driver driver.F90)
+target_link_libraries(driver PRIVATE trans_dp)

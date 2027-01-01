@@ -10,13 +10,13 @@ With its default settings, one time step of OpenIFS reaches 245 computational ro
 
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
-| Step, dynamical core | 75 | 39 | 34 | 10 |
-| Setup operators | 28 | 17 | 16 | 2 |
+| Step, dynamical core | 75 | 39 | 34 | 25 |
+| Setup operators | 28 | 17 | 16 | 5 |
 | Step, physics | 170 | 0 | 0 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
 
-"Matched" means that the unmodified Fortran and the definition in Lean give the same numbers up to rounding, on the cases we ran (results for the [vertical operators](vertical/results.md) and the [solver](solver/results.md)).
+"Matched" means that the unmodified Fortran and the definition in Lean give the same numbers up to rounding, on the cases we ran (results for the [vertical operators](vertical/results.md), the [solver](solver/results.md) and the [spectral transform](transform/results.md)).
 
 The default vertical scheme uses finite elements. The library proves exactly when such a scheme converts energy without error within one column, as the finite-difference scheme does, and that the OpenIFS construction does not in its smallest case, two layers ([details](docs/openifs-map.md#vertical)).
 
@@ -29,12 +29,13 @@ lake exe cache get
 ./check.sh
 ```
 
-To repeat the comparisons with OpenIFS, which also need `gfortran`, LAPACK, `python3` and `curl`:
+To repeat the comparisons with OpenIFS, which also need `gfortran`, LAPACK, `python3` and `curl`, and `git` and `cmake` for the last one:
 
 ```
 compare/run.sh WORK_DIR    # version 1, layer sums
 vertical/run.sh WORK_DIR   # default branch, finite elements
 solver/run.sh WORK_DIR     # implicit Coriolis terms and pentadiagonal solver
+transform/run.sh WORK_DIR  # spectral transform library
 ```
 
 ## Name
