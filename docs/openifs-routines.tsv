@@ -3,13 +3,11 @@ GPHPRE	step	vertical	arpifs/adiab/gphpre.F90	282	Half- and full-level pressure a
 GPGRXYB	step	vertical	arpifs/adiab/gpgrxyb.F90	209	Horizontal gradients of the layer quantities	no	no	no
 GP_SPV	step	vertical	arpifs/adiab/gp_spv.F90	141	Surface pressure and its gradient from its logarithm	no	no	no
 GPRCP	step	vertical	arpifs/adiab/gprcp.F90	351	Gas constant and heat capacity of moist air	no	no	no
-ACCUMULATE	step	vertical	arpifs/adiab/gprcp.F90	20	Inner sum of GPRCP over water species	no	no	no
 GPRT	step	vertical	arpifs/adiab/gprt.F90	104	RT and its horizontal gradient	no	no	no
 CTVTOT	step	vertical	arpifs/adiab/ctvtot.F90	100	Temperature from virtual temperature	no	no	no
 GPCTY	step	vertical	arpifs/adiab/gpcty.F90	318	Vertical velocities and divergence integral (continuity equation)	no	no	no
 VERDISINT	step	vertical	arpifs/utility/verdisint.F90	478	Applies a vertical integral or derivative operator	no	no	no
 VERINT	step	vertical	arpifs/utility/verint.F90	210	Vertical integral as a matrix product	no	no	no
-VERDER	step	vertical	arpifs/utility/verder.F90	130	Vertical derivative as a matrix product	no	no	no
 GPGEO	step	vertical	arpifs/adiab/gpgeo.F90	159	Geopotential on half and full levels	other branch	other branch	other branch
 GPGRGEO	step	vertical	arpifs/adiab/gpgrgeo.F90	318	Horizontal gradient of geopotential	no	no	no
 GPGRP	step	vertical	arpifs/adiab/gpgrp.F90	181	Pressure gradient force	no	no	no
@@ -42,6 +40,7 @@ SIGAM	step	semi-implicit	arpifs/adiab/sigam.F90	146	Linear operator gamma (tempe
 SPCIMPFINIT	step	semi-implicit	arpifs/adiab/spcimpfinit.F90	173	Prepares the implicit Coriolis terms	no	no	no
 SPCSI	step	semi-implicit	arpifs/adiab/spcsi.F90	410	Semi-implicit solve in spectral space	no	no	no
 SPCIMPFSOLVE	step	semi-implicit	arpifs/adiab/spcimpfsolve.F90	194	Builds the systems coupled by the implicit Coriolis terms	no	no	no
+SPCIMPFPOST	step	semi-implicit	arpifs/adiab/spcimpfpost.F90	185	Vorticity from divergence after the solve, with the implicit Coriolis terms	no	no	no
 SIMPLICO	step	semi-implicit	algor/external/linalg/simplico.F90	252	Solves complex pentadiagonal systems	no	no	no
 MXMAOP	step	semi-implicit	algor/external/linalg/mxmaop.F90	125	Matrix product used for the vertical mode transform	no	no	no
 LASURE	step	advection	arpifs/adiab/lasure.F90	163	Sets the scheme's time and decentring factors	no	no	no
@@ -68,6 +67,10 @@ LAITRI	step	advection	arpifs/interpol/laitri.F90	515	32-point cubic interpolatio
 LAITRIQM3D	step	advection	arpifs/interpol/laitriqm3d.F90	295	32-point interpolation with a three-dimensional limiter	no	no	no
 LAITRI_WENO	step	advection	arpifs/interpol/laitri_weno.F90	792	56-point interpolation with vertical WENO weights	no	no	no
 LAIDDI	step	advection	arpifs/interpol/laiddi.F90	184	12-point horizontal interpolation (surface pressure)	no	no	no
+QMFIXER	step	mass correction	arpifs/control/qmfixer.F90	601	Restores the global total of water vapour and cloud after advection	no	no	no
+PFIXER	step	mass correction	arpifs/control/pfixer.F90	220	Scales surface pressure so that its global mean does not change	no	no	no
+GPPWC	step	mass correction	arpifs/adiab/gppwc.F90	106	Vertical sum of a mixing ratio times layer mass	no	no	no
+LAMINMAXINT	step	mass correction	arpifs/interpol/laminmaxint.F90	138	Smallest and largest value around the departure point	no	no	no
 SPCHOR	step	diffusion	arpifs/adiab/spchor.F90	1107	Implicit horizontal diffusion in spectral space	no	no	no
 SPFILT	step	diffusion	arpifs/adiab/spfilt.F90	73	Spectral filter of the pressure gradient term	no	no	no
 FSPGLH	step	diffusion	arpifs/adiab/fspglh.F90	123	Rayleigh friction on the zonal-mean wind, applied in Fourier space	no	no	no
