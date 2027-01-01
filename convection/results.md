@@ -97,24 +97,24 @@ Errors and estimates are divided by the largest value of the 400 points. The poi
 ## `CUDLFSN` with `CUADJTQ`
 
 - **Fortran:** `cudlfsn.F90`, which calls `cuadjtq.F90`, from the same commit, unmodified, double precision, same compiler.
-- **Lean:** [Start.lean](Start.lean) repeats the formulas of `Bjerknes/Physics/Downdraught.lean` and `Bjerknes/Physics/ConvectiveAdjustment.lean` with 200 binary digits after the point, and adds the search for the level. Nothing proves that it repeats them correctly.
-- **Columns:** 40 made-up columns with 60 levels, four of them without convection. In some the cloud begins or ends near the level where the static energy of saturated air is smallest, and some have little precipitation or none.
+- **Lean:** [Start.lean](Start.lean) repeats the formulas of `Bjerknes/Physics/Downdraught.lean` and `Bjerknes/Physics/ConvectiveAdjustment.lean` with 200 binary digits after the point. Nothing proves that it repeats them correctly.
+- **Columns:** 40 made-up columns with 60 levels, four of them without convection. In some the cloud begins or ends near the level where the static energy of saturated air is smallest, and some have little precipitation or none. Six columns are made for the first and last levels of the two searches.
 
-A downdraught starts in 20 of 40 columns, in 11 of them not at the first level that is looked at. At 36 levels the mixture is not heavier than the air around it, and at 20 there is too little precipitation.
+A downdraught starts in 19 of 40 columns, in 11 of them not at the first level that is looked at. At 66 levels the mixture is not heavier than the air around it, and at 19 there is too little precipitation.
 
 | Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
 |---|---|---|---|---|---|
-| `CUDLFSN` | temperature | 2400 | 1.96e-16 | 2.39e-15 | 8.23e-2 |
-| `CUDLFSN` | humidity | 2400 | 1.49e-15 | 2.22e-14 | 6.70e-2 |
-| `CUDLFSN` | mass flux | 2400 | 8.26e-17 | 2.22e-16 | 3.72e-1 |
-| `CUDLFSN` | flux of dry static energy | 2400 | 2.96e-16 | 2.79e-15 | 1.11e-1 |
-| `CUDLFSN` | flux of vapour | 2400 | 1.59e-15 | 2.26e-14 | 7.02e-2 |
-| `CUDLFSN` | evaporation | 2400 | 1.44e-14 | 3.20e-12 | 6.69e-2 |
-| `CUDLFSN` | precipitation left | 40 | 1.51e-16 | 2.65e-14 | 4.34e-1 |
+| `CUDLFSN` | temperature | 2400 | 1.96e-16 | 2.44e-15 | 8.23e-2 |
+| `CUDLFSN` | humidity | 2400 | 1.06e-15 | 2.22e-14 | 4.80e-2 |
+| `CUDLFSN` | mass flux | 2400 | 6.76e-17 | 2.22e-16 | 3.04e-1 |
+| `CUDLFSN` | flux of dry static energy | 2400 | 2.96e-16 | 2.96e-15 | 1.11e-1 |
+| `CUDLFSN` | flux of vapour | 2400 | 1.07e-15 | 2.26e-14 | 4.73e-2 |
+| `CUDLFSN` | evaporation | 2400 | 1.44e-14 | 3.20e-12 | 4.48e-2 |
+| `CUDLFSN` | precipitation left | 40 | 1.51e-16 | 2.65e-14 | 4.80e-1 |
 
 Errors and estimates are divided by the largest value in the column. The level at which the downdraught starts, or that none starts, must agree in each column. All other numbers must stay exactly as they were.
 
-**What it shows.** On these columns the two routines together compute what the formulas say, up to rounding. We put 11 errors into the Lean program, such as the level at the cloud top or base included, the vapour left out of the buoyancy, or another limit for the precipitation. The comparison rejected each of them.
+**What it shows.** On these columns the two routines together compute what the formulas say, up to rounding. We put 18 errors into the Lean program, such as the level at the cloud top or base included, a search that ends one level earlier or later, the vapour left out of the buoyancy, or another limit for the precipitation. The comparison rejected each of them.
 
 **What it does not show.** The columns are not states of the atmosphere.
 

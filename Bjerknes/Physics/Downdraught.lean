@@ -28,14 +28,16 @@ level. Here `m` is the mass that flows down per area and time; the program store
   before. Later, `CUFLXN` lets more evaporate.
 
 `CUDLFSN` (`cudlfsn.F90`) finds the level where the downdraught starts: the first one in the cloud, from the level
-with the smallest static energy of saturated air down, where an equal mixture of cloud air and of air around it, made
-saturated by rain, is heavier than the air around it and there is enough precipitation (`Starts`).
+with the smallest static energy of saturated air down, where the downdraught may start (`Starts`). Rain makes air from
+around the cloud saturated, and the same amount of cloud air is mixed in. This mixture must be heavier than the air
+around it, and there must be enough precipitation.
 
 * `rainAfterStart_gt`: **the start takes less than 5 % of the precipitation.**
+* `StartsAt.unique`: the conditions on the level leave at most one.
 
 The program divides by at least `RMFCMIN` (1e-8 kg per m² and s), so `blended_mem` is about larger mass fluxes, and it
-keeps the temperature between 100 K and 400 K. The adjustment to saturation (`CUADJTQ`), the buoyancy, the kinetic
-energy and the search for the level are not treated. The arithmetic is exact.
+keeps the temperature between 100 K and 400 K. The adjustment to saturation (`CUADJTQ`), and the buoyancy and kinetic
+energy on the way down, are not treated. The arithmetic is exact.
 -/
 
 @[expose] public section
@@ -126,6 +128,19 @@ theorem rain_pos [AddLeftStrictMono K] {b r q : K} (hr : 0 < r) : 0 < r - surviv
 
 /-! ### Where the downdraught starts -/
 
+/-- `PTD` and `PQD`: temperature or humidity of the mixture, from that of the updraught, `x`, and that of the air around
+it after rain made it saturated, `y`. -/
+def startMix (x y : K) : K := (x + y) / 2
+
+/-- `ZBUO`: the difference in virtual temperature between the mixture and the air around it. `T` and `q` belong to the
+updraught, `Tw` and `qw` to the saturated air, and `Te` and `qe` to the air around. `R` is `RETV`. -/
+def startBuoyancy (R T q Tw qw Te qe : K) : K :=
+  startMix T Tw * (1 + R * startMix q qw) - Te * (1 + R * qe)
+
+/-- `PMFD`, `PMFDS` and `PMFDQ` at the start, for `x` equal to 1, to the dry static energy and to the humidity of the
+mixture. `M` is the mass flux of the updraught at the cloud base and `c` is `RMFDEPS`. -/
+def startFlux (c M x : K) : K := -(c * M) * x
+
 /-- Whether the downdraught may start at a level. `b` is the difference in virtual temperature between the mixture and
 the air around it, `r` the precipitation, `m` the mass flux, 30 % of that of the updraught at the cloud base, and `q`
 how much vapour the air around must take up to be saturated, `-ZCOND`. -/
@@ -144,5 +159,27 @@ theorem rainAfterStart_le {r q : K} (hm : 0 ≤ m) (hq : 0 ≤ q) : rainAfterSta
   have := mul_nonneg hm hq
   unfold rainAfterStart
   linarith
+
+/-- `IHSMIN`: the first of the levels 3 to `n - 2` where the static energy `h` of saturated air is smallest. -/
+def IsLowest (n : ℕ) (h : ℕ → K) (k : ℕ) : Prop :=
+  (3 ≤ k ∧ k + 2 ≤ n) ∧ ∀ j, 3 ≤ j → j + 2 ≤ n → h k ≤ h j ∧ (j < k → h k < h j)
+
+/-- `KDTOP`: the first of the levels 3 to `n - 3` that is not above the level `low`, lies between the levels `top` and
+`base` of the cloud, and where the downdraught may start. This is for a column with convection and precipitation. -/
+def StartsAt (n low top base : ℕ) (b q : ℕ → K) (r m : K) (k : ℕ) : Prop :=
+  let may j := (3 ≤ j ∧ j + 3 ≤ n) ∧ low ≤ j ∧ (top < j ∧ j < base) ∧ Starts (b j) r m (q j)
+  may k ∧ ∀ j < k, ¬may j
+
+omit [Field K] [IsStrictOrderedRing K] in
+theorem IsLowest.unique {n i k : ℕ} {h : ℕ → K} (hi : IsLowest n h i) (hk : IsLowest n h k) : i = k := by
+  rcases lt_trichotomy i k with l | l | l
+  · exact absurd ((hk.2 i hi.1.1 hi.1.2).2 l) (not_lt.2 (hi.2 k hk.1.1 hk.1.2).1)
+  · exact l
+  · exact absurd ((hi.2 k hk.1.1 hk.1.2).2 l) (not_lt.2 (hk.2 i hi.1.1 hi.1.2).1)
+
+omit [IsStrictOrderedRing K] in
+theorem StartsAt.unique {n low top base i k : ℕ} {b q : ℕ → K} {r : K} (hi : StartsAt n low top base b q r m i)
+    (hk : StartsAt n low top base b q r m k) : i = k :=
+  le_antisymm (not_lt.1 fun l => hi.2 k l hk.1) (not_lt.1 fun l => hk.2 i l hi.1)
 
 end Bjerknes.Physics

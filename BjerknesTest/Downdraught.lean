@@ -2,6 +2,7 @@ module
 
 import Bjerknes.Physics.Downdraught
 import Mathlib.Algebra.Order.Ring.Rat
+import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -52,5 +53,27 @@ example : Starts (-1 : ℚ) 4 3 0.1 ∧ ¬Starts (-1 : ℚ) 3 3 0.1 ∧ rainAfte
 example : 19 / 20 * 4 < rainAfterStart (4 : ℚ) 3 0.1 := rainAfterStart_gt (b := -1) (by norm_num [Starts])
 
 example : rainAfterStart (4 : ℚ) 3 0.1 ≤ 4 := rainAfterStart_le (by norm_num) (by norm_num)
+
+/-- Cloud air of 300 K and saturated air of 296 K are together lighter than air of 297 K, and heavier than air of
+299 K. -/
+example : 0 < startBuoyancy (0 : ℚ) 300 0 296 0 297 0 ∧ startBuoyancy (0 : ℚ) 300 0 296 0 299 0 < 0 := by
+  norm_num [startBuoyancy, startMix]
+
+/-- A mass flux of 10 at the cloud base gives 3, downward. -/
+example : startFlux (0.3 : ℚ) 10 1 = -3 := by norm_num [startFlux]
+
+/-- Of eight levels, the energy `(k - 4) ^ 2` is smallest at level 4. -/
+example : IsLowest 8 (fun k => ((k : ℚ) - 4) ^ 2) 4 := by
+  refine ⟨by norm_num, fun j _ h => ?_⟩
+  have : j ≤ 6 := by omega
+  interval_cases j <;> norm_num
+
+/-- The mixture is heavier from level 5 on, so the downdraught starts there. -/
+example : StartsAt 8 4 2 7 (fun k => 4.5 - (k : ℚ)) (fun _ => 0.1) 4 3 5 := by
+  refine ⟨by norm_num [Starts], fun j hj h => ?_⟩
+  have l : j < 5 := hj
+  have g : 4 ≤ j := h.2.1
+  obtain rfl : j = 4 := by omega
+  norm_num [Starts] at h
 
 end BjerknesTest.Downdraught

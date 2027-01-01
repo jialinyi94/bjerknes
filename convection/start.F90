@@ -49,6 +49,16 @@ program start
     if (mod(i, 6) == 0) rain(i) = 1.0e-4_jprb * rand()
     if (mod(i, 11) == 0) rain(i) = 0.0_jprb
   end do
+  ! Columns for the first and last levels of the two searches. The cloud reaches the lowest level, and the mixture is
+  ! heavy only from level 57 on, and from level 58 on.
+  base(22) = nl; tu(22,1:56) = th(22,1:56) + 20.0_jprb; tu(22,57:nl) = th(22,57:nl) - 2.0_jprb; mfub(22) = 1.0e-4_jprb
+  rain(22) = 1.0e-3_jprb
+  base(21) = nl; tu(21,1:57) = th(21,1:57) + 20.0_jprb; tu(21,58:nl) = th(21,58:nl) - 2.0_jprb; mfub(21) = 1.0e-3_jprb
+  ! The static energy of saturated air is smallest at level 59, and at level 58.
+  geo(3,59) = -1.0e6_jprb; geo(4,58) = -1.0e6_jprb
+  ! It is smallest at level 2, and at level 3, in clouds that begin at the top.
+  top(8) = 1; geo(8,2) = -1.0e6_jprb
+  top(9) = 1; geo(9,3) = -1.0e6_jprb
   td = -1.0_jprb; qd = -2.0_jprb**(-10); mfd = 0.0_jprb; mfds = 0.0_jprb; mfdq = 0.0_jprb; dmfdp = 0.0_jprb
   open(newunit=u, file=trim(path), status='replace', action='write')
   call put('const', 0, 0, r2es); call put('const', 1, 0, retv); call put('const', 2, 0, ralvdcp)

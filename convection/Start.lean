@@ -7,7 +7,7 @@ import Bjerknes.Numeric.Comparison
 Usage: `lake env lean --run convection/Start.lean FILE.out...`, for files written by `start.F90`.
 
 The formulas of `Downdraught.lean` and, for the evaporation, of `ConvectiveAdjustment.lean` are repeated with 200 binary
-digits after the point. Nothing proves that this is correct. The search for the level is written here.
+digits after the point. Nothing proves that this is correct.
 
 The estimates are multiples of the relative rounding error `u`. They are chosen to be safe, and are not proved.
 -/
