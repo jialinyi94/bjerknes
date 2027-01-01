@@ -18,8 +18,7 @@ interpolation of wind in the trajectory (`LARCINA`) and that of all fields after
   `rowBefore_gaussian`: the Gaussian latitudes are, for every number of rows.
 * `column_spec`: the point lies between the column found and the next one.
 * `levelBefore_spec`: **one correction of the level is enough**, if the steps of the table are not larger than the
-  distances between levels. `tableStep_lt`: the steps that `SUVSLETA` chooses are smaller than half of the distances
-  between half levels.
+  distances between levels. `levelBefore_program`: with the steps that `SUVSLETA` chooses they never are.
 
 Near the poles the interpolation needs rows beyond the pole. `SLEXTPOL` fills them with the rows on the other side.
 
@@ -89,7 +88,8 @@ def beyondPole (sign turn flat : K) (f : K → K → K) (l θ : K) : K := sign *
 end Definitions
 
 /-- **One correction of the row is enough.** The latitudes of the rows 1 to `N` are close to equally spaced ones, in the
-sense of `h`. The rows 0 and `N + 1` lie beyond the poles. Then the point lies between the row found and the next one. -/
+sense of `h`. The rows 0 and `N + 1` lie beyond the poles. Then the point lies between the row found and the next one.
+-/
 theorem rowBefore_spec {scale pole : ℝ} {lat : ℤ → ℝ} {N : ℤ} (hs : 0 < scale) (hpole : scale * (2 * pole) = N + 1 / 2)
     (h : ∀ j ∈ Set.Icc 1 N, scale * (pole - lat j) ∈ Set.Ioo (j - 1 / 2 : ℝ) j)
     (north : pole ≤ lat 0) (south : lat (N + 1) < -pole) {θ : ℝ} (hθ : θ ∈ Set.Icc (-pole) pole) :
@@ -232,7 +232,7 @@ theorem levelBefore_spec {c : ℝ} {eta : ℕ → ℝ} {n : ℕ} (hn : 2 ≤ n) 
     · exact Or.inr (not_lt.1 fun h' => h ⟨by omega, h'⟩)
 
 /-- **The steps of the table are small enough.** The coordinate runs from 0 to 1, and `d` is the smallest distance
-between half levels. Full levels lie half-way between them, so their distances are not smaller than `d` either. -/
+between half levels. -/
 theorem tableStep_lt {d : ℝ} (hd : 0 < d) : 1 / (tableSize d : ℝ) < d / 2 := by
   have h := Nat.lt_floor_add_one (2 / d + 1 / 2 + 1 / 2)
   have p : 2 / d < tableSize d := by
@@ -244,8 +244,32 @@ theorem tableStep_lt {d : ℝ} (hd : 0 < d) : 1 / (tableSize d : ℝ) < d / 2 :=
   calc (1 : ℝ) = d / 2 * (2 / d) := by field_simp
     _ < d / 2 * tableSize d := mul_lt_mul_of_pos_left p (by positivity)
 
-/-- **The rows beyond the poles describe the same points.** Going on across the pole, latitude `θ` becomes `π - θ` on the
-opposite meridian. At the south pole this is `-π - θ`, which is the same angle. -/
+/-- **For the levels of the program the layer is always the right one.** The half levels `half` increase from 0 to 1,
+and full levels lie half-way between them. So the distances of full levels are not smaller than the smallest distance
+`d` of half levels. -/
+theorem levelBefore_program {n : ℕ} (hn : 2 ≤ n) {half eta : ℕ → ℝ} {d : ℝ} (hd : 0 < d) (top : half 0 = 0)
+    (dist : ∀ k < n, d ≤ half (k + 1) - half k) (full : ∀ k ∈ Set.Icc 1 n, eta k = (half (k - 1) + half k) / 2)
+    {η : ℝ} (hη : 0 ≤ η) :
+    let c := 1 / (tableSize d : ℝ)
+    let k := levelBefore c eta n (levelTable c eta n) η
+    k ∈ Set.Icc 1 (n - 1) ∧ (k = 1 ∨ eta k ≤ η) ∧ (k = n - 1 ∨ η ≤ eta (k + 1)) := by
+  have small := tableStep_lt hd
+  refine levelBefore_spec hn (by rw [tableSize]; positivity) ?_ (fun k hk => ?_) hη
+  · have a := dist 0 (by omega)
+    have b := dist 1 (by omega)
+    rw [full 2 ⟨by omega, hn⟩]
+    simp only [Nat.add_one_sub_one, zero_add, Nat.reduceAdd] at a b ⊢
+    linarith
+  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by have := hk.1; omega⟩
+    have hj : j + 1 < n := hk.2
+    have a := dist j (by omega)
+    have b := dist (j + 1) hj
+    rw [full (j + 1) ⟨by omega, by omega⟩, full (j + 1 + 1) ⟨by omega, by omega⟩]
+    simp only [Nat.add_one_sub_one]
+    linarith
+
+/-- **The rows beyond the poles describe the same points.** Going on across the pole, latitude `θ` becomes `π - θ` on
+the opposite meridian. At the south pole this is `-π - θ`, which is the same angle. -/
 theorem position_beyond (l θ : ℝ) : position (l + π) (π - θ) = position l θ := by
   ext i
   fin_cases i <;> simp [position, Real.cos_pi_sub, Real.cos_add_pi, Real.sin_add_pi]

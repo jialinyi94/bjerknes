@@ -2,7 +2,7 @@
 
 - **Fortran:** `suhslmer.F90`, `suvsleta.F90`, `lascaw.F90` with `lascaw_cla.F90`, `lascaw_clo.F90` and `lascaw_vintw.F90`, `laitli.F90`, `laitri.F90`, `laiddi.F90`, `laitriqm3d.F90`, `laminmaxint.F90` and `laitri_weno.F90`, `ecmwf-ifs/openifs` at `91bac08fda7c75d984332f480a5f3babf5d47299`, unmodified, double precision, default options of `sudyn.F90` and `sudyna.F90`. `LAIDDI` runs on the arrival level of a field with many levels instead of on surface pressure. File list: [openifs.sha256](openifs.sha256).
 - **Compiler:** GNU Fortran 13.3.0, `-O2`, on GitHub's `ubuntu-24.04` image.
-- **Lean:** [Advection.lean](Advection.lean) evaluates the definitions in `Bjerknes/Advection` on rational numbers, without rounding, on exactly the grid, fields and positions that the Fortran read. The program itself finds the points and levels, chooses between four and six levels, and sets the power. It also computes the strength of the temperature filter, which contains an exponential, to about 40 digits; the definition `levelStrength` is not evaluated.
+- **Lean:** [Advection.lean](Advection.lean) evaluates the definitions in `Bjerknes/Advection` on rational numbers, without rounding, on exactly the grid, fields and positions that the Fortran read. The search for the points and levels uses the definitions in `Search.lean`, with 30 digits of `π`. The program itself chooses between four and six levels, and sets the power. It also computes the strength of the temperature filter, which contains an exponential, to about 40 digits; the definition `levelStrength` is not evaluated.
 - **Cases:** 19 levels from `sudefo_vv1.F90` and 60 synthetic levels; 12 random departure points for each arrival level, 948 in all; a grid of 8 rows with 20 to 32 points each; random temperatures from 200 to 300 K, and random mixing ratios from 0 to 0.02, half of them zero.
 - **Repeat it:** `advection/run.sh WORK_DIR`. CI does so when these files change.
 
@@ -10,6 +10,7 @@
 
 | Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
 |---|---|---|---|---|---|
+| `SUVSLETA` | table of levels | 1194 | 0 | 0 | 0 |
 | `LASCAW` | level | 948 | 0 | 0 | 0 |
 | `LASCAW` | choice near the boundaries | 948 | 0 | 0 | 0 |
 | `LASCAW` | index of the first point | 3792 | 0 | 0 | 0 |
@@ -35,6 +36,6 @@ Errors and estimates are divided by the largest value of each quantity. The esti
 
 `LAITRI` ran without limiter, with the horizontal one and with both, `LAIDDI` without and with the horizontal one. `LAITRI_WENO` ran as the model uses it: for temperature with the filtered weights and the horizontal limiter, for water vapour with the ordinary weights and both limiters. The power is two in the uppermost 16 of 19 and 8 of 60 levels, and zero below.
 
-**What it shows.** On these cases the routines compute what the definitions say, up to rounding. This includes the rows beyond the poles and the levels near the top and the bottom. The program that evaluates the definitions finds the row, the points and the level of each departure point by itself, and finds the same ones as `LASCAW`.
+**What it shows.** On these cases the routines compute what the definitions say, up to rounding. This includes the rows beyond the poles and the levels near the top and the bottom. The search finds the same row, points and level for each departure point as `LASCAW`.
 
-**What it does not show.** The departure points are random, not computed from a wind. The library does not define how `LASCAW` finds a point, so that routine does not count as matched. The standard pressures that set the strength of the filter are those for 1013.25 hPa at the surface, not those of the model's standard atmosphere. The surrounding modules are stand-ins written for this project. The driver fills the rows beyond the poles itself, so the run does not test how OpenIFS finds the points on the other side. The lower bound of the denominator in `LAITRI_WENO` never applies in double precision, so it is not tested either. Single precision, the diffusive interpolation and other options that are off by default were not run.
+**What it does not show.** The departure points are random, not computed from a wind. The standard pressures that set the strength of the filter are those for 1013.25 hPa at the surface, not those of the model's standard atmosphere. The surrounding modules are stand-ins written for this project. The driver fills the rows beyond the poles itself, so the run does not test how OpenIFS finds the points on the other side. The lower bound of the denominator in `LAITRI_WENO` never applies in double precision, so it is not tested either. Single precision, the diffusive interpolation and other options that are off by default were not run.
