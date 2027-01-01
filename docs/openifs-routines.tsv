@@ -200,9 +200,9 @@ CUDUDV	step	convection	arpifs/phys_ec/cududv.F90	400	Tendencies of wind	no	no	no
 CUBIDIAG	step	convection	arpifs/phys_ec/cubidiag.F90	104	Solves bidiagonal systems	no	no	no
 CUCCDIA	step	convection	arpifs/phys_ec/cuccdia.F90	138	Diagnosed convective cloud	no	no	no
 SATUR	step	cloud	arpifs/phys_ec/satur.F90	134	Saturation specific humidity	yes	yes	yes
-CLOUD_SATADJ	step	cloud	arpifs/phys_ec/cloud_satadj.F90	1064	Saturation adjustment of cloud	yes	yes	no
+CLOUD_SATADJ	step	cloud	arpifs/phys_ec/cloud_satadj.F90	1064	Saturation adjustment of cloud	yes	yes	yes
 CLOUD_SUPERSATCHECK	step	cloud	arpifs/phys_ec/cloud_supersatcheck.F90	213	Limits supersaturation	yes	yes	yes
-QSATMIXADJ	step	cloud	arpifs/phys_ec/cloud_satadj.F90	70	Mixed-phase saturation adjustment	yes	no	no
+QSATMIXADJ	step	cloud	arpifs/phys_ec/cloud_satadj.F90	70	Mixed-phase saturation adjustment	yes	no	yes
 CLOUDSC	step	cloud	arpifs/phys_ec/cloudsc.F90	4303	Cloud and precipitation microphysics	no	no	no
 METHOX	step	cloud	arpifs/phys_ec/methox.F90	123	Water vapour from methane oxidation	no	no	no
 QNEGAT	step	cloud	arpifs/phys_ec/qnegat.F90	165	Raises too low humidity at the expense of the layer below	yes	yes	yes

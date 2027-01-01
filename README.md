@@ -12,7 +12,7 @@ With its default settings, one time step of OpenIFS reaches 245 computational ro
 |---|---:|---:|---:|---:|
 | Step, dynamical core | 75 | 66 | 61 | 58 |
 | Setup operators | 28 | 19 | 18 | 8 |
-| Step, physics | 170 | 10 | 9 | 3 |
+| Step, physics | 170 | 10 | 9 | 5 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
 
@@ -37,7 +37,7 @@ vertical/run.sh WORK_DIR   # default branch, finite elements
 solver/run.sh WORK_DIR     # implicit Coriolis terms and pentadiagonal solver
 transform/run.sh WORK_DIR  # spectral transform library
 advection/run.sh WORK_DIR  # interpolation at departure points
-cloud/run.sh WORK_DIR      # saturation, supersaturation and negative humidity
+cloud/run.sh WORK_DIR      # saturation, its adjustment, supersaturation and negative humidity
 ```
 
 ## Name
