@@ -57,20 +57,20 @@ LARCINA	step	advection	arpifs/adiab/larcina.F90	504	Interpolates wind to the dep
 LAPINEB	step	advection	arpifs/adiab/lapineb.F90	1211	Interpolation step and sum of all terms for one block	no	no	no
 LARCINB	step	advection	arpifs/adiab/larcinb.F90	1466	Interpolates all variables to the departure point	no	no	no
 LASCAW	step	advection	arpifs/interpol/lascaw.F90	1184	Interpolation indices and weights	no	no	no
-LASCAW_CLA	step	advection	arpifs/interpol/lascaw_cla.F90	241	Cubic weights in latitude	yes	yes	no
-LASCAW_CLO	step	advection	arpifs/interpol/lascaw_clo.F90	223	Cubic weights in longitude	yes	yes	no
-LASCAW_VINTW	step	advection	arpifs/interpol/lascaw_vintw.F90	291	Vertical cubic weights	yes	yes	no
-LAITLI	step	advection	arpifs/interpol/laitli.F90	212	Trilinear interpolation	yes	yes	no
+LASCAW_CLA	step	advection	arpifs/interpol/lascaw_cla.F90	241	Cubic weights in latitude	yes	yes	yes
+LASCAW_CLO	step	advection	arpifs/interpol/lascaw_clo.F90	223	Cubic weights in longitude	yes	yes	yes
+LASCAW_VINTW	step	advection	arpifs/interpol/lascaw_vintw.F90	291	Vertical cubic weights	yes	yes	yes
+LAITLI	step	advection	arpifs/interpol/laitli.F90	212	Trilinear interpolation	yes	yes	yes
 LAITRE_GMV	step	advection	arpifs/adiab/laitre_gmv.F90	218	Chooses the interpolation for wind and temperature	no	no	no
 LAITRE_GFL	step	advection	arpifs/adiab/laitre_gfl.F90	406	Chooses the interpolation for water species	no	no	no
-LAITRI	step	advection	arpifs/interpol/laitri.F90	515	32-point cubic interpolation with quasi-monotone limiter	yes	yes	no
-LAITRIQM3D	step	advection	arpifs/interpol/laitriqm3d.F90	295	32-point interpolation with a three-dimensional limiter	yes	yes	no
-LAITRI_WENO	step	advection	arpifs/interpol/laitri_weno.F90	792	56-point interpolation with vertical WENO weights	yes	yes	no
-LAIDDI	step	advection	arpifs/interpol/laiddi.F90	184	12-point horizontal interpolation (surface pressure)	yes	yes	no
+LAITRI	step	advection	arpifs/interpol/laitri.F90	515	32-point cubic interpolation with quasi-monotone limiter	yes	yes	yes
+LAITRIQM3D	step	advection	arpifs/interpol/laitriqm3d.F90	295	32-point interpolation with a three-dimensional limiter	yes	yes	yes
+LAITRI_WENO	step	advection	arpifs/interpol/laitri_weno.F90	792	56-point interpolation with vertical WENO weights	yes	yes	yes
+LAIDDI	step	advection	arpifs/interpol/laiddi.F90	184	12-point horizontal interpolation (surface pressure)	yes	yes	yes
 QMFIXER	step	mass correction	arpifs/control/qmfixer.F90	601	Restores the global total of water vapour and cloud after advection	no	no	no
 PFIXER	step	mass correction	arpifs/control/pfixer.F90	220	Scales surface pressure so that its global mean does not change	no	no	no
 GPPWC	step	mass correction	arpifs/adiab/gppwc.F90	106	Vertical sum of a mixing ratio times layer mass	no	no	no
-LAMINMAXINT	step	mass correction	arpifs/interpol/laminmaxint.F90	138	Smallest and largest value around the departure point	yes	yes	no
+LAMINMAXINT	step	mass correction	arpifs/interpol/laminmaxint.F90	138	Smallest and largest value around the departure point	yes	yes	yes
 SPCHOR	step	diffusion	arpifs/adiab/spchor.F90	1107	Implicit horizontal diffusion in spectral space	yes	yes	no
 SPFILT	step	diffusion	arpifs/adiab/spfilt.F90	73	Spectral filter of the pressure gradient term	yes	yes	no
 FSPGLH	step	diffusion	arpifs/adiab/fspglh.F90	123	Rayleigh friction on the zonal-mean wind, applied in Fourier space	yes	yes	no
@@ -269,8 +269,8 @@ SUHDIR	setup	diffusion	arpifs/setup/suhdir.F90	357	Diffusion strength	yes	yes	no
 SUHDF_EC	setup	diffusion	arpifs/setup/suhdf_ec.F90	694	Diffusion coefficient for each wavenumber	yes	yes	no
 SURCORDI	setup	diffusion	arpifs/setup/surcordi.F90	126	Correction for diffusion along pressure levels	yes	yes	no
 SURAYFRIC	setup	diffusion	arpifs/setup/surayfric.F90	126	Rayleigh friction profile	yes	yes	no
-SUVSLETA	setup	advection	arpifs/interpol/suvsleta.F90	521	Vertical interpolation tables	yes	yes	no
-SUHSLMER	setup	advection	arpifs/interpol/suhslmer.F90	199	Interpolation tables along meridians	yes	yes	no
+SUVSLETA	setup	advection	arpifs/interpol/suvsleta.F90	521	Vertical interpolation tables	yes	yes	yes
+SUHSLMER	setup	advection	arpifs/interpol/suhslmer.F90	199	Interpolation tables along meridians	yes	yes	yes
 SUVSPLIP	setup	advection	arpifs/interpol/suvsplip.F90	309	Vertical spline tables	no	no	no
 PROPAGS2	step	waves	wam/Wam_oper/propags2.F90	242	Advects wave energy in space and direction with corner-transport weights	no	no	no
 IMPLSCH	step	waves	wam/Wam_oper/implsch.F90	410	Adds the source terms with an implicit step and limits the growth	no	no	no

@@ -151,10 +151,10 @@ theorem trilinear_mem {w : HorizontalWeights ℝ} {dver : ℝ} (hv : dver ∈ Se
 /-- The weights that `LASCAW` computes for a point at latitude `θ` and longitude `l`. Row `j` is at latitude `lat j`,
 and its points are at the longitudes `west j + (i - 1) * step j`. Beyond a pole the program uses a row on the other side
 of it, half a circle away; there `west j` only numbers the points. -/
-noncomputable def pointWeights (lat west step : Fin 4 → ℝ) (θ l : ℝ) : HorizontalWeights ℝ where
+def pointWeights {K : Type*} [Field K] (lat west step : Fin 4 → K) (θ l : K) : HorizontalWeights K where
   dlat := (θ - lat 1) / (lat 2 - lat 1)
   dlon j := (l - west j) / step j
-  clon j := cubicWeight (fun i => ((i : ℕ) - 1 : ℝ)) ((l - west j) / step j)
+  clon j := cubicWeight (fun i => ((i : ℕ) - 1 : K)) ((l - west j) / step j)
   clat := cubicWeight lat θ
 
 variable {lat west step : Fin 4 → ℝ} {θ l : ℝ}
