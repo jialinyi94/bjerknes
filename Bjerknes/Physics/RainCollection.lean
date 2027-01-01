@@ -3,7 +3,6 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -12,11 +11,12 @@ import Mathlib.Tactic.Ring
 # Rain that snow and ice collect in the cloud scheme
 
 `CLOUDSC` (`arpifs/phys_ec/cloudsc.F90`, CY48R1.1), after section 4.9: at or below 0 °C, snow and ice that fall
-through rain collect it, and it freezes (`ZPSACR`, `ZPIACR`). The sizes of the drops and of the snow particles are
-distributed as `n * exp (-(a * x))` and `k * exp (-(b * y))`, per volume of air and per diameter. A drop and a
-particle with diameters `x` and `y` meet if their centres come closer than `(x + y) / 2`, and they pass each other
-with one speed `v` for all sizes. So per volume of air and time, the mass of rain that is collected is an integral
-over both diameters (`collected`).
+through rain collect it, and it freezes (`ZPSACR`, `ZPIACR`). The program leaves this out below a place where freezing
+began. The sizes of the drops and of the snow particles are distributed as `n * exp (-(a * x))` and `k * exp (-(b *
+y))`, per volume of air and per diameter. A drop and a particle with diameters `x` and `y` meet if their centres come
+closer than `(x + y) / 2`. The program takes one speed `v` at which they pass each other for all sizes: the difference
+of the two mean fall speeds, or an eighth of their sum if that is more. So per volume of air and time, the mass of
+rain that is collected is an integral over both diameters (`collected`).
 * `collected_eq`: **this integral is the formula in the program, except for the air density.** The collection
   efficiency, the part of the layer with rain and the time step are only factors.
 
@@ -24,10 +24,11 @@ over both diameters (`collected`).
 divide by the air density `ρ`. Version 48r1.1 multiplies by it.
 * `program_eq`: **so the formula in 48r1.1 is `ρ ^ 2` times what it should be.**
 
-This takes `n` and `k` per volume of air. `sucldp.F90` gives this unit for snow, and the program uses the same
-distributions in this way where rain freezes and where snow grows from vapour. We have proposed a change,
-https://github.com/ecmwf-ifs/openifs/pull/38; ECMWF has not answered yet. There, `CLOUDSC` was run with made-up rain
-and snow: with the change it agrees with the integral.
+This takes `n` and `k` per volume of air. `sucldp.F90` gives this unit for snow. The program computes `a` and `b` from
+the mass of rain and snow per volume of air, and it divides by the density where rain freezes and where snow grows
+from vapour. We have proposed a change, https://github.com/ecmwf-ifs/openifs/pull/38; ECMWF has not answered yet.
+There, `CLOUDSC` was run with made-up rain and snow and compared with the same integral, computed in Python: with the
+change they agree.
 
 That one speed for all sizes, or the efficiencies, describe nature is not claimed.
 -/
@@ -40,17 +41,15 @@ open MeasureTheory Set Real
 
 variable {a b : ℝ}
 
-private theorem pow_exp_integrableOn (n : ℕ) (ha : 0 < a) :
-    IntegrableOn (fun x : ℝ => x ^ n * exp (-(a * x))) (Ioi 0) := by
-  have h := integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (s := (n : ℝ)) (b := a)
-    (by linarith [n.cast_nonneg (α := ℝ)]) one_pos ha
-  simpa [rpow_natCast, rpow_one, neg_mul] using h
-
 private theorem integral_pow_exp (n : ℕ) (ha : 0 < a) :
     ∫ x in Ioi (0 : ℝ), x ^ n * exp (-(a * x)) = n.factorial / a ^ (n + 1) := by
   have h := integral_rpow_mul_exp_neg_mul_Ioi (a := (n : ℝ) + 1) (r := a) (by positivity) ha
   simp only [add_sub_cancel_right, rpow_natCast] at h
   rw [h, Gamma_nat_eq_factorial, ← Nat.cast_succ, rpow_natCast, one_div, inv_pow, inv_mul_eq_div]
+
+private theorem pow_exp_integrableOn (n : ℕ) (ha : 0 < a) :
+    IntegrableOn (fun x : ℝ => x ^ n * exp (-(a * x))) (Ioi 0) :=
+  .of_integral_ne_zero (by rw [integral_pow_exp n ha]; positivity)
 
 /-- The mass of rain that is collected per volume of air and time: the area in which a drop and a particle meet, times
 their speed `v`, times the mass of the drop, for all drops and particles. `w` is the density of water. -/
@@ -58,8 +57,9 @@ noncomputable def collected (w v n k a b : ℝ) : ℝ :=
   ∫ x in Ioi (0 : ℝ), ∫ y in Ioi (0 : ℝ),
     π / 4 * (x + y) ^ 2 * v * (w * (π / 6 * x ^ 3)) * (n * exp (-(a * x))) * (k * exp (-(b * y)))
 
-/-- `ZFAC * ZFALLDIFF * ((0.5 * ZRAT + 2) * ZRAT + 5) / ZLAMR ** 3`, with `r` for the place of `ZRHO` in `ZFAC`. `w` is
-`RDENSWAT`, `n` is `ZN0R`, `k` is `ZN0S`, `a` is `ZLAMR` and `b` is `ZLAMS`, or those for ice. -/
+/-- `ZFAC * ZFALLDIFF * ((0.5 * ZRAT + 2) * ZRAT + 5) / ZLAMR ** 3` without the collection efficiency, and with `r` in
+place of `ZRHO`. `w` is `RDENSWAT`, `n` is `ZN0R`, `k` is `ZN0S`, `a` is `ZLAMR` and `b` is `ZLAMS`, or those for
+ice. -/
 noncomputable def programCollected (r w v n k a b : ℝ) : ℝ :=
   π * π * w * r * n * k / (b * a ^ 3) * v * ((0.5 * (a / b) + 2) * (a / b) + 5) / a ^ 3
 
@@ -93,7 +93,7 @@ theorem collected_eq (w v n k : ℝ) (ha : 0 < a) (hb : 0 < b) :
   · exact (pow_exp_integrableOn 3 ha).const_mul _
 
 /-- **The formula in 48r1.1 is the square of the air density times the collected mass per mass of air.** -/
-theorem program_eq {ρ : ℝ} (w v n k : ℝ) (ha : 0 < a) (hb : 0 < b) (hρ : 0 < ρ) :
+theorem program_eq {ρ : ℝ} (w v n k : ℝ) (ha : 0 < a) (hb : 0 < b) (hρ : ρ ≠ 0) :
     programCollected ρ w v n k a b = ρ ^ 2 * (collected w v n k a b / ρ) := by
   rw [collected_eq w v n k ha hb, programCollected, programCollected]
   field_simp

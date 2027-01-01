@@ -13,9 +13,12 @@ open Bjerknes.Physics Real
 
 namespace BjerknesTest.RainCollection
 
-/-- Equal slopes: the integral has an exact value. -/
-example : collected 1 1 1 1 1 1 = 15 / 2 * π ^ 2 := by
-  rw [collected_eq 1 1 1 1 one_pos one_pos, programCollected]
+/-- Snow particles half as large as the drops, and the other way round. -/
+example : collected 1 1 1 1 1 2 = 49 / 16 * π ^ 2 := by
+  rw [collected_eq 1 1 1 1 one_pos two_pos, programCollected]
+  ring
+example : collected 1 1 1 1 2 1 = 11 / 64 * π ^ 2 := by
+  rw [collected_eq 1 1 1 1 two_pos one_pos, programCollected]
   ring
 
 /-- **In air of density 1/2 the formula in 48r1.1 gives a quarter of the mass per mass of air.** -/
