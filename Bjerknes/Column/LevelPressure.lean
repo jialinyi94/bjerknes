@@ -15,12 +15,14 @@ For any number of layers, and any operator that is exact for constants:
 
 * `levelPressure_eq`: pressure at a level is the sum of the layers above, half of its own layer, and
   `levelDefect`, which depends only on how `dp / dη` in other layers differs from its own.
-* `levelPressure_mem_iff`: so it lies inside its layer exactly when the defect is smaller than half the
-  layer.
-* `levelPressure_mem`: a sufficient condition on the thicknesses, for the half-level pressures of the
-  program, which were not rescaled. `vertical/results.md` shows that levels in use meet it.
-* `levelPressure_mem_of_mem_Icc`: it is enough to check the lowest and the highest surface pressure.
-* `layerMatrix_levelPressure_mem_iff`: all of this holds for OpenIFS with its default levels.
+* `levelPressure_mem_iff`: if pressure at the two sides is the sum of the thicknesses above, the level
+  lies inside its layer exactly when the absolute value of the defect is smaller than half the layer.
+* `levelPressure_mem`: a sufficient condition on the thicknesses that allows for the half-level
+  pressures of the program, which are not rescaled and so differ from those sums.
+  `vertical/results.md` records that the code's own levels meet it.
+* `levelPressure_mem_of_mem_Icc`: a level inside its layer at two surface pressures is so between them.
+* `layerMatrix_levelPressure_mem_iff`: the criterion for OpenIFS with its default levels in `η`.
+  `sum_layerMatrix_etaFull` gives the hypothesis of the other theorems.
 
 For two layers, where the matrix is known in numbers:
 
@@ -92,7 +94,7 @@ theorem levelPressure_mem_iff (hk : k < n) (hr : ∀ j < n, r j ≠ 0)
   constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
 
 /-- **A sufficient condition on the thicknesses**, for any half-level pressures `ph`. The half levels of
-the program are not rescaled, so `ph` differs slightly from the sum of the thicknesses above; `e` bounds
+the program are not rescaled, so `ph` differs from the sum of the thicknesses above; `e` bounds
 that difference at the two sides of the layer. -/
 theorem levelPressure_mem {e : ℝ} (hk : k < n) (hr : ∀ j < n, r j ≠ 0)
     (hM : ∑ j ∈ range n, M k j = ∑ j ∈ range k, (r j)⁻¹ + (r k)⁻¹ / 2)

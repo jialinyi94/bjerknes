@@ -189,6 +189,8 @@ def share(m, r, da, db, sides, ps):
     divided by half the thickness of the layer: the largest value over all layers. Below 1, every
     level pressure lies inside its layer."""
     dp = [x + y * ps for x, y in zip(da, db)]
+    if min(dp) <= 0:
+        sys.exit("a layer has no positive thickness")
     rate = [x * y for x, y in zip(dp, r)]
     above = [sum(dp[:k], D(0)) for k in range(len(dp) + 1)]
     gap = [abs(x - y) for x, y in zip(sides, above, strict=True)]
@@ -228,12 +230,14 @@ def main():
         da, db = [x / c for x, c in zip(da, r)], [x / c for x, c in zip(db, r)]
         for name, want in (("dela", da), ("delb", db), ("a_full", af), ("b_full", bf)):
             check(f"`{name}`", d[name, 0], want)
-        for ps in SURFACE:  # linear in ps, so the two ends cover every value between them
+        for ps in SURFACE:  # level and sides are linear in ps, so the two ends are enough
             sides = [x + y * ps for x, y in zip(d["a_half", 0], d["b_half", 0], strict=True)]
             level = [x + y * ps for x, y in zip(d["a_full", 0], d["b_full", 0], strict=True)]
             if not all(x < p < y for x, p, y in zip(sides[:-1], level, sides[1:], strict=True)):
                 sys.exit(f"{path}: a level pressure is outside its layer at {ps} Pa")
             shares.append((n, ps, share(m, r, da, db, sides, ps)))
+            if shares[-1][2] >= 1:
+                sys.exit(f"{path}: the sufficient condition fails at {ps} Pa")
         row = [str(n)]
         for c in (1, 2):
             t = d["temperature", c]

@@ -1,6 +1,7 @@
 module
 
 import Bjerknes.Column.LevelPressure
+import all BjerknesTest.LayerOperator
 
 /-!
 # Examples: pressure inside the layer
@@ -48,13 +49,50 @@ example : integralOfDiff 2 twoLevelMatrix (fun _ => 2) (fun j => 8 * j + 1) 0
   rw [h]
   norm_num [abs_of_neg]
 
-/-- Layers of equal thickness in `η` and in pressure meet the criterion for OpenIFS. -/
-example : integralOfDiff 2 (layerMatrix 0 (etaFull 2)) (etaRate 2) (fun _ => 1) 1
-    ∈ Set.Ioo (∑ _j ∈ range 1, (1 : ℝ)) (∑ _j ∈ range 2, (1 : ℝ)) := by
-  refine (layerMatrix_levelPressure_mem_iff (n := 0) one_lt_two).2 ?_
+/-- The default full levels for two layers are those of `TwoLevels`. -/
+theorem etaFull_two : etaFull 2 0 = twoLevelPoint 0 ∧ etaFull 2 1 = twoLevelPoint 1 := by
   have hc : Real.cos (Real.pi * (1 / 2)) = 0 := by rw [mul_one_div, Real.cos_pi_div_two]
-  have h : etaRate 2 0 = etaRate 2 1 := by norm_num [etaRate, etaHalf, hc]
-  simp [levelDefect, sum_range_succ, h]
+  constructor <;> norm_num [etaFull, etaHalf, twoLevelPoint, hc]
+
+/-- So the operator with the default levels is the one computed by hand for two layers. -/
+theorem layerMatrix_two (v : ℕ → ℝ) (k : Fin 3) :
+    integralAbove 2 (layerMatrix 0 (etaFull 2)) v k = integralAbove 2 twoLevelMatrix v k := by
+  have e : layerOperator 0 (etaFull 2) = layerOperator 0 twoLevelPoint := by
+    have h1 : layerData 0 (etaFull 2) = layerData 0 twoLevelPoint := by
+      funext i f
+      fin_cases i <;> simp [layerData, etaFull_two]
+    have h2 : inputBasis 0 (etaFull 2) = inputBasis 0 twoLevelPoint := by
+      funext i
+      fin_cases i <;> simp [inputBasis]
+    have h3 : outputBasis 0 (etaFull 2) = outputBasis 0 twoLevelPoint := by
+      funext i
+      fin_cases i <;> simp [outputBasis, outputKnot, etaFull_two]
+    have h4 : outputPoint 0 (etaFull 2) = outputPoint 0 twoLevelPoint := by
+      funext i
+      fin_cases i <;> simp [outputPoint, etaFull_two]
+    rw [layerOperator, layerOperator, h1, h2, h3, h4]
+  have hv : layerValues 0 v = ![0, v 0, v 1, 0] := by
+    funext i
+    fin_cases i <;> simp [layerValues]
+  rw [integralAbove_layerMatrix v k, e, hv, LayerOperator.layerOperator_two]
+  simp [integralAbove, sum_range_succ]
+
+/-- The OpenIFS matrix with a lower layer twice as thick: the defect is not zero and the criterion
+holds. -/
+example : integralOfDiff 2 (layerMatrix 0 (etaFull 2)) (etaRate 2) dp 0
+      ∈ Set.Ioo (∑ j ∈ range 0, dp j) (∑ j ∈ range 1, dp j) ∧
+    |levelDefect 2 (layerMatrix 0 (etaFull 2)) (etaRate 2) dp 0| < dp 0 / 2 := by
+  have hc : Real.cos (Real.pi * (1 / 2)) = 0 := by rw [mul_one_div, Real.cos_pi_div_two]
+  have h0 : etaRate 2 0 = 2 := by norm_num [etaRate, etaHalf, hc]
+  have h1 : etaRate 2 1 = 2 := by norm_num [etaRate, etaHalf, hc]
+  have h : integralOfDiff 2 (layerMatrix 0 (etaFull 2)) (etaRate 2) dp 0
+      ∈ Set.Ioo (∑ j ∈ range 0, dp j) (∑ j ∈ range 1, dp j) := by
+    have := layerMatrix_two (fun i => dp i * etaRate 2 i) 0
+    rw [integralOfDiff]
+    norm_num [integralAbove, sum_range_succ, twoLevelMatrix, dp, h0, h1] at this ⊢
+    rw [this]
+    norm_num
+  exact ⟨h, (layerMatrix_levelPressure_mem_iff (n := 0) two_pos).1 h⟩
 
 /-- From 800 to 1100 hPa for the upper of two layers with `A = 0` and `B = 0, 1/3, 1`. -/
 example (ps : ℝ) (h : ps ∈ Set.Icc (80000 : ℝ) 110000) :
