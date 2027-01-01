@@ -5,21 +5,29 @@ public import Bjerknes.Dynamics.Pentadiagonal
 /-!
 # The semi-implicit solve in spectral space
 
-`SPCSI` (`arpifs/adiab/spcsi.F90`, CY48R1.1, default branch `LIMPF = .TRUE.`, `LSIDG = .FALSE.`) puts the pieces
-together for one zonal wavenumber. `h` is half the time step (`ZBDT`) and `lap n` is `RLAPDI(n)`.
+`SPCM` calls `SPCIMPFINIT`, `SPCSI` and `SPCIMPFPOST` in turn (`arpifs/adiab`, CY48R1.1, default branch
+`LIMPF = .TRUE.`, `LSIDG = .FALSE.`). This file puts them together for one zonal wavenumber. `h` is half the time step (`ZBDT`) and `lap n` is `RLAPDI(n)`.
 
 1. Right-hand side of the divergence: `RD - h lap γ(RT, Rq)`, plus the vorticity term of `SPCIMPFINIT`.
 2. To vertical modes with `SIMI`, one pentadiagonal system for each mode, and back with `SIMO`.
 3. Temperature and surface pressure from the new divergence with `SITNU`. `SPCIMPFPOST` gives the vorticity.
 
-* `modes_solve`: step 2 solves the system for the divergence, if the columns of `SIMO` are eigenvectors.
+* `modes_solve`: step 2 solves the system for the divergence, if the columns of `SIMO` are eigenvectors
+  with eigenvalues that are not negative, and `SIMI` is its inverse.
 * `eigenvalue_nonneg`: an eigenvalue cannot be negative if the weighted form of the matrix is not.
 * `step_solves`: **the result satisfies all four implicit equations**, for vorticity, divergence,
-  temperature and surface pressure.
+  temperature and surface pressure, for every wavenumber except the global mean.
+
+For `m = 0` the global means (`n = 0`) are left out. The divergence is zero there, so the program leaves the
+means of temperature and surface pressure unchanged. The values that the definitions here give at `n = 0`
+have no meaning.
 
 `SUSI` computes the eigenvectors numerically and stops if an eigenvalue is not real. Its message says "not
-all real > 0", but it does not look at the sign. That the matrix of OpenIFS has real eigenvalues is a
-hypothesis here, not a theorem.
+all real > 0", but it does not look at the sign.
+
+Not proved for the matrix of OpenIFS: that it has a full set of real eigenvectors, that the layer weights
+are positive, and that the weighted form is not negative. The last two are computed for six sets of levels
+(`vertical/results.md`).
 -/
 
 @[expose] public section
@@ -45,10 +53,8 @@ theorem coupling_sum (a : ι → ℂ) (x : ι → ℕ → ℂ) (n : ℕ) :
 
 theorem applyReal_mul (A B : Matrix ι ι ℝ) (x : ι → ℂ) :
     applyReal (A * B) x = applyReal A (applyReal B x) := by
-  funext k
-  simp only [applyReal, Matrix.mul_apply, ofReal_sum, ofReal_mul, sum_mul, mul_sum]
-  rw [sum_comm]
-  exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
+  change ((A * B).map ofRealHom).mulVec x = (A.map ofRealHom).mulVec ((B.map ofRealHom).mulVec x)
+  rw [Matrix.map_mul, Matrix.mulVec_mulVec]
 
 /-- Step 2 of `SPCSI`. `P` is `SIMO`, `Q` is `SIMI` and `l` is `SIVP`. -/
 noncomputable def solveByModes (f : ℝ) (m N : ℕ) (c : ℕ → ℝ) (P Q : Matrix ι ι ℝ) (l : ι → ℝ)
@@ -113,15 +119,23 @@ variable {L : ℕ}
 /-- A column of layer values, continued by zero. -/
 def extend (x : Fin L → ℂ) (j : ℕ) : ℂ := if h : j < L then x ⟨j, h⟩ else 0
 
-/-- The constants of the reference column. -/
+/-- The constants of the reference column. The program needs `pr` and every `p j` to be non-zero. -/
 structure Reference (L : ℕ) where
+  /-- Matrix of `VERDISINT`. -/
   M : ℕ → ℕ → ℝ
+  /-- `RD`. -/
   R : ℝ
+  /-- `RKAPPA`. -/
   κ : ℝ
+  /-- `SITR`. -/
   Tr : ℝ
+  /-- `SIPR`. -/
   pr : ℝ
+  /-- `VFE_RDETAH`. -/
   r : ℕ → ℝ
+  /-- `SIDELP`. -/
   dp : ℕ → ℝ
+  /-- `SITLAF`. -/
   p : ℕ → ℝ
 
 namespace Reference
@@ -189,7 +203,7 @@ theorem geopotential_congr {T T' : ℕ → ℂ} (q : ℂ) (h : ∀ j < L, T j = 
 end Reference
 
 /-- The implicit equations of the step: vorticity `Z`, divergence `D`, temperature `T` and logarithm of
-surface pressure `q`, for known right-hand sides. -/
+surface pressure `q`, for known right-hand sides. The global mean (`n = 0`) is left out. -/
 def SolvesStep (S : Reference L) (f h : ℝ) (lap : ℕ → ℝ) (m N : ℕ) (RZ RD : ℕ → Fin L → ℂ)
     (RT : ℕ → ℕ → ℂ) (Rq : ℕ → ℂ) (Z D : ℕ → Fin L → ℂ) (T : ℕ → ℕ → ℂ) (q : ℕ → ℂ) : Prop :=
   ∀ n ∈ Icc (max m 1) N,
