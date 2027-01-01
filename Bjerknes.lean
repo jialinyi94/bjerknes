@@ -10,6 +10,7 @@ public import Bjerknes.Column.Isothermal
 public import Bjerknes.Column.LayerCoefficients
 public import Bjerknes.Column.LevelPressure
 public import Bjerknes.Column.LinearLayer
+public import Bjerknes.Column.OperatorExactness
 public import Bjerknes.Column.Order
 public import Bjerknes.Column.PressureGradient
 public import Bjerknes.Column.TwoLevels
