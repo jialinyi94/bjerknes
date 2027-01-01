@@ -32,4 +32,12 @@ example (f : ℝ) (m N : ℕ) (y : ℕ → ℂ) {n : ℕ} (hn : n ∈ Icc (max m
     have : (0 : ℝ) ≤ n * (n + 1) := by positivity
     linarith) y hn
 
+/-- The condition on the eigenvalue is needed. With `-1/2` and no rotation the pivot is zero, and the
+result does not satisfy the equation. -/
+example : ¬ (let c (n : ℕ) : ℝ := -(n * (n + 1))
+    let x := simplico 0 1 1 c (-1 / 2) (fun _ => 1)
+    rotation 0 1 1 * x 1 + coupling 0 1 1 (fun j => coupling 0 1 1 x j / rotation 0 1 j) 1
+      - c 1 * (((-1 / 2 : ℝ) : ℂ) * x 1) = 1) := by
+  norm_num [simplico, elimination, backward, forward, pivot, modeDiag, rotation, coriolisAlpha, coupling]
+
 end BjerknesTest.Pentadiagonal

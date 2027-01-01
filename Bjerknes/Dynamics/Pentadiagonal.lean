@@ -12,12 +12,14 @@ elimination from small to large `n`, without exchanging rows, and then goes back
 
 * `elimination_solves`: this solves any tridiagonal system whose pivots are not zero.
 * `elimination_unique`: and no other vector does.
-* `one_le_re_pivot`: if the eigenvalue is not negative, every pivot has real part at least 1. So the
-  program never divides by zero.
+* `one_le_re_pivot`: if the eigenvalue is not negative, every pivot has real part at least 1. So, in
+  exact arithmetic, the program never divides by zero.
 * `simplico_solves`: the result satisfies the coupled equations of this mode.
 
 For `m = 0` the program starts the even chain at `n = 0`, where the divergence is zero. The coefficient that
-couples it to `n = 2` is then multiplied by zero, so starting at `n = 2` gives the same.
+couples it to `n = 2` is then multiplied by zero, so starting at `n = 2` gives the same. The pivot at
+`n = 0` is 1. For `m = 0` the program also sets the imaginary parts to zero. They are zero for a real field,
+and the definition here does not do this.
 -/
 
 @[expose] public section
