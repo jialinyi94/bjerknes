@@ -43,7 +43,7 @@ The same file proves a sufficient condition on the thicknesses (`levelPressure_m
 
 ## The semi-implicit matrix
 
-`Bjerknes/Dynamics/SemiImplicitMatrix.lean` proves that the semi-implicit system has exactly one solution when the weighted form of the vertical matrix is not negative. The table gives the smallest pivot in the elimination of that form, divided by its largest entry, for the reference surface pressure of 1000 hPa. The reference computes it with 60 digits. All pivots are positive, so the form is positive in all six cases. The run fails otherwise.
+`Bjerknes/Dynamics/SemiImplicitMatrix.lean` proves that the semi-implicit system without the Coriolis terms has exactly one solution when every layer has a positive weight and the weighted form of the vertical matrix is not negative. The table gives the smallest pivot in the elimination of that form, divided by its largest entry, for the reference surface pressure of 1000 hPa. The reference computes it with 60 digits. All weights and all pivots are positive, so the form is positive in all six cases. The run fails otherwise.
 
 | Layers | Smallest pivot of the semi-implicit form |
 |---|---|

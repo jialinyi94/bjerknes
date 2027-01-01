@@ -12,23 +12,25 @@ column with temperature `Tr` (`SITR`) and surface pressure `pr` (`SIPR`). Two li
 them (`arpifs/adiab/`, CY48R1.1, branch `LVERTFE = .TRUE.`):
 
 * `SITNU` gives the changes of temperature and of the logarithm of surface pressure that a divergence
-  causes;
+  causes, with the opposite sign: the program subtracts them, times half the time step;
 * `SIGAM` gives the change of geopotential, plus `R Tr` times that of the logarithm of surface pressure.
 
 `SUBMAT` composes them to the matrix `B` (`SIB`), here `siOperator`. The divergence after the step
-solves `D - c B D = known`, where `c` is a negative number (`ZBDT2 * RLAPDI`) for every horizontal
-scale.
+solves `D - c B D = known`, where `c ≤ 0` (`ZBDT2 * RLAPDI`) depends on the horizontal scale and is 0
+for the global mean. This leaves out the implicit Coriolis terms, which are on by default (`LIMPF`) and
+couple neighbouring wavenumbers.
 
 * `siOperator_form`: with the weights of the vertical integral, `B` is a sum of squares plus what the
   energy conversion of the column leaves over.
 * `siOperator_symm`, `siOperator_nonneg`: so if the integral matrix satisfies the discrete integration
   by parts of `VerticalOperator`, then `B` is symmetric and not negative in these weights.
-* `siSystem_injective`: whenever the form of `B` is not negative, the system has at most one solution,
+* `siSystem_injective`: whenever the form of `B` is not negative and every layer has a positive weight,
+  the system has at most one solution,
   for every `c ≤ 0`.
 * `isUnit_siSystem`: and its matrix is invertible, so it has exactly one.
 
-The finite elements of OpenIFS do not integrate by parts exactly, so for them `B` is not symmetric.
-The program computes its eigenvalues and stops if one is not real (`SUSI`).
+The finite elements of OpenIFS do not integrate by parts exactly, so the symmetry argument does not
+apply to them. For two layers `B` is not symmetric (`BjerknesTest/SemiImplicitMatrix.lean`). The program computes its eigenvalues and stops if one is not real (`SUSI`).
 
 The definitions are for any field, so they can be evaluated with rational numbers.
 -/
@@ -138,7 +140,7 @@ theorem siOperator_nonneg (h : IntegratesByParts n M) (hR : 0 ≤ R) (hκ : 0 < 
   have := mul_self_nonneg (siPressure n M pr r dp D)
   positivity
 
-/-- `B` depends only on the divergence in the `n` layers, and it is linear. -/
+/-- `B` of a difference is the difference of the values. -/
 theorem siOperator_sub (D E : ℕ → ℝ) (k : ℕ) :
     siOperator n M R κ Tr pr r dp p (fun j => D j - E j) k
       = siOperator n M R κ Tr pr r dp p D k - siOperator n M R κ Tr pr r dp p E k := by
@@ -195,7 +197,7 @@ def siMatrix {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (R κ Tr pr
     Matrix (Fin n) (Fin n) K :=
   Matrix.of fun k j => siOperator n M R κ Tr pr r dp p (fun i => if i = j then 1 else 0) k
 
-/-- `siMatrix` applies `B`. `D` may have any values outside the `n` layers. -/
+/-- `siMatrix` applies `B`, so `B` is linear and depends only on the `n` layers. `D` may have any values outside the `n` layers. -/
 theorem siMatrix_mulVec (D : ℕ → ℝ) (k : Fin n) :
     (siMatrix n M R κ Tr pr r dp p).mulVec (fun j => D j) k = siOperator n M R κ Tr pr r dp p D k := by
   have a (k : ℕ) : integralAbove n M (fun j => D j * dp j * r j) k
