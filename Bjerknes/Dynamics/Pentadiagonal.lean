@@ -144,22 +144,44 @@ theorem elimination_unique (h : ∀ j ≤ L, pivot sub diag sup j ≠ 0) {x : �
 
 end Elimination
 
-section Coriolis
+section Chains
 
-/-- Coefficient of `D n` after the vorticity is removed, for an eigenvalue `l` and `c = ZBDT2 * RLAPDI`. -/
-noncomputable def modeDiag (f : ℝ) (m N : ℕ) (c : ℕ → ℝ) (l : ℝ) (n : ℕ) : ℂ :=
-  rotation f m n - c n * l
-    + (if max m 1 < n then
-        coriolisMinus f m n * coriolisPlus f m (n - 1) / rotation f m (n - 1) else 0)
-    + if n < N then coriolisPlus f m n * coriolisMinus f m (n + 1) / rotation f m (n + 1) else 0
+variable {K : Type*} [Field K] (a N : ℕ) (rot minus plus cl : ℕ → K)
+
+/-- Coefficient of `D n` after the vorticity is removed. `cl n` is `ZBDT2 * RLAPDI(n)` times the eigenvalue. -/
+def chainDiag (n : ℕ) : K :=
+  rot n - cl n + (if a < n then minus n * plus (n - 1) / rot (n - 1) else 0)
+    + if n < N then plus n * minus (n + 1) / rot (n + 1) else 0
 
 /-- Coefficient of `D (n + 2)` (`ZSUPR + i ZSUPI`). -/
-noncomputable def modeSup (f : ℝ) (m n : ℕ) : ℂ :=
-  coriolisPlus f m n * coriolisPlus f m (n + 1) / rotation f m (n + 1)
+def chainSup (n : ℕ) : K := plus n * plus (n + 1) / rot (n + 1)
 
 /-- Coefficient of `D (n - 2)` (`ZSUBR + i ZSUBI`). -/
+def chainSub (n : ℕ) : K := minus (n - 1) * minus n / rot (n - 1)
+
+/-- Elimination for the chain `b, b + 2, ...` that contains `n`, where `b` is `a` or `a + 1`. -/
+def solveChains (y : ℕ → K) (n : ℕ) : K :=
+  let b := a + (n - a) % 2
+  elimination (fun j => chainSub rot minus (b + 2 * j))
+    (fun j => chainDiag a N rot minus plus cl (b + 2 * j))
+    (fun j => chainSup rot plus (b + 2 * j)) (fun j => y (b + 2 * j)) ((N - b) / 2) ((n - b) / 2)
+
+end Chains
+
+section Coriolis
+
+/-- `chainDiag` for an eigenvalue `l` and `c = ZBDT2 * RLAPDI`. -/
+noncomputable def modeDiag (f : ℝ) (m N : ℕ) (c : ℕ → ℝ) (l : ℝ) (n : ℕ) : ℂ :=
+  chainDiag (max m 1) N (rotation f m) (fun n => (coriolisMinus f m n : ℂ))
+    (fun n => (coriolisPlus f m n : ℂ)) (fun n => c n * l) n
+
+/-- `chainSup` for the coefficients of OpenIFS. -/
+noncomputable def modeSup (f : ℝ) (m n : ℕ) : ℂ :=
+  chainSup (rotation f m) (fun n => (coriolisPlus f m n : ℂ)) n
+
+/-- `chainSub` for the coefficients of OpenIFS. -/
 noncomputable def modeSub (f : ℝ) (m n : ℕ) : ℂ :=
-  coriolisMinus f m (n - 1) * coriolisMinus f m n / rotation f m (n - 1)
+  chainSub (rotation f m) (fun n => (coriolisMinus f m n : ℂ)) n
 
 variable {f : ℝ} {m N : ℕ} {c : ℕ → ℝ} {l : ℝ}
 
@@ -174,7 +196,7 @@ theorem coupling_coupling (x : ℕ → ℂ) {n : ℕ} (hn : n ∈ Icc (max m 1) 
   have e₃ (h : max m 1 < n) : n - 1 < N := by omega
   have e₄ : max m 1 < n + 1 := by omega
   have e₅ : max m 1 < n - 1 ↔ max m 1 + 1 < n := by omega
-  simp only [coupling, modeDiag, modeSub, modeSup, e₂, e₄, e₅, ite_true, Nat.add_sub_cancel]
+  simp only [coupling, couple, modeDiag, modeSub, modeSup, chainDiag, chainSub, chainSup, e₂, e₄, e₅, ite_true, Nat.add_sub_cancel]
   by_cases a : max m 1 < n <;> by_cases b : n < N <;> by_cases u : max m 1 + 1 < n <;>
     by_cases v : n + 1 < N <;> try omega
   all_goals simp only [a, b, u, v, ite_true, ite_false, e₁, e₃]
@@ -188,7 +210,7 @@ theorem coriolisPlus_mul_minus_nonneg (f : ℝ) (m n : ℕ) :
     0 ≤ coriolisPlus f m n * coriolisMinus f m (n + 1) := by
   have : coriolisPlus f m n * coriolisMinus f m (n + 1)
       = (f * epsilon m (n + 1)) ^ 2 * (n * (n + 2) / (n + 1) ^ 2) := by
-    simp only [coriolisPlus, coriolisMinus]
+    simp only [coriolisPlus, coriolisMinus, plusOf, minusOf]
     push_cast
     field_simp
     ring
@@ -219,7 +241,7 @@ theorem one_le_re_pivot (hl : ∀ n, c n * l ≤ 0) {a : ℕ} (ha : max m 1 ≤ 
       = q + if a + 2 * j < N then (w (a + 2 * j) : ℂ) / rotation f m (a + 2 * j + 1) else 0 := by
     induction j with
     | zero =>
-      refine ⟨_, ?_, by rw [pivot, modeDiag]; push_cast [w]; rfl⟩
+      refine ⟨_, ?_, by rw [pivot, modeDiag, chainDiag]; push_cast [w]; rfl⟩
       rw [add_re]
       refine le_add_of_le_of_nonneg (own _) ?_
       split_ifs with h
@@ -255,7 +277,7 @@ theorem one_le_re_pivot (hl : ∀ n, c n * l ≤ 0) {a : ℕ} (ha : max m 1 ≤ 
         have hlow : max m 1 < n + 2 := by omega
         have product : modeSub f m (n + 2) * modeSup f m n
             = w n * w (n + 1) / rotation f m (n + 1) ^ 2 := by
-          simp only [modeSub, modeSup, w, show n + 2 - 1 = n + 1 by omega]
+          simp only [modeSub, modeSup, chainSub, chainSup, w, show n + 2 - 1 = n + 1 by omega]
           push_cast
           field_simp
         have inner : (w (n + 1) : ℂ) / (rotation f m (n + 1) + (w n : ℂ) / q)
@@ -268,7 +290,7 @@ theorem one_le_re_pivot (hl : ∀ n, c n * l ≤ 0) {a : ℕ} (ha : max m 1 ≤ 
           simp only [w]
           push_cast
           ring
-        rw [product, modeDiag, ite_eq_left hlow, show n + 2 - 1 = n + 1 by omega, swap, inner]
+        rw [product, modeDiag, chainDiag, ite_eq_left hlow, show n + 2 - 1 = n + 1 by omega, swap, inner]
         push_cast [w]
         ring
   intro j hj
@@ -278,9 +300,8 @@ theorem one_le_re_pivot (hl : ∀ n, c n * l ≤ 0) {a : ℕ} (ha : max m 1 ≤ 
 
 /-- `SIMPLICO` for one vertical mode: elimination for the chain `a, a + 2, ...` that contains `n`. -/
 noncomputable def simplico (f : ℝ) (m N : ℕ) (c : ℕ → ℝ) (l : ℝ) (y : ℕ → ℂ) (n : ℕ) : ℂ :=
-  let a := max m 1 + (n - max m 1) % 2
-  elimination (fun j => modeSub f m (a + 2 * j)) (fun j => modeDiag f m N c l (a + 2 * j))
-    (fun j => modeSup f m (a + 2 * j)) (fun j => y (a + 2 * j)) ((N - a) / 2) ((n - a) / 2)
+  solveChains (max m 1) N (rotation f m) (fun n => (coriolisMinus f m n : ℂ))
+    (fun n => (coriolisPlus f m n : ℂ)) (fun n => c n * l) y n
 
 /-- **`SIMPLICO` solves the equations of one vertical mode** with eigenvalue `l`. -/
 theorem simplico_solves (hl : ∀ n, c n * l ≤ 0) (y : ℕ → ℂ) {n : ℕ} (hn : n ∈ Icc (max m 1) N) :
@@ -296,7 +317,8 @@ theorem simplico_solves (hl : ∀ n, c n * l ≤ 0) (y : ℕ → ℂ) {n : ℕ} 
         (fun j => modeSup f m (a + 2 * j)) (fun j => y (a + 2 * j)) ((N - a) / 2) i := by
     have h : max m 1 + (k - max m 1) % 2 = a := by omega
     have h' : (k - a) / 2 = i := by omega
-    simp only [simplico, h, h']
+    simp only [simplico, solveChains, h, h']
+    rfl
   have row := elimination_solves (y := fun j => y (a + 2 * j)) (L := (N - a) / 2) (fun i hi h => by
     have := one_le_re_pivot (f := f) hl (by omega : max m 1 ≤ a) i (by omega : a + 2 * i ≤ N)
     rw [h] at this
