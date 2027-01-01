@@ -105,7 +105,7 @@ The wave model carries an energy spectrum over frequency and direction at every 
 
 ## 4. Order
 
-1. **Check the end point first.** Build OpenIFS in the public workflow and run one dry step. The code can create idealised starting states itself (`N3DINI=2`, for example mountain waves and a baroclinic wave), which might avoid ECMWF data. We have not tried this. If it fails, we need the test data or a smaller end point.
+1. **Check the end point first. Done.** OpenIFS builds in the public workflow (10 to 15 minutes) and runs one dry step of 3600 s at T21 with 19 levels, without any ECMWF data: [`step/`](../step). The start is a baroclinic wave that the code makes from formulas (`N3DINI=2`, `NTESTCASE=41`). The model's restart file gives the state after the step in full precision, which is what step 6 needs on the OpenIFS side. Physics, radiation and waves are off, so this says nothing about what those blocks need.
 2. **Vertical** (26 routines with setup). It is closest to version 1, and the semi-implicit solve needs it.
 3. **Semi-implicit solve** (9) **and diffusion** (7). Both are linear algebra once the spectral coefficients are given.
 4. **Spectral transform** (31). Mostly separate mathematics, so it can move earlier.
