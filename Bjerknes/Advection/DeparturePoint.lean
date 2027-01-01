@@ -52,7 +52,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- `LAVENT`: the vertical wind as a rate of change of the coordinate, from the mass flux `m` through the level and the
 thickness of the layer in the coordinate and in pressure. -/
-noncomputable def etaVelocity (m dη dp : ℝ) : ℝ := m * dη / dp
+def etaVelocity {K : Type*} [Field K] (m dη dp : K) : K := m * dη / dp
 
 /-- `LAVENT`: how much of the extrapolation is kept, for the present vertical wind `w` and the previous one `w'`, with
 the default constants `RSCALE` and `RSCALEOFF`. -/

@@ -1,4 +1,5 @@
 import Bjerknes.Numeric.Comparison
+import Bjerknes.Numeric.FixedPoint
 
 /-!
 # Compare the spectral transform library of OpenIFS with the definitions
@@ -6,126 +7,14 @@ import Bjerknes.Numeric.Comparison
 Usage: `lake env lean --run transform/Transform.lean FILE.out...`, for files written by `driver.F90`.
 
 The definitions in `Bjerknes/Spectral` contain square roots, cosines and zeros of polynomials, so they cannot be
-evaluated without rounding. This program follows their formulas with 200 binary digits after the point, on exactly
-the numbers that the Fortran read. It is an ordinary program: nothing proves that it evaluates the definitions.
+evaluated without rounding. This program follows their formulas with 200 binary digits after the point
+(`Bjerknes/Numeric/FixedPoint.lean`), on exactly the numbers that the Fortran read. It is an ordinary program: nothing
+proves that it evaluates the definitions.
 
 The estimates add up the rounding errors that we expect in double precision. They are not proved.
 -/
 
 open Bjerknes.Numeric
-
-/-! ### Numbers with 200 binary digits after the point -/
-
-structure Fix where
-  raw : Int
-deriving Inhabited
-
-namespace Fix
-
-def digits : Nat := 200
-def unit : Int := 2 ^ digits
-def ofInt (n : Int) : Fix := ⟨n * unit⟩
-def ofRat (q : ℚ) : Fix := ⟨(q * unit).floor⟩
-def toRat (x : Fix) : ℚ := x.raw / unit
-def float (x : Fix) : Float := toFloat x.toRat
-instance : Add Fix := ⟨fun x y => ⟨x.raw + y.raw⟩⟩
-instance : Sub Fix := ⟨fun x y => ⟨x.raw - y.raw⟩⟩
-instance : Neg Fix := ⟨fun x => ⟨-x.raw⟩⟩
-instance : Mul Fix := ⟨fun x y => ⟨(x.raw * y.raw) >>> digits⟩⟩
-instance : Div Fix := ⟨fun x y => ⟨x.raw * unit / y.raw⟩⟩
-instance (n : Nat) : OfNat Fix n := ⟨ofInt n⟩
-instance : NatCast Fix := ⟨fun n => ofInt n⟩
-def sqrt (x : Fix) : Fix := ⟨Nat.sqrt (x.raw * unit).toNat⟩
-
-/-- `arctan (1 / k)` from its series. -/
-def arctanInv (k : Nat) : Fix := Id.run do
-  let mut power := ofInt 1 / ofInt k
-  let mut sum := power
-  for i in [1:100] do
-    power := -(power / ofInt (k * k))
-    sum := sum + power / ofInt (2 * i + 1)
-  return sum
-
-/-- Machin's formula. -/
-def pi : Fix := 16 * arctanInv 5 - 4 * arctanInv 239
-
-/-- Cosine and sine from their series, for arguments up to `2 π`. -/
-def cosSin (x : Fix) : Fix × Fix := Id.run do
-  let mut term : Fix := 1
-  let mut c : Fix := 1
-  let mut s : Fix := 0
-  for i in [1:90] do
-    term := term * x / ofInt i
-    match i % 4 with
-    | 0 => c := c + term
-    | 1 => s := s + term
-    | 2 => c := c - term
-    | _ => s := s - term
-  return (c, s)
-
-end Fix
-
-/-- Complex numbers. -/
-structure Cplx where
-  re : Fix
-  im : Fix
-deriving Inhabited
-
-namespace Cplx
-
-instance : Add Cplx := ⟨fun x y => ⟨x.re + y.re, x.im + y.im⟩⟩
-instance : Sub Cplx := ⟨fun x y => ⟨x.re - y.re, x.im - y.im⟩⟩
-instance : Zero Cplx := ⟨⟨0, 0⟩⟩
-def scale (c : Fix) (x : Cplx) : Cplx := ⟨c * x.re, c * x.im⟩
-/-- Multiplication by `i m`. -/
-def rotate (m : Nat) (x : Cplx) : Cplx := ⟨-((m : Fix) * x.im), (m : Fix) * x.re⟩
-def size (x : Cplx) : Float := x.re.float.abs + x.im.float.abs
-
-end Cplx
-
-/-! ### The definitions -/
-
-def tabulate {α : Type} (n : Nat) (f : Nat → α) : Array α := (Array.range n).map f
-
-/-- `epsilon`. -/
-def epsilon (m n : Nat) : Fix := Fix.sqrt (Fix.ofInt ((n : Int) ^ 2 - m ^ 2) / Fix.ofInt (4 * n ^ 2 - 1))
-
-/-- The Legendre polynomials of degree `n - 1` and `n`, not normalised. -/
-def legendrePair (n : Nat) (x : Fix) : Fix × Fix := Id.run do
-  let mut a : Fix := 0
-  let mut b : Fix := 1
-  for k in [0:n] do
-    (a, b) := (b, ((2 * k + 1 : Nat) * x * b - (k : Fix) * a) / (k + 1 : Nat))
-  return (a, b)
-
-/-- `latitude`: the zeros, by Newton's method. -/
-def latitudes (rows : Nat) : Array Fix := tabulate rows fun j => Id.run do
-  let mut x := (Fix.cosSin (Fix.pi * (4 * j + 3 : Nat) / (4 * rows + 2 : Nat))).1
-  for _ in [0:12] do
-    let (a, b) := legendrePair rows x
-    x := x - b * (1 - x * x) / ((rows : Fix) * (a - x * b))
-  return x
-
-/-- `legendre m n μ` for `n ≤ top`, from `recPoly`. `ε` are the values of `epsilon m`. -/
-def legendreColumn (ε : Array Fix) (top m : Nat) (x : Fix) : Array Fix := Id.run do
-  let s := Fix.sqrt (1 - x * x)
-  let mut start : Fix := 1
-  for k in [0:m] do
-    start := start * s * Fix.sqrt ((2 * k + 3 : Nat) / (2 * k + 2 : Nat))
-  let mut out := Array.replicate (top + 1) (0 : Fix)
-  let mut a : Fix := 0
-  let mut b := start
-  for n in [m:top + 1] do
-    out := out.set! n b
-    (a, b) := (b, (x * b - ε[n]! * a) / ε[n + 1]!)
-  return out
-
-/-- The radius of the earth in the program, in metres. -/
-def radius : Nat := 6371229
-
-/-- `inverseLaplacian`. -/
-def inverseLaplacian (n : Nat) : Fix :=
-  if n = 0 then 0 else -(Fix.ofInt (radius ^ 2) / Fix.ofInt (n * (n + 1)))
 
 /-! ### The comparison -/
 
@@ -140,7 +29,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let L := 2 * K
   let fix (x : Nat) : Float := x.toFloat
 
-  let μ := latitudes K
+  let t := Transform.make N K
+  let μ := t.μ
   -- These are all the zeros: there are `K` different ones, and a polynomial of degree `K` has no more.
   for j in [0:K] do
     unless toFloat (legendrePair K μ[j]!).2.toRat.abs < 1e-45 do throw (.userError "a latitude is not a zero")
@@ -154,10 +44,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
       (a, b) := (b, ((2 * n + 1 : Nat) * μ[j]! * b - (n : Fix) * a) / (n + 1 : Nat))
     return 1 / s
   let cosine := μ.map fun x => Fix.sqrt (1 - x * x)
-  let invCos := cosine.map fun c => 1 / c / (radius : Fix)
-  let ε := tabulate (N + 1) fun m => tabulate (N + 4) fun n => if n ≤ m then 0 else epsilon m n
-  let P := tabulate K fun j => tabulate (N + 1) fun m => legendreColumn ε[m]! (N + 2) m μ[j]!
-  let wave := tabulate L fun i => Fix.cosSin (2 * Fix.pi * (i : Fix) / (L : Fix))
+  let (invCos, ε, P, wave) := (t.invCos, t.ε, t.P, t.wave)
 
   -- Estimates: errors of the latitudes, weights, Legendre functions and of `RACTHE`.
   let cosF := cosine.map Fix.float
@@ -195,18 +82,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   -- From spectral space to the grid. `bound` bounds the terms that make up a coefficient.
   let toGrid (quantity name : String) (x : Array (Array Cplx)) (bound : Array (Array Float))
       (scaled : Bool) (rotated : Bool := false) : IO Unit := do
-    let fourier := tabulate K fun j => tabulate (N + 1) fun m => Id.run do
-      let mut s : Cplx := 0
-      for n in [m:N + 2] do s := s + ((x[m]!)[n]!).scale ((P[j]!)[m]!)[n]!
-      if rotated then s := s.rotate m
-      return if scaled then s.scale invCos[j]! else s
-    let want := tabulate (K * L) fun k => Id.run do
-      let F := fourier[k / L]!
-      let mut s := F[0]!.re
-      for m in [1:N + 1] do
-        let (c, t) := wave[m * (k % L) % L]!
-        s := s + 2 * (F[m]!.re * c - F[m]!.im * t)
-      return s.toRat
+    let want := (t.toGrid x scaled rotated).map Fix.toRat
     let estimate := tabulate K fun j => Id.run do
       let mut e : Float := 0
       for m in [0:N + 1] do
@@ -222,19 +98,14 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let x ← spectral "in_sca"
   let lap := tabulate (N + 4) inverseLaplacian
   let at' (f : Array (Array Cplx)) (m n : Nat) : Cplx := if m ≤ n ∧ n ≤ N then (f[m]!)[n]! else 0
-  /- `m i χ + (n - 1) ε ψ - (n + 2) ε ψ` of `zonalWind` -/
-  let wind (ψ χ : Nat → Nat → Cplx) (m n : Nat) : Cplx :=
-    (χ m n).rotate m + (if n = 0 then 0 else (ψ m (n - 1)).scale ((n - 1 : Nat) * (ε[m]!)[n]!))
-      - (ψ m (n + 1)).scale ((n + 2 : Nat) * (ε[m]!)[n + 1]!)
   let windBound (ψ χ : Nat → Nat → Cplx) (m n : Nat) : Float :=
     fix m * (χ m n).size + (if n = 0 then 0 else fix (n - 1) * (ε[m]!)[n]!.float * (ψ m (n - 1)).size)
       + fix (n + 2) * (ε[m]!)[n + 1]!.float * (ψ m (n + 1)).size
   let ψ (m n : Nat) : Cplx := (at' ζ m n).scale lap[n]!
   let χ (m n : Nat) : Cplx := (at' δ m n).scale lap[n]!
   let minus (f : Nat → Nat → Cplx) (m n : Nat) : Cplx := 0 - f m n
-  -- Each coefficient once.
-  let once {α : Type} [Zero α] (f : Nat → Nat → α) : Array (Array α) :=
-    tabulate (N + 1) fun m => tabulate (N + 2) fun n => if n < m then 0 else f m n
+  let once {α : Type} [Zero α] (f : Nat → Nat → α) := t.once f
+  let wind := t.wind
   toGrid "scalar" "out_s" (once (at' x)) (once fun m n => (at' x m n).size) false
   toGrid "north-south derivative" "out_ns" (once (wind (minus (at' x)) fun _ _ => 0))
     (once (windBound (at' x) fun _ _ => 0)) true

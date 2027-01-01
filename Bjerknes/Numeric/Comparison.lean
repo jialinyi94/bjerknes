@@ -85,6 +85,14 @@ def check (rows : IO.Ref (Array Row)) (path : System.FilePath) (routine quantity
         count := v.count + w.count, error := max v.error w.error
         estimate := max v.estimate w.estimate, ratio := max v.ratio w.ratio }
 
+/-- Print the results. -/
+def printTable (rows : Array Row) : IO Unit := do
+  IO.println "| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |"
+  IO.println "|---|---|---|---|---|---|"
+  for w in rows do
+    IO.println s!"| `{w.routine}` | {w.quantity} | {w.count} | {short w.error} | {short w.estimate} | \
+      {short w.ratio} |"
+
 /-- Compare every file and print one table. -/
 def compareAll (compareFile : IO.Ref (Array Row) → System.FilePath → IO Unit) (args : List String) :
     IO UInt32 := do
@@ -94,11 +102,7 @@ def compareAll (compareFile : IO.Ref (Array Row) → System.FilePath → IO Unit
   let rows ← IO.mkRef #[]
   for a in args do compareFile rows a
   IO.println s!"{args.length} files, all errors within the rounding estimate.\n"
-  IO.println "| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |"
-  IO.println "|---|---|---|---|---|---|"
-  for w in ← rows.get do
-    IO.println s!"| `{w.routine}` | {w.quantity} | {w.count} | {short w.error} | {short w.estimate} | \
-      {short w.ratio} |"
+  printTable (← rows.get)
   return 0
 
 end Bjerknes.Numeric

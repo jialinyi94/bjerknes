@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# run.sh OPENIFS DIR: run two dry steps of the model built in OPENIFS, writing everything into DIR.
-# Two, because the first step has no previous state, so only the second one uses the default extrapolation.
+# run.sh OPENIFS DIR: run three dry steps of the model built in OPENIFS, writing everything into DIR.
+# Three, because the first step has no previous state, so it does not use the default extrapolation, and the start is
+# so smooth that the filter of the pressure gradient changes nothing until the third.
 # The start is the baroclinic wave of DCMIP 2012 (case 4-1), which the model generates from formulas,
 # so no data file is needed. The radiation settings only stop setup from reading gas tables and
 # climatologies; radiation itself is off. Resolution T21 with 19 levels, whose coefficients are in the source.
@@ -30,7 +31,7 @@ cat > fort.4 <<'NML'
   NINDAT=20160925, NSSSSS=0,
 /
 &NAMRIP
-  CSTOP='t2', TSTEP=3600.0,
+  CSTOP='t3', TSTEP=3600.0,
 /
 &NAMRES
   NFRRES=1,
@@ -65,5 +66,5 @@ export GRIB_SAMPLES_PATH=$build/share/eccodes/ifs_samples/grib1_mlgrib2
 ulimit -s unlimited
 mpirun -np 1 "$build/bin/ifsMASTER.DP"
 # A zero exit code is not enough: the log must show the state after each step and the normal end.
-for n in 1 2; do grep -A3 "NORMS AT NSTEP CNT4 *$n\$" NODE.001_01; done
+for n in 1 2 3; do grep -A3 "NORMS AT NSTEP CNT4 *$n\$" NODE.001_01; done
 grep -F '*** END CNT0 ***' NODE.001_01

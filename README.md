@@ -10,13 +10,13 @@ With its default settings, one time step of OpenIFS reaches 245 computational ro
 
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
-| Step, dynamical core | 75 | 66 | 61 | 35 |
+| Step, dynamical core | 75 | 66 | 61 | 40 |
 | Setup operators | 28 | 19 | 18 | 7 |
 | Step, physics | 170 | 0 | 0 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
 
-"Matched" means that the unmodified Fortran and the definition in Lean give the same numbers up to rounding, on the cases we ran (results for the [vertical operators](vertical/results.md), the [solver](solver/results.md), the [spectral transform](transform/results.md) and the [interpolation](advection/results.md)).
+"Matched" means that the unmodified Fortran and the definition in Lean give the same numbers up to rounding, on the cases we ran (results for the [vertical operators](vertical/results.md), the [solver](solver/results.md), the [spectral transform](transform/results.md), the [interpolation](advection/results.md) and the [dry steps](step/results.md)).
 
 The default vertical scheme uses finite elements. The library proves exactly when such a scheme converts energy without error within one column, as the finite-difference scheme does, and that the OpenIFS construction does not in its smallest case, two layers ([details](docs/openifs-map.md#vertical)).
 
