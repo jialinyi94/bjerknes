@@ -1,14 +1,14 @@
 routine	stage	block	file	lines	computes	defined	proved	matched
-GPHPRE	step	vertical	arpifs/adiab/gphpre.F90	282	Half- and full-level pressure and the layer quantities delta, alpha	yes	yes	other branch
+GPHPRE	step	vertical	arpifs/adiab/gphpre.F90	282	Half- and full-level pressure and the layer quantities delta, alpha	yes	yes	yes
 GPGRXYB	step	vertical	arpifs/adiab/gpgrxyb.F90	209	Horizontal gradients of the layer quantities	yes	yes	no
 GP_SPV	step	vertical	arpifs/adiab/gp_spv.F90	141	Surface pressure and its gradient from its logarithm	yes	yes	no
 GPRCP	step	vertical	arpifs/adiab/gprcp.F90	351	Gas constant and heat capacity of moist air	yes	yes	no
 GPRT	step	vertical	arpifs/adiab/gprt.F90	104	RT and its horizontal gradient	yes	yes	no
 CTVTOT	step	vertical	arpifs/adiab/ctvtot.F90	100	Temperature from virtual temperature	yes	yes	no
 GPCTY	step	vertical	arpifs/adiab/gpcty.F90	318	Vertical velocities and divergence integral (continuity equation)	yes	yes	no
-VERDISINT	step	vertical	arpifs/utility/verdisint.F90	478	Applies a vertical integral or derivative operator	yes	no	no
-VERINT	step	vertical	arpifs/utility/verint.F90	210	Vertical integral as a matrix product	yes	no	no
-GPGEO	step	vertical	arpifs/adiab/gpgeo.F90	159	Geopotential on half and full levels	yes	other branch	other branch
+VERDISINT	step	vertical	arpifs/utility/verdisint.F90	478	Applies a vertical integral or derivative operator	yes	no	yes
+VERINT	step	vertical	arpifs/utility/verint.F90	210	Vertical integral as a matrix product	yes	no	yes
+GPGEO	step	vertical	arpifs/adiab/gpgeo.F90	159	Geopotential on half and full levels	yes	other branch	yes
 GPGRGEO	step	vertical	arpifs/adiab/gpgrgeo.F90	318	Horizontal gradient of geopotential	yes	yes	no
 GPGRP	step	vertical	arpifs/adiab/gpgrp.F90	181	Pressure gradient force	yes	yes	no
 GP_TNDLAGADIAB_UV	step	vertical	arpifs/adiab/gp_tndlagadiab_uv.F90	173	Explicit wind tendency: pressure gradient and Coriolis	yes	yes	no
@@ -35,8 +35,8 @@ LEDIR	step	transform	contrib/ectrans/src/trans/internal/ledir_mod.F90	266	Direct
 UVTVD	step	transform	contrib/ectrans/src/trans/internal/uvtvd_mod.F90	131	Vorticity and divergence from spectral wind	no	no	no
 UPDSP	step	transform	contrib/ectrans/src/trans/internal/updsp_mod.F90	153	Stores results for one wavenumber (caller)	no	no	no
 UPDSPB	step	transform	contrib/ectrans/src/trans/internal/updspb_mod.F90	142	Stores results for one wavenumber	no	no	no
-SITNU	step	semi-implicit	arpifs/adiab/sitnu.F90	149	Linear operators tau and nu (divergence to temperature and surface pressure)	yes	no	no
-SIGAM	step	semi-implicit	arpifs/adiab/sigam.F90	146	Linear operator gamma (temperature to geopotential)	yes	no	no
+SITNU	step	semi-implicit	arpifs/adiab/sitnu.F90	149	Linear operators tau and nu (divergence to temperature and surface pressure)	yes	no	yes
+SIGAM	step	semi-implicit	arpifs/adiab/sigam.F90	146	Linear operator gamma (temperature to geopotential)	yes	no	yes
 SPCIMPFINIT	step	semi-implicit	arpifs/adiab/spcimpfinit.F90	173	Prepares the implicit Coriolis terms	no	no	no
 SPCSI	step	semi-implicit	arpifs/adiab/spcsi.F90	410	Semi-implicit solve in spectral space	no	no	no
 SPCIMPFSOLVE	step	semi-implicit	arpifs/adiab/spcimpfsolve.F90	194	Builds the systems coupled by the implicit Coriolis terms	no	no	no
@@ -245,7 +245,7 @@ FLAKERAD	step	surface	surf/module/flakerad_mod.F90	185	Radiation in lake water	n
 FLAKEENE	step	surface	surf/module/flakeene_mod.F90	731	Lake temperature and ice	no	no	no
 SRFVEGEVOL	step	surface	surf/module/srfvegevol_mod.F90	322	Vegetation parameters	no	no	no
 SUVERT	setup	vertical	arpifs/setup/suvert.F90	332	Vertical coordinate coefficients and their checks	no	no	no
-SUVFE_ADJUST_AB	setup	vertical	arpifs/setup/suvert.F90	230	Adjusts layer coefficients to the finite-element integral	yes	yes	no
+SUVFE_ADJUST_AB	setup	vertical	arpifs/setup/suvert.F90	230	Adjusts layer coefficients to the finite-element integral	yes	yes	yes
 SUNH_VERTFESPLINE	setup	vertical	arpifs/setup/sunh_vertfespline.F90	545	Builds all vertical operators	no	no	no
 SUVERTFEB	setup	vertical	arpifs/setup/suvertfeb.F90	460	Builds one integral or derivative matrix	yes	yes	no
 SUVFE_OPER_SETUP	setup	vertical	arpifs/setup/suvfe_oper_setup.F90	143	Chooses bases and boundary conditions of one operator	no	no	no
@@ -264,7 +264,7 @@ CPLEDN	setup	transform	contrib/ectrans/src/trans/internal/cpledn_mod.F90	121	Leg
 SUPOLF	setup	transform	contrib/ectrans/src/trans/internal/supolf_mod.F90	271	Associated Legendre functions, one wavenumber	no	no	no
 SUPOL	setup	transform	contrib/ectrans/src/trans/internal/supol_mod.F90	160	Associated Legendre functions, one latitude	no	no	no
 SUSI	setup	semi-implicit	arpifs/setup/susi.F90	276	Vertical matrix of the semi-implicit scheme, its eigenvalues and inverse	no	no	no
-SUBMAT	setup	semi-implicit	arpifs/setup/submat.F90	105	Builds that matrix from tau, nu and gamma	yes	no	no
+SUBMAT	setup	semi-implicit	arpifs/setup/submat.F90	105	Builds that matrix from tau, nu and gamma	yes	no	yes
 SUHDIR	setup	diffusion	arpifs/setup/suhdir.F90	357	Diffusion strength	no	no	no
 SUHDF_EC	setup	diffusion	arpifs/setup/suhdf_ec.F90	694	Diffusion coefficient for each wavenumber	no	no	no
 SURCORDI	setup	diffusion	arpifs/setup/surcordi.F90	126	Correction for diffusion along pressure levels	no	no	no

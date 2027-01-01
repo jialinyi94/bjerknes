@@ -22,5 +22,6 @@ public import Bjerknes.Column.TwoLevels
 public import Bjerknes.Column.VerticalOperator
 public import Bjerknes.Column.WindTendency
 public import Bjerknes.Dynamics.SemiImplicitMatrix
+public import Bjerknes.Numeric.Binary64
 public import Bjerknes.Numeric.Bounds
 public import Bjerknes.Numeric.LogBounds

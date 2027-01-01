@@ -10,5 +10,5 @@ python3 compare/make_cases.py "$work/cases"
 for f in "$work"/cases/*.in; do
   "$work/build/driver" < "$f" > "${f%.in}.out"
 done
-lake build Bjerknes.Column.Enclosure
+lake build Bjerknes.Column.Enclosure Bjerknes.Numeric.Binary64
 lake env lean --run compare/Compare.lean "$work"/cases/*.in | tee "$work/results.md"

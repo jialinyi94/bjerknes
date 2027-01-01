@@ -22,8 +22,12 @@ module geometry_mod
   use yomdimv, only : tdimv
   use yomvert, only : tvab, tveta, tvfe
   implicit none
+  type tdim
+    integer :: nproma = 16   ! block length for the matrix product
+  end type tdim
   type geometry
     logical :: lnonhyd_geom = .false.
+    type(tdim) :: yrdim
     type(tdimv) :: yrdimv
     type(tvab) :: yrvab
     type(tveta) :: yrveta

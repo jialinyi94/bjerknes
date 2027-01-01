@@ -1,5 +1,5 @@
 ! Runs the unmodified vertical setup of OpenIFS with its default settings, then gphpre and gpgeo
-! on two columns. Usage: driver LAYERS. With 19 or 31 layers the level coefficients are those in
+! on two columns, and the operators of the semi-implicit scheme. Usage: driver LAYERS. With 19 or 31 layers the level coefficients are those in
 ! sudefo_vv1.F90; otherwise they are synthetic.
 ! Output: one line per number, "name row column value", the value as 16 hexadecimal digits.
 program driver
@@ -10,6 +10,8 @@ program driver
   use yomvert, only : tvertical_geom, toppres, vp00
   use geometry_mod, only : geometry
   use intdyn_mod, only : suintdyn, yytxyb
+  use yomcst, only : rd, rkappa
+  use yomdyn, only : tdyn
   implicit none
 
   integer(kind=jpim), parameter :: ncol = 2
@@ -106,8 +108,114 @@ program driver
     call show('delta', 1, xyb(j, :, yytxyb%m_lnpr), j)
     call show('geopotential', 1, phif(j, :), j)
   end do
+  call columns()
+  call integrals()
+  call semi_implicit()
 
 contains
+
+  ! The same two routines again with other surface values: input for Operators.lean.
+  subroutine columns()
+    integer(kind=jpim) :: c
+    call show('rdetah', 1, g%yrveta%vfe_rdetah)
+    call show('p00', 1, [vp00])
+    call show('gas', 1, [287.0_jprb])
+    presh = 0.0_jprb
+    presh(:, n) = [63000.0_jprb, 104567.8_jprb]
+    phi = 0.0_jprb
+    phi(:, n) = [31234.5_jprb, -98.7_jprb]
+    do k = 1, n
+      t(1, k) = 250.0_jprb + 40.0_jprb * sin(2.3_jprb * k)
+      t(2, k) = 200.0_jprb + 100.0_jprb * k / n
+    end do
+    do c = 1, ncol
+      call show('col_ps', 1, presh(c, n:n), c)
+      call show('col_phis', 1, phi(c, n:n), c)
+      call show('col_t', 1, t(c, :), c)
+    end do
+    call gphpre(ncol, n, 1_jpim, ncol, g%yrvab, g%yrcver, presh, xyb, presf)
+    call gpgeo(ncol, 1_jpim, ncol, n, phi, phif, t, r, xyb(:, :, yytxyb%m_lnpr), &
+      & xyb(:, :, yytxyb%m_alph), v)
+    do c = 1, ncol
+      call show('presh', 0, presh(c, :), c)
+      call show('delp', 1, xyb(c, :, yytxyb%m_delp), c)
+      call show('lnpr', 1, xyb(c, :, yytxyb%m_lnpr), c)
+      call show('rtgr', 1, xyb(c, :, yytxyb%m_rtgr), c)
+      call show('alph', 1, xyb(c, :, yytxyb%m_alph), c)
+      call show('presf', 1, presf(c, :), c)
+      call show('phi', 0, phi(c, :), c)
+      call show('phif', 1, phif(c, :), c)
+    end do
+  end subroutine columns
+
+  ! Both integrals of a smooth function and of one that changes sign. The values at the two ends are
+  ! not zero: verdisint must ignore them.
+  subroutine integrals()
+    real(kind=jprb) :: x(ncol, 0:n+1), y(ncol, n+1)
+    integer(kind=jpim) :: c
+#include "verdisint.intfb.h"
+    do k = 0, n + 1
+      x(1, k) = 3.0_jprb + cos(0.1_jprb * k)
+      x(2, k) = 1000.0_jprb * sin(2.3_jprb * k + 1.0_jprb)
+    end do
+    do c = 1, ncol
+      call show('int_x', 0, x(c, :), c)
+    end do
+    call verdisint(g%yrvfe, g%yrcver, 'ITOP', '11', ncol, 1_jpim, ncol, n, x, y)
+    do c = 1, ncol
+      call show('itop', 1, y(c, :), c)
+    end do
+    call verdisint(g%yrvfe, g%yrcver, 'IBOT', '11', ncol, 1_jpim, ncol, n, x, y)
+    do c = 1, ncol
+      call show('ibot', 1, y(c, :), c)
+    end do
+  end subroutine integrals
+
+  ! Reference column and constants as in susi.F90 and sudyn.F90, then the unmodified operators.
+  subroutine semi_implicit()
+    type(tdyn) :: d
+    real(kind=jprb) :: div(n, ncol), dt(n, ncol), dq(ncol), tin(n, ncol), qin(ncol), gam(n, ncol)
+    real(kind=jprb) :: ph(1, 0:n), z(1, n, yytxyb%ndim)
+    integer(kind=jpim) :: c
+    d%sitr = 350.0_jprb
+    d%sipr = 100000.0_jprb
+    d%sirprg = rd * d%sitr
+    d%sirprn = 1.0_jprb / d%sipr
+    ph = 0.0_jprb
+    ph(1, n) = d%sipr
+    call gphpre(1_jpim, n, 1_jpim, 1_jpim, g%yrvab, g%yrcver, ph, z)
+    allocate (d%sialph(n), d%silnpr(n), d%sidelp(n), d%sirdel(n), d%sitlaf(n), d%sib(n, n))
+    d%sidelp = z(1, :, yytxyb%m_delp)
+    d%sirdel = z(1, :, yytxyb%m_rdelp)
+    d%silnpr = z(1, :, yytxyb%m_lnpr)
+    d%sialph = z(1, :, yytxyb%m_alph)
+    d%sitlaf = z(1, :, yytxyb%m_delp) / z(1, :, yytxyb%m_lnpr)
+    do k = 1, n
+      div(k, 1) = 1.0e-5_jprb * (1.0_jprb + 0.3_jprb * cos(0.2_jprb * k))
+      div(k, 2) = 3.0e-4_jprb * sin(2.3_jprb * k)
+      tin(k, 1) = 5.0_jprb - 0.1_jprb * k
+      tin(k, 2) = 7.0_jprb * cos(1.9_jprb * k)
+    end do
+    qin = [0.01_jprb, -0.03_jprb]
+    call show('si_const', 1, [rd, rkappa, d%sitr, d%sipr])
+    call show('si_delp', 1, d%sidelp)
+    call show('si_lnpr', 1, d%silnpr)
+    call show('si_laf', 1, d%sitlaf)
+    call sitnu(g, d, 1_jpim, n, div, dt, dq, ncol)
+    call sigam(g, d, 1_jpim, n, gam, tin, qin, ncol, n)
+    do c = 1, ncol
+      call show('si_div', 1, div(:, c), c)
+      call show('si_dt', 1, dt(:, c), c)
+      call show('si_dq', 1, dq(c:c), c)
+      call show('si_t', 1, tin(:, c), c)
+      call show('si_q', 1, qin(c:c), c)
+      call show('si_gam', 1, gam(:, c), c)
+    end do
+    call submat(g, d)
+    do c = 1, n
+      call show('si_b', 1, d%sib(:, c), c)
+    end do
+  end subroutine semi_implicit
 
   subroutine show(name, first, values, column)
     character(len=*), intent(in) :: name

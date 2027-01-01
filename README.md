@@ -10,13 +10,13 @@ With its default settings, one time step of OpenIFS reaches 245 computational ro
 
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
-| Step, dynamical core | 75 | 15 | 10 | 0 |
-| Setup operators | 28 | 9 | 8 | 0 |
+| Step, dynamical core | 75 | 15 | 10 | 6 |
+| Setup operators | 28 | 9 | 8 | 2 |
 | Step, physics | 170 | 0 | 0 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
 
-The comparison with Fortran covers two of these routines so far, but in a branch that is not the default, so it does not count here.
+"Matched" means that the unmodified Fortran and the definition in Lean give the same numbers up to rounding, on the cases we ran ([results](vertical/results.md)).
 
 The default vertical scheme uses finite elements. The library proves exactly when such a scheme converts energy without error within one column, as the finite-difference scheme does, and that the OpenIFS construction does not in its smallest case, two layers ([details](docs/openifs-map.md#vertical)).
 
@@ -29,10 +29,11 @@ lake exe cache get
 ./check.sh
 ```
 
-To repeat the comparison with OpenIFS, which also needs `gfortran`, `python3` and `curl`:
+To repeat the comparisons with OpenIFS, which also need `gfortran`, LAPACK, `python3` and `curl`:
 
 ```
-compare/run.sh WORK_DIR
+compare/run.sh WORK_DIR    # version 1, layer sums
+vertical/run.sh WORK_DIR   # default branch, finite elements
 ```
 
 ## Name

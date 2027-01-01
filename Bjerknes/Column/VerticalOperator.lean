@@ -37,7 +37,8 @@ namespace Bjerknes.Column
 open Finset
 
 /-- Integral from the top down to level `k` (`VERDISINT` with `ITOP`, `11`). -/
-def integralAbove {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (x : ℕ → K) (k : ℕ) : K := ∑ j ∈ range n, M k j * x j
+def integralAbove {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (x : ℕ → K) (k : ℕ) : K :=
+  ∑ j ∈ range n, M k j * x j
 
 /-- Integral from level `k` down to the surface. `VERDISINT` with `IBOT` returns minus this. -/
 def integralBelow {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (x : ℕ → K) (k : ℕ) : K :=
