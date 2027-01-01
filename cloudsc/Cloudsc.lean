@@ -55,7 +55,8 @@ theorem solve_eq : ∀ (n : ℕ) (M : Fin n → Fin n → ℚ) (y : Fin n → �
 /-- The kinds of water in the order of the program. -/
 def water : Fin 5 → Water := ![.liquid, .ice, .rain, .snow, .vapour]
 
-/-- What `cloudLimiter_ge` and `resetSmall_budget` assume about the numbers that enter. -/
+/-- What `cloudLimiter_ge` and `resetSmall_budget` assume about the numbers that enter. `cloudLimiter_ge` also assumes
+that the kinds are in order; see below. -/
 def assumptions (q fall : Fin 5 → ℚ) (A B : Fin 5 → Fin 5 → ℚ) : Bool :=
   let all := List.finRange 5
   let allowed (paths : List (Water × Water)) :=
@@ -74,7 +75,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let d ← readData path
   let top := (← d.values path "const" 0 0 1)[0]!.floor.toNat
   let float (x : ℚ) := (toFloat x).abs
-  IO.println "The assumptions of `cloudLimiter_ge` and `resetSmall_budget` hold at all points of states 1 and 2.\n"
+  IO.println "In states 1 and 2 `cloudLimiter_ge` and `resetSmall_budget` apply at all points.\n"
   for n in [1, 2, 3] do
     let mut limited := 0
     let mut changed := 0
@@ -111,6 +112,11 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
           if part b < part a then
             ties := ties + 1
             unless float (part a - part b) ≤ 10 * u * (1 + weight A a + weight A b) do fail "wrong order"
+        -- Rounding can change the order of two kinds. In states 1 and 2 the limiter gives the same in the exact
+        -- order, so `cloudLimiter_ge` holds for its result.
+        if n ≤ 2 then
+          let sorted := order.mergeSort (part · ≤ part ·)
+          unless limit ε q A sorted = limit ε q A order do fail "the order matters"
         if (List.finRange 5).any (part · < 1) then limited := limited + 1
         let exact := limit ε q A order
         let want : Fin 5 → Fin 5 → ℚ := load₂ exact
