@@ -1,8 +1,9 @@
 """Compare the results of the builds of accretiontest.sh, and the rain that snow and ice collect with the integral over the
 two size distributions. Usage: accretiontest.py BUILD_DIR"""
 import array
+import ctypes
 import sys
-from math import exp, factorial, pi
+from math import exp, factorial, log, pi
 
 LEVELS, COLUMNS, DAY = 137, 100, 86400.0
 N = LEVELS * COLUMNS
@@ -45,12 +46,23 @@ def records(data):
                                   for i, name in enumerate(RECORDED)} for k in range(count)} for case in range(len(CASES))]
 
 
+def gamma(x):
+    """The gamma function as fcgeneralized_gamma.F90 computes it in double precision, for x > 0. The constants in that file
+    have no kind, so they are rounded to single precision, and the result is off by about 1e-7."""
+    def single(y):
+        return ctypes.c_float(y).value
+    series = single(1.000000000190015) + sum(single(a) / (i + x) for i, a in enumerate(
+        (76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2,
+         -0.5395239384953e-5), 1))
+    return exp((x + 0.5) * log(x + 5.5) - (x + 5.5) + log(single(2.5066282746310005) * series / x))
+
+
 def distributions(rho, rain, frozen):
     """Number per volume of air and per diameter: n exp(-l D), with n in m-4 and l in 1/m. The mass of a drop is
     WATER pi/6 D^3 and that of a snow or ice particle 0.069 D^2. Each distribution holds the mass rho times the water per
-    kg of air. The constants are those of sucldp.F90."""
-    lr = (WATER * pi / 6 * 0.22 * factorial(3) / (rho * rain)) ** (1 / (4 - 2.2))
-    ls = (0.069 * 2.0e6 * factorial(2) / (rho * frozen)) ** (1 / 3)
+    kg of air. The constants and the gamma function in l are those of sucldp.F90."""
+    lr = (WATER * pi / 6 * 0.22 * gamma(4.0) / (rho * rain)) ** (1 / (4 - 2.2))
+    ls = (0.069 * 2.0e6 * gamma(3.0) / (rho * frozen)) ** (1 / 3)
     return 0.22 * lr**2.2, lr, 2.0e6, ls
 
 
@@ -180,14 +192,16 @@ for version in ("main", "48r1.1"):
                 everything = globals().setdefault("shares", [])
                 everything.extend(tables)
 
-print("\n## Collected rain as a share of the rain in the layer, before the program limits it (main, double precision)\n")
-print("The mean over the points. Above 1 the program takes what is there, so the error is hidden where both are well above 1.\n")
-print("| Time step, s | State | Rain and snow put in, g/kg | Air density, kg/m3 | Points | Present code | Correct | Points with correct share below 1 |")
+print("\n## Collected rain as a share of the rain in the layer (main, double precision)\n")
+print("At each point the share before the program limits it, but at most 1; then the mean over the points. The last column counts "
+      "the points where either share is below 1, so that the limit does not hide the error.\n")
+print("| Time step, s | State | Rain and snow put in, g/kg | Air density, kg/m3 | Points | Present code | Correct | Not hidden |")
 print("|---:|---|---:|---:|---:|---:|---:|---:|")
 for step, title, share in shares:
     for (low, b), x in sorted(share.items(), key=lambda e: (-e[0][0], e[0][1])):
-        print(f"| {step} | {title} | {0.01 if low else 0.1} | {b / 5:.1f} to {(b + 1) / 5:.1f} | {len(x)} "
-              f"| {sum(p for p, _ in x) / len(x):.3g} | {sum(q for _, q in x) / len(x):.3g} | {sum(q < 1 for _, q in x)} |")
+        now, right = (sum(min(1.0, y[i]) for y in x) / len(x) for i in (0, 1))
+        print(f"| {step} | {title} | {0.01 if low else 0.1} | {b / 5:.1f} to {(b + 1) / 5:.1f} | {len(x)} | {now:.2f} "
+              f"| {right:.2f} | {sum(min(y) < 1 for y in x)} |")
 print(f"\nThe formula for the integral against Simpson's rule at {checked} of the points: largest relative difference {numerical:.1e}.")
 check(checked > 0 and numerical < 1e-5, "Simpson", checked, numerical)
 if failed:
