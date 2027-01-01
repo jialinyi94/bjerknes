@@ -1,0 +1,58 @@
+name: One step of OpenIFS
+on:
+  push:
+    branches: [main]
+    paths: [step/**, .github/workflows/openifs-step.yml]
+  pull_request:
+    paths: [step/**, .github/workflows/openifs-step.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  step:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      OIFS: /home/runner/work/_temp/openifs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Block ECMWF servers, so that nothing can be downloaded from them by accident
+        run: |
+          for h in aux sites openifs get download confluence git www apps data; do
+            echo "127.0.0.1 $h.ecmwf.int"
+          done | sudo tee -a /etc/hosts
+      - name: Install compilers and libraries
+        timeout-minutes: 10
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          opts="-o Acquire::Retries=3 -o Acquire::http::Timeout=20"
+          sudo apt-get $opts update -q
+          sudo -E apt-get $opts install -qy --no-install-recommends gfortran cmake libopenmpi-dev openmpi-bin \
+            libboost-dev libboost-date-time-dev libboost-filesystem-dev libboost-serialization-dev \
+            libboost-program-options-dev libnetcdf-dev libnetcdff-dev liblapack-dev libeigen3-dev \
+            libaec-dev bison flex python3-yaml python3-ruamel.yaml
+      - id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.OIFS }}
+          key: openifs-${{ hashFiles('step/build.sh') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: step/build.sh "$OIFS" 2>&1 | grep -vE '^\[ *[0-9]+%\] (Building|Generating)' | tail -n 400
+      # The sources stay, because files in the build directory link to them.
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          find "$OIFS/build" \( -name '*.o' -o -name '*.mod' -o -name '*.a' -o -name '*.smod' \) -delete
+          find "$OIFS" -name .git -prune -exec rm -rf {} +
+          du -sh "$OIFS"
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.OIFS }}
+          key: openifs-${{ hashFiles('step/build.sh') }}
+      - run: step/run.sh "$OIFS" "$RUNNER_TEMP/step"
+      - if: always()
+        run: cat "$RUNNER_TEMP"/step/NODE.001_01 "$RUNNER_TEMP"/step/drhook.prof.*
