@@ -48,6 +48,7 @@ public import Bjerknes.Physics.CloudLimiter
 public import Bjerknes.Physics.CloudSolver
 public import Bjerknes.Physics.Coupling
 public import Bjerknes.Physics.HumidityBorrowing
+public import Bjerknes.Physics.PrecipitationEvaporation
 public import Bjerknes.Physics.Saturation
 public import Bjerknes.Physics.SaturationAdjustment
 public import Bjerknes.Physics.SupersaturationCheck
