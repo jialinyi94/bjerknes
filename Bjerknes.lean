@@ -1,5 +1,7 @@
 module
 
+public import Bjerknes.Advection.CubicWeights
+public import Bjerknes.Advection.Interpolation
 public import Bjerknes.Column.BSpline
 public import Bjerknes.Column.Conservation
 public import Bjerknes.Column.Continuity
