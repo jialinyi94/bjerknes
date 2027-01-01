@@ -10,8 +10,8 @@ With its default settings, one time step of OpenIFS reaches 245 computational ro
 
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
-| Step, dynamical core | 75 | 39 | 34 | 25 |
-| Setup operators | 28 | 17 | 16 | 5 |
+| Step, dynamical core | 75 | 46 | 41 | 25 |
+| Setup operators | 28 | 18 | 17 | 5 |
 | Step, physics | 170 | 0 | 0 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
