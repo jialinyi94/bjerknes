@@ -2,10 +2,6 @@ module
 
 public import Bjerknes.Physics.ConvectionColumn
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -17,19 +13,20 @@ equations are those of `ConvectionColumn` without a loss (`DraughtWind.column`).
 there.
 
 * `momentum_column`: **the column keeps its momentum**, if there is no mass flux at its top and at the ground.
-* `new_shift`: **a wind that is the same everywhere only adds to the result.** So the scheme changes nothing where the
-  draughts have the wind of the air around them and this does not change with height (`new_uniform`).
+* `new_shift`: **a wind that is the same everywhere only adds to the result.** So if all layers and the draughts have
+  the same wind, the scheme changes nothing (`new_uniform`).
 
 Then `CUMASTRN` turns the kinetic energy that is lost into heat (`LMFUVDIS`, on by default).
 
 * `sum_frictionHeat`: the heat that the layers receive together is `frictionTotal`, `ZSUM12 * ZRG` in the program.
+  This leaves out that the program divides by at least 1e-15.
 * `energy_gain`: **this is more than the kinetic energy that the column has lost in the step**, if the wind changes,
   by half the time step squared times the squared rates of change of the wind. The reason is that the program
   multiplies the rate of change by the wind before the step, and not by the mean of the wind before and after it.
 
 Here the wind before the step is that which the convection scheme reads, and the kinetic energy is that of this wind
-and of the one that convection alone makes of it. How the program computes the wind in the draughts is not treated. In
-one step there it makes each component of the wind in the updraught weaker by up to 0.3 m/s (`RUVPER`), which depends
+and of the one that convection alone makes of it. How the program computes the wind in the draughts is not treated. At
+one point there it makes each component of the wind in the updraught weaker by up to 0.3 m/s (`RUVPER`), which depends
 on the observer. The arithmetic is exact.
 -/
 
@@ -132,7 +129,8 @@ end DraughtWind
 `dv` its rates of change. -/
 def frictionTotal (n : ℕ) (mass u v du dv : ℕ → K) : K := -∑ k ∈ range n, mass k * (u k * du k + v k * dv k)
 
-/-- The heat that a layer receives per mass and time. The program divides the heat of the column according to the amount
+/-- The heat that a layer receives per mass and time; divided by the heat capacity, the program adds it to the rate of
+change of the temperature. The program divides the heat of the column according to the amount
 `s` of the rate of change of the wind, `ZUV2`. -/
 def frictionHeat (n : ℕ) (mass u v du dv s : ℕ → K) (k : ℕ) : K :=
   frictionTotal n mass u v du dv * s k / ∑ j ∈ range n, mass j * s j

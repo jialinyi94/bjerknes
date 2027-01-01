@@ -96,7 +96,8 @@ program driver
   call put2('tent0', tent0); call put2('tenq0', tenq0)
   call put2('tent', tent); call put2('tenq', tenq); call put2('enth', enth)
 
-  ! The wind. CUMASTRN gives the draughts another mass flux here than for the heat; this makes no difference to the test.
+  ! The wind. CUDUDV also reads a second pair of mass fluxes, which it must ignore with RMFADVW = 0; they differ here so
+  ! that a use of them would show.
   do i = 1, nc
     do k = 1, nl
       ue(i,k) = 60.0_jprb * (rand() - 0.5_jprb); ve(i,k) = 40.0_jprb * (rand() - 0.5_jprb)
@@ -106,7 +107,7 @@ program driver
     end do
   end do
   tenu0 = tenu; tenv0 = tenv; pattern = 0.0_jprb
-  call cududv(cumf, spp, 1, nc, nc, nl, 2, ktype, kbase, ktop, active, dt, ph, p, ue, ve, mfu, mfd, mfu, mfd, uu, ud, &
+  call cududv(cumf, spp, 1, nc, nc, nl, 2, ktype, kbase, ktop, active, dt, ph, p, ue, ve, mfu, mfd, 0.5_jprb*mfu, 2*mfd, uu, ud, &
     & vu, vd, pattern, tenu, tenv)
   call put2('ue', ue); call put2('ve', ve); call put2('uu', uu); call put2('vu', vu); call put2('ud', ud)
   call put2('vd', vd); call put2('tenu0', tenu0); call put2('tenv0', tenv0); call put2('tenu', tenu)

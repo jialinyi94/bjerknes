@@ -8,9 +8,10 @@ import Bjerknes.Physics.ConvectiveMomentum
 
 Usage: `lake env lean --run convection/Convection.lean FILE.out...`, for files written by `driver.F90`.
 
-The definitions in `ConvectionColumn.lean`, `ConvectionTendency.lean` and `ConvectiveMomentum.lean` hold for any field. Here they are evaluated
-with fractions, on exactly the numbers that the routines read. Only the latent heat is given separately: the program
-takes a mean between those of condensation and of sublimation, weighted by `liquidPart` from `CloudFormulas.lean`.
+The definitions in `ConvectionColumn.lean`, `ConvectionTendency.lean` and `ConvectiveMomentum.lean` hold for any field.
+Here they are evaluated with fractions, on exactly the numbers that the routines read. Only the latent heat is given
+separately: the program takes a mean between those of condensation and of sublimation, weighted by `liquidPart` from
+`CloudFormulas.lean`.
 
 The estimates follow the rounding errors through the layers, as multiples of the relative rounding error `u`. They are
 chosen to be safe, and are not proved.
