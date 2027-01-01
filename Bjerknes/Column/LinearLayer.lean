@@ -84,6 +84,40 @@ theorem linearThickness_eq_integral (h0 : 0 < p i) (hp : p i < p (i + 1)) :
   simp only [e]
   rw [integral_linear h0 (h0.trans hp), linearThickness, diff]
 
+/-- `linearOffset` is the mass-weighted mean over the layer of geopotential relative to the base,
+for the linear temperature profile. N1 holds because of this, as D6 does for constant temperature. -/
+theorem linearOffset_eq_mean (h0 : 0 < p i) (hp : p i < p (i + 1)) :
+    linearOffset R p T b i
+      = (∫ q in p i..p (i + 1), ∫ s in q..p (i + 1),
+          R * (T i + b i * (s - midPressure p i)) / s) / diff p i := by
+  have hb : 0 < p (i + 1) := h0.trans hp
+  have hd : diff p i ≠ 0 := (sub_pos.2 hp).ne'
+  set a := T i - b i * midPressure p i with ha
+  have inner : ∀ q ∈ Set.uIcc (p i) (p (i + 1)),
+      (∫ s in q..p (i + 1), R * (T i + b i * (s - midPressure p i)) / s)
+        = R * a * Real.log (p (i + 1)) + R * b i * p (i + 1)
+          - (R * a * Real.log q + R * b i * q) := fun q hq => by
+    rw [Set.uIcc_of_le hp.le] at hq
+    have hq0 : 0 < q := h0.trans_le hq.1
+    have e : ∀ s, R * (T i + b i * (s - midPressure p i)) / s = R * (a + b i * s) / s :=
+      fun s => by rw [ha]; ring
+    simp only [e]
+    rw [integral_linear hq0 hb, Real.log_div hb.ne' hq0.ne']
+    ring
+  have hlog : IntervalIntegrable (fun q => R * a * Real.log q) MeasureTheory.volume
+      (p i) (p (i + 1)) := intervalIntegral.intervalIntegrable_log'.const_mul _
+  have hid : IntervalIntegrable (fun q => R * b i * q) MeasureTheory.volume
+      (p i) (p (i + 1)) := Continuous.intervalIntegrable (by fun_prop) _ _
+  rw [eq_div_iff hd, intervalIntegral.integral_congr inner,
+    intervalIntegral.integral_sub intervalIntegrable_const (hlog.add hid),
+    intervalIntegral.integral_add hlog hid, intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, integral_log, integral_id,
+    intervalIntegral.integral_const, smul_eq_mul, linearOffset, sub_mul, div_mul_cancel₀ _ hd,
+    linearThickness, Real.log_div hb.ne' h0.ne', ← ha]
+  have hT : T i = a + b i * midPressure p i := by rw [ha]; ring
+  rw [hT, midPressure, diff]
+  ring
+
 /-- The mean over a layer of a temperature linear in pressure is its value at the middle. So `T i`
 is the mean of the assumed profile, and a linear profile has layer means `a + c * midPressure`. -/
 theorem mean_linear (hp : p i ≠ p (i + 1)) (a c : ℝ) :
