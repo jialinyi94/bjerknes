@@ -20,14 +20,19 @@ interpolation of wind in the trajectory (`LARCINA`) and that of all fields after
 * `levelBefore_spec`: **one correction of the level is enough**, if the steps of the table are not larger than the
   distances between levels. `levelBefore_program`: with the steps that `SUVSLETA` chooses they never are.
 
-Near the poles the interpolation needs rows beyond the pole. `SLEXTPOL` fills them with the rows on the other side.
+Near the poles the interpolation needs rows beyond the pole. `SLEXTPOL` fills them with the rows on the other side, and
+`SLCSET` shifts the points in them by half a turn.
 
 * `position_beyond`, `windVector_beyond`: **this is the same point on the sphere, and the same wind**, because the
   program changes the sign of both wind components there.
 * `oppositePoint_spec`: on a row with an even number of points, the point opposite to a grid point is a grid point.
+* `mirrorRow_spec`: **so each grid point beyond a pole is the grid point whose values the program uses there**.
 
-The program adds a very small number to avoid divisions by zero and ties; this is left out. Rows are numbered from 1 at
-the north, and the rows 0 and `N + 1` lie beyond the poles.
+The program adds a very small number to avoid divisions by zero and ties; this is left out. It truncates towards zero
+where `column` takes the floor, which is the same for longitudes that are not negative. `SLEXTPOL` also copies points to
+the ends of each row, so that the points west of the first and east of the last one exist; here the numbers of points
+are read modulo the length of the row. Rows are numbered from 1 at the north, and the rows 0 and `N + 1` lie beyond the
+poles.
 -/
 
 @[expose] public section
@@ -64,7 +69,8 @@ def levelBefore (c : K) (eta : ℕ → K) (n : ℕ) (table : ℕ → ℕ) (η : 
   let k := table ⌊η / c⌋₊
   if k < n - 1 ∧ eta (k + 1) < η then k + 1 else k
 
-/-- `SUVSLETA`, `NRLEVX`: the number of steps of the table, for a smallest distance `d` between half levels. -/
+/-- `SUVSLETA`, `NRLEVX`: the number of steps of the table, for a smallest distance `d` between half levels. The program
+rounds `2 / d + 1 / 2` to the nearest integer, which adds another half. -/
 def tableSize (d : K) : ℕ := ⌊2 / d + 1 / 2 + 1 / 2⌋₊ + 1
 
 /-- `LASCAW`, `IILEV` for the lower one of the three interpolations with four levels: the first of its levels, if the
@@ -81,8 +87,9 @@ def mirrorRow (N j : ℤ) : ℤ := if j < 1 then 1 - j else if N < j then 2 * N 
 counted from 0 at longitude 0, and the result is to be read modulo `n`. -/
 def oppositePoint (n i : ℤ) : ℤ := i + n / 2
 
-/-- `SLEXTPOL`: the values beyond the poles at longitude `l` and latitude `θ`, for a field `f` that is a function of
-longitude and latitude. The `sign` (`PARSLB`) is -1 for the two wind components and 1 for other fields. -/
+/-- `SLEXTPOL` and `SLCSET` together: the values beyond the poles at longitude `l` and latitude `θ`, for a field `f`
+that is a function of longitude and latitude. By default the `sign` (`PARSLB`) is -1 for the two wind components and 1
+for other fields. -/
 def beyondPole (sign turn flat : K) (f : K → K → K) (l θ : K) : K := sign * f (l + turn) (flat - θ)
 
 end Definitions
@@ -178,7 +185,7 @@ theorem column_spec {density : ℝ} (h : 0 < density) (l : ℝ) :
   rw [Set.mem_Ico, div_le_iff₀ h, lt_div_iff₀ h]
   exact ⟨Int.floor_le _, Int.lt_floor_add_one _⟩
 
-/-- The table gives a level above the step, and at most one of the levels further down lies above the step too. -/
+/-- The table gives the last level that is not below the step `j * c`, or the first or the last layer. -/
 theorem levelTable_spec {c : ℝ} {eta : ℕ → ℝ} {n : ℕ} (hn : 2 ≤ n) (hc : 0 ≤ c) (pos : 0 < eta 2)
     (step : ∀ k ∈ Set.Ico 1 n, eta k + c ≤ eta (k + 1)) (j : ℕ) :
     levelTable c eta n j ∈ Set.Icc 1 (n - 1) ∧ (levelTable c eta n j = 1 ∨ eta (levelTable c eta n j) ≤ j * c)
@@ -246,7 +253,8 @@ theorem tableStep_lt {d : ℝ} (hd : 0 < d) : 1 / (tableSize d : ℝ) < d / 2 :=
 
 /-- **For the levels of the program the layer is always the right one.** The half levels `half` increase from 0 to 1,
 and full levels lie half-way between them. So the distances of full levels are not smaller than the smallest distance
-`d` of half levels. -/
+`d` of half levels. The proof does not use that the last half level is 1, which makes `c` the step of the program, nor
+that `η` is at most 1, which keeps it inside the table of the program. -/
 theorem levelBefore_program {n : ℕ} (hn : 2 ≤ n) {half eta : ℕ → ℝ} {d : ℝ} (hd : 0 < d) (top : half 0 = 0)
     (dist : ∀ k < n, d ≤ half (k + 1) - half k) (full : ∀ k ∈ Set.Icc 1 n, eta k = (half (k - 1) + half k) / 2)
     {η : ℝ} (hη : 0 ≤ η) :
@@ -300,5 +308,37 @@ theorem oppositePoint_spec {n : ℤ} (hn : 0 < n) (even : Even n) (i : ℤ) :
   push_cast
   field_simp
   ring
+
+/-- **The values beyond the poles are those of the same points.** The latitudes `lat` of the rows beyond the poles are
+set as in the program, and each row there has as many points as the row that it copies. Then point `i` of row `j` is the
+same point on the sphere as the one whose values the program uses. The wind is the same too, if both components change
+sign.
+-/
+theorem mirrorRow_spec {N n : ℤ} (hn : 0 < n) (even : Even n) {lat : ℤ → ℝ} (north : ∀ j < 1, lat j = π - lat (1 - j))
+    (south : ∀ j > N, lat j = -π - lat (2 * N + 1 - j)) {j : ℤ} (hj : j < 1 ∨ N < j) (i : ℤ) :
+    let l := (i : ℝ) * (2 * π / n)
+    let l' := (oppositePoint n i : ℝ) * (2 * π / n)
+    position l (lat j) = position l' (lat (mirrorRow N j))
+      ∧ ∀ u v, windVector l (lat j) (-u) (-v) = windVector l' (lat (mirrorRow N j)) u v := by
+  intro l l'
+  have turn : l' = l + π := oppositePoint_spec hn even i
+  have angle : Real.cos (lat j) = -Real.cos (lat (mirrorRow N j))
+      ∧ Real.sin (lat j) = Real.sin (lat (mirrorRow N j)) := by
+    rw [mirrorRow]
+    split
+    · rename_i h
+      rw [north j h, Real.cos_pi_sub, Real.sin_pi_sub]
+      exact ⟨rfl, rfl⟩
+    · rename_i h
+      have h' := hj.resolve_left h
+      rw [ite_eq_left h', south j h', show ∀ x, -π - x = -(x + π) by intro x; ring, Real.cos_neg, Real.sin_neg,
+        Real.cos_add_pi, Real.sin_add_pi, neg_neg]
+      exact ⟨rfl, rfl⟩
+  rw [turn]
+  refine ⟨?_, fun u v => ?_⟩
+  · ext k
+    fin_cases k <;> simp [position, angle.1, angle.2, Real.cos_add_pi, Real.sin_add_pi]
+  · ext k
+    fin_cases k <;> simp [windVector, angle.1, angle.2, Real.cos_add_pi, Real.sin_add_pi]
 
 end Bjerknes.Advection

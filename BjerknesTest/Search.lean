@@ -48,6 +48,18 @@ the result is level 2. -/
 example : levelBefore (1 / 2) thinLevels 4 (levelTable (1 / 2) thinLevels 4) (4 / 10) = 2 := by
   decide +kernel
 
+/-- Half levels at 0, 1/5, 2/5 and 1, and full levels half-way between them. -/
+noncomputable def halfLevels : ℕ → ℝ := ![0, 1 / 5, 2 / 5, 1] ∘ Fin.ofNat 4
+
+/-- **All hypotheses together:** with the table of the program the layer is the right one for every point. -/
+example {η : ℝ} (hη : 0 ≤ η) :
+    let eta := fun k => (halfLevels (k - 1) + halfLevels k) / 2
+    let c := 1 / (tableSize (1 / 5 : ℝ) : ℝ)
+    let k := levelBefore c eta 3 (levelTable c eta 3) η
+    k ∈ Set.Icc 1 2 ∧ (k = 1 ∨ eta k ≤ η) ∧ (k = 2 ∨ η ≤ eta (k + 1)) := by
+  refine levelBefore_program (by norm_num) (by norm_num) (by simp [halfLevels]) (fun k hk => ?_) (fun _ _ => rfl) hη
+  interval_cases k <;> norm_num [halfLevels, Fin.ofNat]
+
 /-- On a row with five points no point is half a turn away from the first one. -/
 example : ¬∃ k : ℤ, (k : ℝ) * (2 * π / 5) = π := by
   rintro ⟨k, h⟩

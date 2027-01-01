@@ -81,6 +81,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let steps := tableSize ((Array.range n).foldl (fun m i => min m (half[i + 1]! - half[i]!)) 1)
   unless steps = nat sizes[4]! do fail "size of the table"
   let c := (eta[n + 1]! - eta[0]!) / steps
+  -- This is `levelTable`, with the earlier entries kept.
   let mut table := #[advance c (eta[·]!) n 0 1]
   for j in [1:steps + 1] do table := table.push (advance c (eta[·]!) n j table[j - 1]!)
   check rows path "SUVSLETA" "table of levels" (← d.values path "table" 0 0 (steps + 1)) (table.map fun k : ℕ => (k : ℚ))
@@ -220,5 +221,11 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
     -- With power two the weights react strongly to rounding errors where the values vary little.
     check rows path routine quantity got c.want (fun k => c.estimate[k]!)
       (limit := if routine == "LAITRI_WENO" then 1e-9 else 1e-11)
+  -- The branch of `LASCAW` for the trajectory gives the same numbers.
+  for (routine, quantity, name, i) in order do
+    if ["klev", "l0", "dlat", "dlo", "dver"].contains name then
+      let some c := out[(name, i)]? | fail "missing column"
+      check rows path routine (quantity ++ ", trajectory") (← d.values path (name ++ "_101") i 0 m) c.want
+        (fun k => c.estimate[k]!)
 
 def main : List String → IO UInt32 := compareAll compareFile
