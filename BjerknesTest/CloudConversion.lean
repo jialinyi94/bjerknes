@@ -6,7 +6,7 @@ import Mathlib.Tactic.NormNum
 /-!
 # Examples for cloud water that becomes rain or snow
 
-With `p` = 2 in place of 1.47 and made-up amounts, so that the numbers are exact.
+With `p` = 2 in place of 1.47, 1/2 in place of 0.15, and made-up amounts, so that the numbers are exact.
 -/
 
 open Bjerknes.Physics

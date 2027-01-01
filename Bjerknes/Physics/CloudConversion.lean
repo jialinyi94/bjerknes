@@ -34,10 +34,12 @@ at about 11 g. This is much for a cloud. At 1 g and 3600 s the program leaves 79
   droplets in a step, and in a step of 3600 s the merging of crystals alone leaves at least `1 / (1 + 3.6)` of the
   ice.
 
-**Rain that collects droplets.** The rate has the same form, with `p` = 0.15 and a factor `c` that grows with the
-rain. For a fixed amount of rain:
-* `exactLeft_le_left`: **the program never leaves fewer droplets than the exact solution**, so it never collects too
-  many. This is the opposite of merging, because `p` is less than 1 here.
+**Rain that collects droplets.** With the default `IRAINACC = 1` the rate has the same form, with `p` = 0.15 and a
+factor `c` that grows with the rain. The program takes the rain from the start of the scheme, as the mean of the layer
+and the one above. For a fixed amount of rain:
+* `exactLeft_le_left`: **the program never leaves fewer droplets than the exact solution**, so it does not collect too
+  many. This is the opposite of merging, because `p` is less than 1 here. If the rain decreases during the step, for
+  example because it falls out of the layer, the program can collect too many. This is not proved here.
 * `left_strictMonoOn_of_le`: more droplets at the start leave more at the end, whatever the amounts.
 
 Each statement is about one process alone, without what the other processes add or remove in the step, and in exact
@@ -140,7 +142,8 @@ theorem exactLeft_le_left (hp : 0 < p) (hp' : p ≤ 1) (hc : 0 ≤ c) (hq : 0 < 
         rpow_le_rpow_of_nonpos (rpow_pos_of_pos l0 _) key (by simpa using hp.le)
     _ = left (c * t * q ^ p) q := by rw [← rpow_mul l0.le, neg_mul_neg, mul_inv_cancel₀ hp.ne', rpow_one]
 
-/-- With the program and `p` up to 1, more droplets at the start always leave more at the end. -/
+/-- With the program and `p` up to 1, more droplets at the start always leave more at the end.
+`c` contains the time step. -/
 theorem left_strictMonoOn_of_le (hp : p ≤ 1) (hc : 0 ≤ c) : StrictMonoOn (fun x => left (c * x ^ p) x) (Ioi 0) := by
   refine strictMonoOn_of_deriv_pos (convex_Ioi 0)
     (fun x hx => (left_hasDerivAt hc hx).continuousAt.continuousWithinAt) fun x hx => ?_
