@@ -28,7 +28,7 @@ Defaults, from `sudyn.F90`, `sudefo_gflattr.F90` and `sucslint.F90`:
 * Cloud, rain and snow have the limiter of `LAITRIQM3D`.
 * In the equation for surface pressure the logarithm of pressure plus a term for the height of the ground is limited
   (`LAIDDI` with `KQM = 1`). This does not bound the new pressure, because other terms are added later.
-* Temperature and water vapour take other weights in the vertical (`LAITRI_WENO`), which are not treated here.
+* Temperature and water vapour take other weights in the vertical (`LAITRI_WENO`); see `Weno.lean`.
 -/
 
 @[expose] public section
