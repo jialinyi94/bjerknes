@@ -4,6 +4,7 @@ public import Bjerknes.Advection.CubicWeights
 public import Bjerknes.Advection.DeparturePoint
 public import Bjerknes.Advection.Interpolation
 public import Bjerknes.Advection.MassCorrection
+public import Bjerknes.Advection.Search
 public import Bjerknes.Advection.SphereWind
 public import Bjerknes.Advection.VerticalWeights
 public import Bjerknes.Advection.Weno
@@ -42,6 +43,7 @@ public import Bjerknes.Spectral.Belousov
 public import Bjerknes.Spectral.CosineSeries
 public import Bjerknes.Spectral.Epsilon
 public import Bjerknes.Spectral.Fourier
+public import Bjerknes.Spectral.GaussianBounds
 public import Bjerknes.Spectral.GaussianLatitudes
 public import Bjerknes.Spectral.Legendre
 public import Bjerknes.Spectral.LegendreProgram

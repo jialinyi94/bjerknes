@@ -203,9 +203,11 @@ program driver
   call show('density', 0, density)
   call show('start', 0, real(start, jprb))
   call show('eta', 0, g%yrveta%vetaf)
+  call show('half', 0, g%yrveta%vetah)
+  call show('table', 0, real(vsleta%nvautf, jprb))
   call show('b_half', 0, g%yrvab%vbh)
   call show('standard', 1, g%yrsta%stpre)
-  call show('sizes', 0, real([n, np, dyn%nlev_zalpha, nb], jprb))
+  call show('sizes', 0, real([n, np, dyn%nlev_zalpha, nb, vsleta%nrlevx], jprb))
   do k = 0, n + 1
     call show('t', 1, t(:, k), k)
     call show('q', 1, q(:, k), k)
