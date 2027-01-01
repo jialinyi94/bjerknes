@@ -3,14 +3,13 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
 # The correction of detrained cloud water against negative humidity
 
 The updraught hands cloud water to the layers of the cloud (`PLUDE`, the sum of liquid and ice), and the vapour of the
-layer pays for it. `CUMASTRN` (`arpifs/phys_ec/cumastrn.F90`, CY48R1.1) estimates the humidity after the step. Where
+layer pays for it. `CUMASTRN` (`arpifs/phys_ec/cumastrn.F90`, CY48R1.1) estimates the humidity after convection. Where
 this is negative above the cloud base, it changes `PLUDE`.
 
 * `humidityEstimate_present`: the program adds the missing water to `PLUDE`, and **this makes the estimate lower, not
@@ -30,8 +29,10 @@ namespace Bjerknes.Physics
 
 variable {K : Type*} [Field K] [LinearOrder K]
 
-/-- `PQEN + ZMFA`: the estimate of the humidity after the step. `q` is the humidity before it, `s` is what the fluxes
-bring, `d` is the detrainment, and `z` is `ZDZ`, the time step divided by the mass of the layer. -/
+/-- `PQEN + ZMFA`: the estimate of the humidity after convection. `q` is the humidity before it, which already contains
+the rates of change from the earlier processes. `s` is the rest of `ZMFA` before the multiplication by `ZDZ`: the
+differences of the fluxes, `+ ZDMFUP` and `- PSNDE`. `d` is the detrainment, and `z` is `ZDZ`, the time step divided by
+the mass of the layer. -/
 def humidityEstimate (q s z d : K) : K := q + (s - d) * z
 
 /-- `ZFAC`: the missing water, at most the detrainment. -/
@@ -67,7 +68,10 @@ variable [IsStrictOrderedRing K]
 theorem missing_pos (hz : 0 < z) (hd : 0 < d) (h : humidityEstimate q s z d < 0) : 0 < missing q s z d :=
   lt_min (div_pos (neg_pos.2 h) hz) hd
 
-theorem present_lost_le (hf : 0 < f) (h : f ≤ d) : f ^ 2 / (d + f) ≤ d / 2 := by
+theorem missing_le : missing q s z d ≤ d := min_le_right _ _
+
+/-- With `missing_pos` and `missing_le` this holds for the amount that the program adds. -/
+theorem present_lost_le (hd : 0 < d) (hf : 0 ≤ f) (h : f ≤ d) : f ^ 2 / (d + f) ≤ d / 2 := by
   rw [div_le_div_iff₀ (by linarith) two_pos]
   nlinarith
 
@@ -78,7 +82,8 @@ theorem humidityEstimate_present (hz : 0 < z) (hd : 0 < d) (h : humidityEstimate
   unfold humidityEstimate at *
   linarith
 
-/-- **The proposed one raises it to zero**, or to the value without detrainment if that is negative. -/
+/-- **Where the estimate is negative, the proposed correction raises it to zero**, or to the value without detrainment
+if that is negative. -/
 theorem humidityEstimate_proposed (hz : 0 < z) :
     humidityEstimate q s z (d - missing q s z d) = min 0 (humidityEstimate q s z 0) := by
   have h : humidityEstimate q s z (d - missing q s z d) = humidityEstimate q s z d + missing q s z d * z := by

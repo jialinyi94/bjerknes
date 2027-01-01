@@ -32,13 +32,17 @@ example : (3 + 2 : ℚ) - (presentPart 3 2 1 + presentPart 3 2 2) = 2 ^ 2 / (3 +
 /-- If all is missing, half of it is lost: the bound is reached. -/
 example : (3 : ℚ) ^ 2 / (3 + 3) = 3 / 2 := by norm_num
 
-example : (3 : ℚ) ^ 2 / (3 + 3) ≤ 3 / 2 := present_lost_le (by norm_num) le_rfl
+example : (3 : ℚ) ^ 2 / (3 + 3) ≤ 3 / 2 := present_lost_le (by norm_num) (by norm_num) le_rfl
 
 /-- With the proposed correction the vapour pays 1, the cloud receives 1, and nothing is missing. -/
 example : proposedPart (3 : ℚ) 2 1 + proposedPart 3 2 2 = 3 - 2 :=
   proposed_add (by norm_num) (by norm_num)
 
 example : humidityEstimate (0 : ℚ) 1 1 (3 - missing 0 1 1 3) = 0 := by
+  rw [humidityEstimate_proposed one_pos]; norm_num [humidityEstimate]
+
+/-- If the fluxes take 1 away instead, the estimate stays negative even without detrainment. -/
+example : humidityEstimate (0 : ℚ) (-1) 1 (3 - missing 0 (-1) 1 3) = -1 := by
   rw [humidityEstimate_proposed one_pos]; norm_num [humidityEstimate]
 
 end BjerknesTest.DetrainmentCorrection
