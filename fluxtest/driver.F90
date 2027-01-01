@@ -31,7 +31,7 @@ program driver
   real(kind=jprb) :: ph(nc,nl+1), clv(nc,nl,5), tclv(nc,nl,5), oclv(nc,nl,5), ludeli(nc,nl,4), snde(nc,nl,2), lsm(nc), &
     & gaw(nc), eis(nc), rainfrac(nc), pattern(nc,1), extra(nc,nl,1), flux(nc,nl+1,14)
   real(kind=real64) :: half8(nc,nl+1), lsm8(nc)
-  integer(kind=jpim) :: ktype(nc), kctop(nc), kpbl(nc), n, w
+  integer(kind=jpim) :: ktype(nc), kctop(nc), kpbl(nc), n, w, i, k
   integer(kind=1) :: cum(nc)
   character(len=512) :: dir, path
 
@@ -68,6 +68,13 @@ program driver
       t = t + 10.0_jprb; q = 2.0_jprb * q; clv = 20.0_jprb * clv; lude = 20.0_jprb * lude
       clv(:,:,3) = 0.5_jprb * clv(:,:,4)
       snde(:,:,1) = snde(:,:,2)
+      ! Some small and some negative amounts of rain, which the routine removes at the start.
+      do k = 1, nl
+        do i = 1, nc
+          if (mod(i + k, 5) == 0) clv(i,k,3) = -1.0e-7_jprb
+          if (mod(i + k, 5) == 1) clv(i,k,3) = 5.0e-9_jprb
+        end do
+      end do
     end if
     ! Water from convection is liquid above 0 C and ice below -23 C.
     warm = min(1.0_jprb, max(0.0_jprb, (t - rtt + 23.0_jprb) / 23.0_jprb))

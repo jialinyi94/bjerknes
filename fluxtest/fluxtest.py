@@ -10,7 +10,7 @@ NAMES = ["PFSQLF", "PFSQIF", "PFCQNNG", "PFCQLNG", "PFSQRF", "PFSQSF", "PFCQRNG"
 # The flux that is wrong, the one that its sum starts from, and the kind of water (the index in PCLV).
 RUNNING = [("PFSQRF", "PFSQLF", 2), ("PFSQSF", "PFSQIF", 3), ("PFCQRNG", "PFCQLNG", 2), ("PFCQSNG", "PFCQNNG", 3)]
 RLMIN = 1e-8
-CASES = ["the state in the data, without rain", "a made-up warmer and moister state with rain"]
+CASES = ["the state in the data, which has no rain", "a made-up warmer and moister state with rain"]
 SIZES = [("ph", N + COLUMNS), ("clv", 5 * N), ("tclv", 5 * N), ("flux", 14 * (N + COLUMNS)), ("t", N), ("q", N), ("a", N),
          ("cld", 5 * N), ("lude", N), ("cover", N), ("fsd", N), ("rainfrac", COLUMNS), ("extra", N), ("eis", COLUMNS)]
 
@@ -71,7 +71,7 @@ for version in ("main", "48r1.1"):
             if any(x != x or abs(x) == float("inf") for s in (o, c) for n, _ in SIZES for x in s[n]):
                 failed.append((version, precision, title, "not a number"))
             print("\n| Flux | Largest, running sum of its own increments | Largest, present code | Largest error, present code "
-                  "| rms error / rms flux, present code | Largest error with the change, in rounding units of what was summed |")
+                  "| rms error / rms flux, present code | Largest error with the change, in rounding units of the sum of the absolute increments |")
             print("|---|---:|---:|---:|---:|---:|")
             for wrong, start, kind in RUNNING:
                 right, before, after, units = [], [], [], 0.0
@@ -84,13 +84,11 @@ for version in ("main", "48r1.1"):
                         # at the start because it was below RLMIN, from the input.
                         if wrong.startswith("PFSQ"):
                             amount = o["cld"][i] * DT
-                            size = abs(r(o["clv"][i] + r(DT * o["tclv"][i]))) + abs(amount)
                         else:
                             x = r(o["clv"][i] + r(DT * o["tclv"][i]))
                             amount = x if x < r(RLMIN) else 0.0
-                            size = abs(amount)
                         total -= amount * dp / (G * DT)
-                        passed += size * dp / (G * DT)
+                        passed += abs(amount) * dp / (G * DT)
                         right.append(total)
                         before.append(o[wrong][below])
                         after.append(c[wrong][below])
@@ -98,7 +96,7 @@ for version in ("main", "48r1.1"):
                             units = max(units, abs(c[wrong][below] - total) / (eps * passed))
                         elif c[wrong][below] != 0:
                             units = float("inf")
-                if units > 300:
+                if units > 20:
                     failed.append((version, precision, title, wrong, units))
                 error = [a - b for a, b in zip(before, right)]
                 share = f"{rms(error) / rms(right):.2g}" if rms(right) else "-"
