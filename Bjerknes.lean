@@ -31,3 +31,7 @@ public import Bjerknes.Numeric.Binary64
 public import Bjerknes.Numeric.Bounds
 public import Bjerknes.Numeric.Comparison
 public import Bjerknes.Numeric.LogBounds
+public import Bjerknes.Spectral.Epsilon
+public import Bjerknes.Spectral.Legendre
+public import Bjerknes.Spectral.LegendreProgram
+public import Bjerknes.Spectral.Recurrence

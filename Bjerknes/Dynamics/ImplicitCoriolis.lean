@@ -1,8 +1,8 @@
 module
 
 public import Bjerknes.Dynamics.SemiImplicitMatrix
+public import Bjerknes.Spectral.Epsilon
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
@@ -40,11 +40,8 @@ vorticity and divergence, which are zero on a sphere, so they are left out here.
 
 namespace Bjerknes.Dynamics
 
-open Finset Complex
+open Finset Complex Spectral
 open scoped ComplexConjugate
-
-/-- `ZEPSI`. -/
-noncomputable def epsilon (m n : ℕ) : ℝ := √(((n : ℝ) ^ 2 - m ^ 2) / (4 * n ^ 2 - 1))
 
 section AnyField
 
