@@ -14,7 +14,7 @@ Source: `ecmwf-ifs/openifs`, branch `openifs-lts/CY48R1.1`, commit `91bac08fda7c
 
 Three limits of this definition:
 
-- **The wave model is the one exception to the defaults.** It is off by default (`LWCOU=.FALSE.`, `su0phy.F90`) and the test does not switch it on, but ECMWF's operational forecasts use it. We include it as if it were on. Its routines are not yet in the counts below; they will be added before work on it starts.
+- **The wave model is the one exception to the defaults.** It is off by default (`LWCOU=.FALSE.`, `su0phy.F90`) and the test does not switch it on, but ECMWF's operational forecasts use it. We include it as if it were on, in both directions: `LWCOU=.TRUE.` alone only sends the wind to the waves, and `LWCOU2W=.TRUE.` is needed for the waves to change the surface roughness. The wave model also needs a settings file that OpenIFS does not ship. We take the settings that ECMWF publishes with the separate wave code (`ecmwf-ifs/ecwam`, `ecwam_run_model.sh` and its O48 test): `IPHYS=1`, `IPROPAGS=2`, `ISNONLIN=0`, `LLGCBZ0=T`.
 - **The list comes from reading the source, not from a run.** A script followed the calls from `STEPO` and evaluated the conditions around them; unclear conditions were settled by hand. It may contain mistakes. A run with the model's own profiler would settle them, but the test needs input data from ECMWF.
 - **Small inline functions are not counted**, for example the saturation vapour pressure formulas. They are defined along with their block.
 
@@ -36,9 +36,10 @@ Three limits of this definition:
 | Cloud | 7 | 6,072 | | |
 | Land, snow, lakes, sea ice, ocean surface | 38 | 15,492 | | |
 | **Physics** | **170** | **55,617** | | |
-| **Total** | **242** | **76,309** | **28** | **8,225** |
+| **Waves** | **29** | **5,207** | **15** | **3,072** |
+| **Total** | **271** | **81,516** | **43** | **11,297** |
 
-Line counts include comments and declarations. Another 55 control routines (22,081 lines) are reached but not counted.
+Line counts include comments and declarations. Another 55 control routines (22,081 lines) are reached but not counted; this does not include those of the wave model.
 
 **Version 1 is not on this path.** It covers the finite-difference branch of `GPHPRE` and `GPGEO`. The default is finite elements (`LVERTFE=.TRUE.`, with the newer spline operators, `LVFE_ECMWF=.FALSE.`), where even the layer quantity `delta` has a different formula: Δp/p at the full level instead of a logarithm. Version 1's definitions and continuous theorems can be reused; its discrete theorems do not carry over automatically.
 
@@ -92,6 +93,14 @@ For empirical formulas we give definitions and prove conservation, non-negativit
 | Cloud | Total water and energy conserved; no negative water; the implicit solve has one solution | `CLOUDSC` exists as a separate public program (`ecmwf-ifs/dwarf-p-cloudsc`) | One routine of 4,303 lines |
 | Surface | Water and energy budgets of soil, snow and lakes close; tile fractions sum to one | One component at a time | Many small schemes with their own corrections |
 
+### Waves
+
+The wave model carries an energy spectrum over frequency and direction at every sea point. It moves the energy along, then adds sources and sinks.
+
+- **Targets.** Advection: when the time step is small enough, all weights are non-negative, so the spectrum stays non-negative; find what total the scheme conserves. Sources: after the implicit step and its limiters, the spectrum lies between its floor and its ceiling for any input. The four-wave interaction should conserve energy, momentum and wave action before discretisation; find out which of these survive in the discrete version. The iteration for the wave number converges to the unique root of the dispersion relation. Input, whitecapping and bottom friction are empirical: we define them and prove signs only.
+- **Comparison.** The wave code exists as a separate public program (`ecmwf-ifs/ecwam`) with reference results, but its version may differ from the one in OpenIFS. Most source terms take plain arrays and can be tested one at a time. The program can also set up a planet without land, which avoids depth data.
+- **Hardest.** The surface stress iteration (`TAUT_Z0`), where wind, roughness and waves depend on each other; whether it converges is not obvious.
+
 ## 4. Order
 
 1. **Check the end point first.** Build OpenIFS in the public workflow and run one dry step. The code can create idealised starting states itself (`N3DINI=2`, for example mountain waves and a baroclinic wave), which might avoid ECMWF data. We have not tried this. If it fails, we need the test data or a smaller end point.
@@ -112,12 +121,14 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 | Step, dynamical core | 72 | 0 | 0 | 0 |
 | Setup operators | 28 | 0 | 0 | 0 |
 | Step, physics | 170 | 0 | 0 | 0 |
+| Waves, step | 29 | 0 | 0 | 0 |
+| Waves, setup | 15 | 0 | 0 | 0 |
 
 - **Defined:** the default branch is written in Lean.
 - **Properties proved:** the targets of section 3 that concern this routine are proved or refuted.
 - **Matched:** the unmodified Fortran routine agrees with the definition within a stated rounding estimate.
 
-The wave model will get its own row. All entries are 0 because version 1 covers a branch that is not the default; the list marks `GPHPRE` and `GPGEO` as `other branch`. Every later pull request that changes a count updates this table, the list and the README.
+All entries are 0 because version 1 covers a branch that is not the default; the list marks `GPHPRE` and `GPGEO` as `other branch`. Every later pull request that changes a count updates this table, the list and the README.
 
 ## 6. Documents we need
 

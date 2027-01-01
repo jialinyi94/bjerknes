@@ -269,3 +269,47 @@ SURAYFRIC	setup	diffusion	arpifs/setup/surayfric.F90	126	Rayleigh friction profi
 SUVSLETA	setup	advection	arpifs/interpol/suvsleta.F90	521	Vertical interpolation tables	no	no	no
 SUHSLMER	setup	advection	arpifs/interpol/suhslmer.F90	199	Interpolation tables along meridians	no	no	no
 SUVSPLIP	setup	advection	arpifs/interpol/suvsplip.F90	309	Vertical spline tables	no	no	no
+PROPAGS2	step	waves	wam/Wam_oper/propags2.F90	242	Advects wave energy in space and direction with corner-transport weights	no	no	no
+IMPLSCH	step	waves	wam/Wam_oper/implsch.F90	410	Adds the source terms with an implicit step and limits the growth	no	no	no
+SDEPTHLIM	step	waves	wam/Wam_oper/sdepthlim.F90	72	Limits total wave energy by water depth	no	no	no
+SEMEAN	step	waves	wam/Wam_oper/semean.F90	115	Total wave energy	no	no	no
+FKMEAN	step	waves	wam/Wam_oper/fkmean.F90	145	Total energy, mean frequencies and mean wave number	no	no	no
+FEMEAN	step	waves	wam/Wam_oper/femean.F90	116	Total energy and mean frequency	no	no	no
+FEMEANWS	step	waves	wam/Wam_oper/femeanws.F90	111	Energy and mean frequency of the wind-sea part	no	no	no
+HALPHAP	step	waves	wam/Wam_oper/halphap.F90	105	Spectral level of the short waves, from the mean square slope	no	no	no
+MEANSQS_LF	step	waves	wam/Wam_oper/meansqs_lf.F90	95	Mean square slope of the resolved waves	no	no	no
+AIRSEA	step	waves	wam/Wam_oper/airsea.F90	120	Friction velocity and roughness from the wind, or the wind from both	no	no	no
+TAUT_Z0	step	waves	wam/Wam_oper/taut_z0.F90	340	Surface stress and roughness, including gravity-capillary waves, by iteration	no	no	no
+STRESS_GC	step	waves	wam/Wam_oper/stress_gc.F90	114	Stress carried by gravity-capillary waves	no	no	no
+NS_GC	step	waves	wam/Wam_oper/ns_gc.F90	42	Index of the first gravity-capillary wave number	no	no	no
+OMEGAGC	step	waves	wam/Wam_oper/omegagc.F90	50	Frequency limit of the gravity-capillary range	no	no	no
+CHNKMIN	step	waves	wam/Wam_oper/chnkmin.F90	52	Lowest Charnock coefficient for a given wind	no	no	no
+SINPUT_ARD	step	waves	wam/Wam_oper/sinput_ard.F90	517	Energy input by wind, with swell damping	no	no	no
+WSIGSTAR	step	waves	wam/Wam_oper/wsigstar.F90	125	Relative gustiness of the friction velocity	no	no	no
+FRCUTINDEX	step	waves	wam/Wam_oper/frcutindex.F90	103	Last frequency treated before the prescribed tail	no	no	no
+STRESSO	step	waves	wam/Wam_oper/stresso.F90	236	Wind stress carried by the waves, and energy flux into them	no	no	no
+TAU_PHI_HF	step	waves	wam/Wam_oper/tau_phi_hf.F90	293	Stress and energy flux of the high-frequency tail	no	no	no
+SDISSIP_ARD	step	waves	wam/Wam_oper/sdissip_ard.F90	278	Dissipation by whitecapping and turbulence	no	no	no
+SNONLIN	step	waves	wam/Wam_oper/snonlin.F90	479	Nonlinear transfer between four waves, discrete interaction approximation	no	no	no
+SDIWBK	step	waves	wam/Wam_oper/sdiwbk.F90	112	Dissipation by depth-induced breaking	no	no	no
+SBOTTOM	step	waves	wam/Wam_oper/sbottom.F90	94	Dissipation by bottom friction	no	no	no
+IMPHFTAIL	step	waves	wam/Wam_oper/imphftail.F90	92	Sets the high-frequency tail of the spectrum	no	no	no
+STOKESDRIFT	step	waves	wam/Wam_oper/stokesdrift.F90	137	Surface Stokes drift	no	no	no
+CIREDUCE	step	waves	wam/Wam_oper/cireduce.F90	101	Chooses the sea-ice reduction factor	no	no	no
+CIWAF	step	waves	wam/Wam_oper/ciwaf.F90	153	Wave attenuation by sea ice	no	no	no
+FLDINTER	step	waves	wam/Wam_oper/fldinter.F90	358	Interpolates atmospheric fields to the wave grid	no	no	no
+CTUWUPDT	setup	waves	wam/Wam_oper/ctuwupdt.F90	314	Driver and checks for the advection weights	no	no	no
+CTUWINI	setup	waves	wam/Wam_oper/ctuwini.F90	149	Geometry needed by the advection weights	no	no	no
+CTUW	setup	waves	wam/Wam_oper/ctuw.F90	648	Corner-transport advection weights in space and direction	no	no	no
+INISNONLIN	setup	waves	wam/Wam_oper/inisnonlin.F90	276	Indices and coefficients of the four-wave interaction	no	no	no
+INIT_SDISS_ARDH	setup	waves	wam/Wam_oper/init_sdiss_ardh.F90	165	Weights for the dissipation integral over directions	no	no	no
+TABU_SWELLFT	setup	waves	wam/Wam_oper/tabu_swellft.F90	78	Table of friction factors for swell damping	no	no	no
+KERKEI	setup	waves	wam/Wam_oper/kerkei.F90	24	Kelvin functions ker and kei	no	no	no
+KZEONE	setup	waves	wam/Wam_oper/kzeone.F90	169	Modified Bessel functions K0 and K1	no	no	no
+INIT_X0TAUHF	setup	waves	wam/Wam_oper/init_x0tauhf.F90	95	Quadrature for the high-frequency stress	no	no	no
+INITGC	setup	waves	wam/Wam_oper/initgc.F90	104	Wave numbers and weights of the gravity-capillary range	no	no	no
+SETWAVPHYS	setup	waves	wam/Wam_oper/setwavphys.F90	178	Parameters of the chosen source terms	no	no	no
+INITDPTHFLDS	setup	waves	wam/Wam_oper/initdpthflds.F90	106	Wave number, group speed and depth limit at each point	no	no	no
+CIGETDEAC	setup	waves	wam/Wam_oper/cigetdeac.F90	555	Table of sea-ice attenuation coefficients	no	no	no
+MTABS	setup	waves	wam/Wam_oper/mtabs.F90	128	Tables of wave number and group speed by depth (separate program `preproc`)	no	no	no
+AKI	setup	waves	wam/Wam_oper/aki.F90	83	Solves the dispersion relation for the wave number, by Newton iteration	no	no	no
