@@ -196,7 +196,8 @@ theorem coupling_coupling (x : ℕ → ℂ) {n : ℕ} (hn : n ∈ Icc (max m 1) 
   have e₃ (h : max m 1 < n) : n - 1 < N := by omega
   have e₄ : max m 1 < n + 1 := by omega
   have e₅ : max m 1 < n - 1 ↔ max m 1 + 1 < n := by omega
-  simp only [coupling, couple, modeDiag, modeSub, modeSup, chainDiag, chainSub, chainSup, e₂, e₄, e₅, ite_true, Nat.add_sub_cancel]
+  simp only [coupling, couple, modeDiag, modeSub, modeSup, chainDiag, chainSub, chainSup, e₂, e₄, e₅,
+    ite_true, Nat.add_sub_cancel]
   by_cases a : max m 1 < n <;> by_cases b : n < N <;> by_cases u : max m 1 + 1 < n <;>
     by_cases v : n + 1 < N <;> try omega
   all_goals simp only [a, b, u, v, ite_true, ite_false, e₁, e₃]

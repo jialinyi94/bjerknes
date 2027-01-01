@@ -100,6 +100,12 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let h := (← one "tdt") * (← one "rbt") / 2
   let f := 2 * h * (← one "romega")
   let lap ← d.values path "rlapdi" 0 0 (N + 1)
+  -- The definitions leave out the global mean. Its input is zero, so its results must be zero.
+  for name in ["init_vor", "init_aux", "solve_div", "post_vor"] do
+    for k in [1:4] do
+      for part in [0, 1] do
+        unless (← d.values path name (10 * k + part) 0 1)[0]! == 0 do
+          throw (.userError s!"{path}: {name}: the global mean is not zero")
   for m in [0:N + 1] do
     let a := max m 1
     let count := N + 1 - a

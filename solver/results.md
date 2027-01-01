@@ -15,8 +15,8 @@
 | `SPCIMPFSOLVE` | `PSPDIVP`, with `SIMPLICO` | 3348 | 8.46e-16 | 8.85e-14 | 5.39e-2 |
 | `SPCIMPFPOST` | `PSPVOR` | 3348 | 4.46e-16 | 9.20e-15 | 2.83e-1 |
 
-Real and imaginary parts count as separate numbers. Errors and estimates are divided by the largest value in the field. The estimate adds the largest possible rounding error of every operation to first order; it is not proved. The run fails if an error exceeds it.
+Real and imaginary parts count as separate numbers; 696 of the 13,392 are imaginary parts for `m = 0`, which are zero. Errors and estimates are divided by the largest value for the same zonal wavenumber and mode. The estimate adds the largest possible rounding error of every operation to first order; it is not proved. The run fails if an error exceeds it.
 
 **What it shows.** On these cases the routines compute what the definitions in Lean say, up to rounding. `SPCIMPFSOLVE` builds the coefficients and calls `SIMPLICO`, so these two are tested together.
 
-**What it does not show.** The eigenvalues are typed in, not computed by `SUSI`. The change to vertical modes in `SPCSI` is not run. For `m = 0` the imaginary parts and the global mean are set to zero in the input, as for a real field.
+**What it does not show.** The eigenvalues are typed in, not computed by `SUSI`. The change to vertical modes in `SPCSI` is not run. For `m = 0` the imaginary parts and the global mean are set to zero in the input, as for a real field. The definitions leave out the global mean; the run only checks that its results are zero. The surrounding modules are stand-ins written for this project, and the two routines that move fields between tasks only copy. Truncations above 21 were not run.
