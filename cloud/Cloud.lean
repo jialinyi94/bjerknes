@@ -67,12 +67,73 @@ def supersaturationCheck (c : Layer) (ε q a T : Fix) (warmAll : Bool) : Array F
   let part := if warmAll then if dec 235.16 ≤ T + addHeat then 1 else 0 else l
   return #[addHeat, -condensed, newCloud, condensed * part, condensed * (1 - part)]
 
+/-! ### `SaturationAdjustment.lean` -/
+
+/-- What the routine gets for one point. `T₀`, `q₀`, `a₀`, `l₀` and `i₀` are the state before the time step, and the names
+with `'` the rates so far. -/
+structure Point where
+  (T₀ q₀ a₀ l₀ i₀ T' q' a' l' i' fT fq critical : Fix)
+
+def tidyArea (a : Fix) : Fix := if least a 1 < dec 1e-8 then 0 else least a 1
+
+/-- The rates of temperature, vapour, cloudy area, liquid and ice; then `saturationChange` and `excess`. -/
+def saturationAdjustment (c : Layer) (y : Point) (dt : Fix) : Array Fix := Id.run do
+  let (ε, lmin, half) := (dec 1e-14, dec 1e-8, dec (1 / 2))
+  let T := y.T₀ + dt * y.T'
+  let q := y.q₀ + dt * y.q'
+  let a := most 0 (least 1 (y.a₀ + dt * y.a'))
+  let l := y.l₀ + dt * y.l'
+  let i := y.i₀ + dt * y.i'
+  let ratio (T : Fix) := least half (c.e₀ * overMixed 23 T / c.p)
+  let inCloud (T : Fix) := humidity c.r (ratio T)
+  let heat (T : Fix) := liquidPart 23 T * c.Lv + (1 - liquidPart 23 T) * c.Ls
+  let correction (T : Fix) :=
+    let (u, v) := (T - dec 32.19, T - dec (-0.7))
+    1 + inCloud T / (1 - c.r * ratio T) * (liquidPart 23 T * (dec 17.502 * (zero - dec 32.19) * c.Lv / (u * u))
+      + (1 - liquidPart 23 T) * (dec 22.587 * (zero - dec (-0.7)) * c.Ls / (v * v)))
+  let newton (x : Fix × Fix) : Fix × Fix :=
+    let z := (x.2 - inCloud x.1) / correction x.1
+    (x.1 + heat x.1 * z, x.2 - z)
+  let s₀ := inCloud y.T₀
+  let change := (newton (newton (most (y.T₀ + y.fT) 160, s₀ + y.fq))).2 - (s₀ + y.fq)
+  let overPure := if zero < y.T₀ then overLiquid y.T₀ else overIce y.T₀
+  let koop := least (least half (c.e₀ * overPure / c.p) * (dec 2.583 - dec 0.0048116 * y.T₀))
+    (least half (c.e₀ * overLiquid y.T₀ / c.p))
+  let inClear := (humidity c.r koop + s₀) / 2
+  let clear := 1 - y.a₀
+  let clearHumidity := most 0 ((y.q₀ - y.a₀ * s₀) / most ε clear)
+  let forms := change ≤ -lmin ∧ y.a₀ < 1 - ε ∧ y.critical * inClear ≤ clearHumidity ∧ clearHumidity < inClear
+  let formingArea := least (-(clear * change) / most (2 * (inClear - clearHumidity)) ε) clear
+  let whole := -(change * half * formingArea)
+  let forming := most (if change < -(2 * (inClear - clearHumidity) / most ε clear)
+    then least whole (-(clear * change) - inClear + y.q₀) else whole) 0
+  let (new, newArea) := if forms ∧ lmin ≤ forming then (forming, formingArea) else (0, 0)
+  let growing := y.a₀ * least (most (-change) 0) (most ((q - inCloud T) / correction T) 0)
+  let old := if ε < y.a₀ ∧ change ≤ -lmin ∧ lmin ≤ growing then growing else 0
+  let evaporation := if 0 < change ∧ 0 < l + i then least (y.a₀ * change) (l + i) else 0
+  let (liquidOut, iceOut) := if lmin < l + i
+    then (l / (l + i) * evaporation, (1 - l / (l + i)) * evaporation) else (0, 0)
+  let share (T : Fix) : Fix := if dec 235.16 < T then 1 else 0
+  let liquid := share y.T₀ * (old + new) - liquidOut
+  let ice := (1 - share y.T₀) * (old + new) - iceOut
+  let T₁ := T + c.Lv * liquid + c.Ls * ice
+  let check := supersaturationCheck c ε (q - liquid - ice) (tidyArea (a + newArea)) T₁ true
+  let excess := -check[1]!
+  let liquid := liquid + share T₁ * excess
+  let ice := ice + (1 - share T₁) * excess
+  let area := tidyArea (a + newArea + check[2]!)
+  let negativeLiquid := least (l + liquid) 0
+  let negativeIce := least (i + ice) 0
+  return #[(c.Lv * liquid + c.Ls * ice) / dt - c.Lv * negativeLiquid - c.Ls * negativeIce,
+    -(liquid + ice) / dt + negativeLiquid + negativeIce, (area - a) / dt, liquid / dt - negativeLiquid,
+    ice / dt - negativeIce, change, excess]
+
 def levels : ℕ := 137
 def columns : List ℕ := (List.range 100).map (· + 1)
 
 def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit := do
   let d ← readData path
-  let const ← d.values path "const" 0 0 8
+  let const ← d.values path "const" 0 0 11
   let fix (i : ℕ) := Fix.ofRat const[i]!
   let (r, e₀, Lv, Ls, s, dt, qmin) := (fix 0, fix 1, fix 2, fix 3, fix 4, const[6]!, const[7]!)
   let float (x : ℚ) := (toFloat x).abs
@@ -125,6 +186,56 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         passed := passed.push all
       check rows path "QNEGAT" "flux" (← get s!"flux{n}") flux (fun k => 10 * (k.toFloat + 10) * u * passed[k]!)
         (limit := 1e-10)
+    let t ← get "t"
+    let a ← get "a"
+    let l ← get "l"
+    let i ← get "i"
+    let tt ← get "tt"
+    let qt ← get "qt"
+    let at' ← get "at"
+    let sw ← get "sw"
+    let lw ← get "lw"
+    let ps := (← d.values path "ps" c 0 1)[0]!
+    for n in [1, 2, 3] do
+      let sl ← get s!"sl{n}"
+      let si ← get s!"si{n}"
+      let w ← get s!"w{n}"
+      let tv ← get s!"tv{n}"
+      let qv ← get s!"qv{n}"
+      let dq ← get s!"dq{n}"
+      let dT ← get s!"dt{n}"
+      -- The forcing and the critical relative humidity, which the definitions take as given.
+      let point (k : ℕ) : Point :=
+        let most := dp[k]! / dt
+        let clip (m x : ℚ) := min m (max (-m) x)
+        let perPressure := const[8]! / const[9]! * t[k]! / p[k]!
+        let warming := perPressure * clip most w[k]! * dt + clip (most * perPressure) (sw[k]! + lw[k]!) * dt
+          + dT[k]! * dt * const[5]! / dp[k]! + tv[k]! * dt
+        let sigma := p[k]! / ps
+        { T₀ := .ofRat t[k]!, q₀ := .ofRat q[k]!, a₀ := .ofRat a[k]!, l₀ := .ofRat l[k]!, i₀ := .ofRat i[k]!
+          T' := .ofRat tt[k]!, q' := .ofRat qt[k]!, a' := .ofRat at'[k]!, l' := .ofRat sl[k]!, i' := .ofRat si[k]!
+          fT := .ofRat warming, fq := .ofRat (dq[k]! * dt * const[5]! / dp[k]! + qv[k]! * dt)
+          critical := .ofRat (if 0.8 < sigma then 0.8 + 0.2 * ((sigma - 0.8) / 0.2) ^ 2 else 0.8) }
+      let active (k : ℕ) : Bool := const[10]! ≤ k + 1
+      let want := (Array.range levels).map fun k => if active k
+        then saturationAdjustment ⟨r, e₀, .ofRat p[k]!, Lv, Ls, s⟩ (point k) (.ofRat dt) else Array.replicate 7 0
+      -- A small distance from saturation in clear air enlarges the rounding error of the new cloudy area.
+      let gain (k : ℕ) : Float :=
+        let change := ((want[k]!)[5]!).float
+        if change ≤ -1e-8 then 1 + 2 * float q[k]! / change.abs else 1
+      for (name, j, what) in [("rT", 0, "temperature"), ("rQ", 1, "vapour"), ("rA", 2, "cloudy area"),
+          ("rL", 3, "liquid"), ("rI", 4, "ice")] do
+        let estimate (k : ℕ) : Float :=
+          let water := float q[k]! + float l[k]! + float i[k]!
+          let amount := water * (if (want[k]!)[6]!.raw == 0 then 1 else gain k)
+          let input := float l[k]! + float i[k]! + float (dt * sl[k]!) + float (dt * si[k]!)
+          let cloud := 200 * u * amount / toFloat dt + 10 * u * input
+          if !active k then 0 else match j with
+            | 0 => 3000 * cloud
+            | 2 => 200 * u * gain k / toFloat dt
+            | _ => cloud
+        check rows path "CLOUD_SATADJ" what (← get s!"{name}{n}") (want.map fun x => x[j]!.toRat) estimate
+          (limit := 1e-5)
   IO.println s!"The check for supersaturation acts at {acts[0]!} points of the state in the data, \
     {acts[1]!} of the warmer and moister one, {acts[2]!} of the moister one, and {acts[3]!} of the one for the limits, of \
     {levels * columns.length} each.\n"
