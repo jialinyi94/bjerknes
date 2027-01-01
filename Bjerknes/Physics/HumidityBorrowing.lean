@@ -21,8 +21,9 @@ That layer is then checked in turn. The bottom layer has nothing below it, so wh
 * `need_eq_max`: this amount is the largest shortage of a block of layers that ends at the bottom, or zero if no such
   block has a shortage.
 * `repaired_total_eq_iff`: so the column keeps its water exactly if every such block has at least the minimum on
-  average. Plenty of water above does not help (`BjerknesTest/HumidityBorrowing.lean` has an example).
-* `need_le`: **no other repair that moves water only upwards creates less.**
+  average, weighted by mass. Plenty of water above does not help (`BjerknesTest/HumidityBorrowing.lean` has an example).
+* `need_le`: **no other repair that moves water only upwards creates less.** `QNEGAT` is such a repair
+  (`repaired_up`).
 * `repaired_eq_self`: if no layer is short, nothing changes.
 
 Everything is in exact arithmetic. The minimum is 1e-8 in the program (`REPQMI`).
@@ -46,7 +47,7 @@ def lowered (qmin dt : K) (q dp e : ℕ → K) : ℕ → K
   | k + 1 => e (k + 1)
       - 1 / dt * max 0 (qmin - (q k + dt * lowered qmin dt q dp e k)) * dp k / dp (k + 1)
 
-/-- `ZDQ`: what the repair adds to the tendency in layer `k`. -/
+/-- `ZDQ`: what brings the lowered tendency of layer `k` back to the minimum. -/
 def raise (qmin dt : K) (q dp e : ℕ → K) (k : ℕ) : K :=
   1 / dt * max 0 (qmin - (q k + dt * lowered qmin dt q dp e k))
 
@@ -112,8 +113,8 @@ theorem repaired_total (hp : ∀ k, 0 < dp k) (n : ℕ) :
     field_simp
     ring
 
-/-- The flux is the water that moves up through the lower boundary of layer `k`, per unit of time. At the ground it is
-the water that is created. -/
+/-- Minus the flux is the water that moves up through the lower boundary of layer `k`, per unit of time. At the ground
+it is the water that is created. -/
 theorem repairFlux_eq {g : ℝ} (ht : 0 < dt) (hp : ∀ k, 0 < dp k) (n : ℕ) :
     repairFlux g qmin dt q dp e n = -need qmin dt q dp e n / (g * dt) := by
   have s : ∀ n, repairFlux g qmin dt q dp e n
@@ -126,6 +127,13 @@ theorem repairFlux_eq {g : ℝ} (ht : 0 < dt) (hp : ∀ k, 0 < dp k) (n : ℕ) :
     rw [← sub_eq_iff_eq_add'.2 t, ← sum_sub_distrib, mul_sum]
     exact sum_congr rfl fun k _ => by ring
   rw [s, d, neg_div, neg_div, mul_comm g, mul_div_mul_left _ _ ht.ne']
+
+/-- `QNEGAT` moves water only upwards. -/
+theorem repaired_up (ht : 0 < dt) (hp : ∀ k, 0 < dp k) (n : ℕ) :
+    0 ≤ ∑ k ∈ range (n + 1), dp k * (q k + dt * repaired qmin dt q dp e k - (q k + dt * e k)) := by
+  simp only [mul_sub, sum_sub_distrib]
+  rw [repaired_total hp, add_sub_cancel_left]
+  exact need_nonneg ht hp n
 
 /-- A block of layers from `j` to `n` never has a larger shortage than layer `n` needs in the end. -/
 theorem shortage_le_need (ht : 0 < dt) (hp : ∀ k, 0 < dp k) {j n : ℕ} (h : j ≤ n) :

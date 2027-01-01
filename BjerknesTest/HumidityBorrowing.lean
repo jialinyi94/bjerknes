@@ -38,10 +38,35 @@ example : ∀ j ≤ 2, ∑ k ∈ Ico j 3, shortage 1 1 middle 1 0 k ≤ 0 :=
   (repaired_total_eq_iff one_pos (fun _ => one_pos) 2).1 <| by
     norm_num [sum_range_succ, repaired, raise, lowered, middle]
 
-/-- The repair itself meets the hypotheses of `need_le`, and reaches the bound. -/
+/-- The repair itself meets the hypotheses of `need_le`. -/
 example : need 1 1 bottom 1 0 2 ≤ ∑ i ∈ range 3, (1 : ℕ → ℝ) i * (bottom i + 1 * repaired 1 1 bottom 1 0 i
     - (bottom i + 1 * (0 : ℕ → ℝ) i)) :=
-  need_le one_pos (fun _ => one_pos) (fun k _ => repaired_ge one_pos k) fun k hk => by
-    interval_cases k <;> norm_num [sum_range_succ, repaired, raise, lowered, bottom]
+  need_le one_pos (fun _ => one_pos) (fun k _ => repaired_ge one_pos k) fun k _ =>
+    repaired_up one_pos (fun _ => one_pos) k
+
+/-- A column in which no layer is short stays as it is. -/
+example : repaired 1 1 (fun _ => 2) 1 0 3 = (0 : ℝ) := repaired_eq_self (fun _ => by norm_num) 3
+
+/-- Humidity, layer masses and tendencies that all differ, for a time step of 2. -/
+def q : ℕ → ℝ
+  | 0 => -3
+  | 1 => 1
+  | _ => 2
+
+@[inherit_doc q] def dp : ℕ → ℝ
+  | 0 => 1
+  | 1 => 2
+  | _ => 4
+
+@[inherit_doc q] def e : ℕ → ℝ
+  | 0 => 1
+  | 1 => -1
+  | _ => 1
+
+/-- The first layer takes 2 from the second, which takes 6 from the third. These are masses; the flux is per unit of
+time and positive downwards. -/
+example : (List.range 3).map (fun k => q k + 2 * repaired 1 2 q dp e k) = [1, 1, 5 / 2]
+    ∧ (List.range 3).map (repairFlux 1 1 2 q dp e) = [-1, -3, 0] := by
+  norm_num [List.range_succ, repairFlux, repaired, raise, lowered, q, dp, e]
 
 end BjerknesTest.HumidityBorrowing
