@@ -7,7 +7,8 @@ public import Mathlib.Data.Rat.Floor
 # Reading and printing binary64 numbers
 
 Used by the programs that compare Fortran output with the definitions. `ofBits` gives the exact value
-of a number written by Fortran. `toFloat` and `short` only print errors and rounding estimates.
+of a number written by Fortran. Errors and rounding estimates go through `toFloat`, so it takes part in
+the decision to pass or fail; no proof uses it. `short` only prints.
 -/
 
 @[expose] public section

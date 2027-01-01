@@ -10,7 +10,8 @@ Usage: `lake env lean --run vertical/Operators.lean FILE.out...`, for files writ
 
 The definitions in `Bjerknes` hold for any field. Here they are evaluated with rational numbers, so
 without rounding, on exactly the numbers that the Fortran routine read. Each routine is compared on its
-own: what an earlier routine computed is an input. The integral matrix is an input too. So this checks
+own: what an earlier routine computed is an input. Only `PRESF` is compared with the integral of the
+thicknesses, which combines `SUVFE_ADJUST_AB` and `GPHPRE`. The integral matrix is an input too. So this checks
 the definitions of the routines that use the matrix, not the matrix.
 
 The program fails if an error exceeds the rounding estimate, if an estimate is not small, or if a

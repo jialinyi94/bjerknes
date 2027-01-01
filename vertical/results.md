@@ -20,7 +20,7 @@
 | `delta` | 4.9e-15 |
 | geopotential | 1.8e-14 |
 
-Differences are divided by the largest value of each quantity, over 2, 5, 19, 31, 60 and 137 layers. The run fails above 1e-12. The two outer columns of the matrix are not compared; they only multiply zeros.
+Differences are divided by the largest value of each quantity, over 2, 5, 19, 31, 60 and 137 layers. The last digits can differ between runs of the same code. The run fails above 1e-12. The two outer columns of the matrix are not compared; they only multiply zeros.
 
 The reference takes the level coefficients, the half levels in eta and the temperatures from the program's output. It checks the half levels against their formula, and that the coefficients describe an atmosphere, but a plausible error in the level table would go unnoticed.
 
@@ -53,10 +53,10 @@ The reference takes the level coefficients, the half levels in eta and the tempe
 
 Errors and estimates are divided by the largest value in the same column. The estimate adds the largest possible rounding error of every operation, to first order. The run fails if one error exceeds its estimate, or if an estimate exceeds 1e-11.
 
-- **Cases:** 2, 5, 19, 31, 60 and 137 layers. The layer coefficients of 19 and 31 layers are the code's own, the others are synthetic. Each routine gets two columns of input, one smooth and one that varies strongly from layer to layer. `SUBMAT` has no input of its own.
-- **Each routine alone:** what an earlier routine computed is taken as input, and so is the integral matrix.
+- **Cases:** 2, 5, 19, 31, 60 and 137 layers. The layer coefficients of 19 and 31 layers are the code's own, the others are synthetic. `VERDISINT`, `GPGEO`, `SITNU` and `SIGAM` get two columns of input, one smooth and one that varies strongly from layer to layer. `GPHPRE` gets two surface pressures. `SUVFE_ADJUST_AB` and `SUBMAT` have one case for each set of levels.
+- **Each routine alone:** what an earlier routine computed is taken as input, and so is the integral matrix. `GPHPRE` differs in two ways. `PRESF` is compared with the integral of the thicknesses, not with `VAF + VBF * ps`. `LNPR`, `RTGR` and `ALPH` take the routine's own `DELP`, `PRESF` and `PRESH`, which are checked separately.
 - **`VERINT`** does the matrix product inside `VERDISINT`.
-- **Not compared:** `RDELP` in `GPHPRE`, which is one over `DELP`, and `VC` in `SUVFE_ADJUST_AB`, which this branch does not use.
+- **Not compared:** `RDELP` in `GPHPRE`, which is one over `DELP`, `VC` in `SUVFE_ADJUST_AB`, which this branch does not use, and `GPGEO` with a gas constant that varies between layers. The definition has one gas constant and puts the effect of moisture into the temperature.
 
 ## Level pressures lie inside their layers
 
