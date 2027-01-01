@@ -13,10 +13,10 @@ GPGRGEO	step	vertical	arpifs/adiab/gpgrgeo.F90	318	Horizontal gradient of geopot
 GPGRP	step	vertical	arpifs/adiab/gpgrp.F90	181	Pressure gradient force	yes	yes	no
 GP_TNDLAGADIAB_UV	step	vertical	arpifs/adiab/gp_tndlagadiab_uv.F90	173	Explicit wind tendency: pressure gradient and Coriolis	yes	yes	no
 LTINV	step	transform	contrib/ectrans/src/trans/internal/ltinv_mod.F90	319	Inverse Legendre step for one zonal wavenumber	no	no	no
-PREPSNM	step	transform	contrib/ectrans/src/trans/internal/prepsnm_mod.F90	72	Selects the derivative coefficients for one wavenumber	no	no	no
+PREPSNM	step	transform	contrib/ectrans/src/trans/internal/prepsnm_mod.F90	72	Selects the derivative coefficients for one wavenumber	yes	yes	no
 PRFI1B	step	transform	contrib/ectrans/src/trans/internal/prfi1b_mod.F90	108	Gathers spectral coefficients of one wavenumber	no	no	no
-VDTUV	step	transform	contrib/ectrans/src/trans/internal/vdtuv_mod.F90	135	Spectral wind from vorticity and divergence	no	no	no
-SPNSDE	step	transform	contrib/ectrans/src/trans/internal/spnsde_mod.F90	108	North-south derivative in spectral space	no	no	no
+VDTUV	step	transform	contrib/ectrans/src/trans/internal/vdtuv_mod.F90	135	Spectral wind from vorticity and divergence	yes	yes	no
+SPNSDE	step	transform	contrib/ectrans/src/trans/internal/spnsde_mod.F90	108	North-south derivative in spectral space	yes	yes	no
 LEINV	step	transform	contrib/ectrans/src/trans/internal/leinv_mod.F90	208	Inverse Legendre transform kernel	yes	yes	no
 ASRE1B	step	transform	contrib/ectrans/src/trans/internal/asre1b_mod.F90	94	Recombines symmetric and antisymmetric parts	yes	yes	no
 FOURIER_IN	step	transform	contrib/ectrans/src/trans/internal/fourier_in_mod.F90	60	Reads Fourier coefficients of one latitude	no	no	no
@@ -30,9 +30,9 @@ FOURIER_OUT	step	transform	contrib/ectrans/src/trans/internal/fourier_out_mod.F9
 LTDIR	step	transform	contrib/ectrans/src/trans/internal/ltdir_mod.F90	186	Direct Legendre step for one zonal wavenumber	no	no	no
 PRFI2	step	transform	contrib/ectrans/src/trans/internal/prfi2_mod.F90	86	Splits Fourier data into symmetric and antisymmetric parts (caller)	yes	yes	no
 PRFI2B	step	transform	contrib/ectrans/src/trans/internal/prfi2b_mod.F90	86	Splits Fourier data into symmetric and antisymmetric parts	yes	yes	no
-LDFOU2	step	transform	contrib/ectrans/src/trans/internal/ldfou2_mod.F90	84	Scales wind by latitude before the direct transform	no	no	no
+LDFOU2	step	transform	contrib/ectrans/src/trans/internal/ldfou2_mod.F90	84	Scales wind by latitude before the direct transform	yes	yes	no
 LEDIR	step	transform	contrib/ectrans/src/trans/internal/ledir_mod.F90	266	Direct Legendre transform kernel (Gaussian quadrature)	yes	yes	no
-UVTVD	step	transform	contrib/ectrans/src/trans/internal/uvtvd_mod.F90	131	Vorticity and divergence from spectral wind	no	no	no
+UVTVD	step	transform	contrib/ectrans/src/trans/internal/uvtvd_mod.F90	131	Vorticity and divergence from spectral wind	yes	yes	no
 UPDSP	step	transform	contrib/ectrans/src/trans/internal/updsp_mod.F90	153	Stores results for one wavenumber (caller)	no	no	no
 UPDSPB	step	transform	contrib/ectrans/src/trans/internal/updspb_mod.F90	142	Stores results for one wavenumber	no	no	no
 SITNU	step	semi-implicit	arpifs/adiab/sitnu.F90	149	Linear operators tau and nu (divergence to temperature and surface pressure)	yes	no	yes
@@ -256,7 +256,7 @@ SUVFE_IMPLICITBC	setup	vertical	arpifs/setup/suvfe_implicitbc.F90	148	Boundary c
 SUVFE_MATRIX	setup	vertical	arpifs/setup/suvfe_matrix.F90	476	Mass and stiffness matrices	yes	yes	no
 SETGP2VFE	setup	vertical	arpifs/module/suvfe_hlp.F90	120	Matrix from grid values to spline coefficients	yes	yes	no
 SULEG	setup	transform	contrib/ectrans/src/trans/internal/suleg_mod.F90	1190	Legendre polynomials and Gaussian weights	no	no	no
-PRE_SULEG	setup	transform	contrib/ectrans/src/trans/internal/pre_suleg_mod.F90	58	Coefficients for derivatives and the inverse Laplacian	no	no	no
+PRE_SULEG	setup	transform	contrib/ectrans/src/trans/internal/pre_suleg_mod.F90	58	Coefficients for derivatives and the inverse Laplacian	yes	yes	no
 INI_POL	setup	transform	contrib/ectrans/src/trans/internal/tpm_pol.F90	72	Starting data for Legendre polynomials	no	no	no
 SUGAW	setup	transform	contrib/ectrans/src/trans/internal/sugaw_mod.F90	418	Gaussian latitudes and weights	no	no	no
 GAWL	setup	transform	contrib/ectrans/src/trans/internal/gawl_mod.F90	103	Newton iteration for one Gaussian latitude	no	no	no

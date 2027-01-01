@@ -103,6 +103,10 @@ variable {N : ℕ}
 theorem latitude_mem (j : Fin N) : latitude N j ∈ Set.Ioo (-1 : ℝ) 1 :=
   mem_Ioo_of_isRoot ((isGaussian_latitude N).2 j)
 
+theorem one_sub_latitude_sq_pos (j : Fin N) : 0 < 1 - latitude N j ^ 2 := by
+  have := latitude_mem j
+  nlinarith [this.1, this.2]
+
 /-- **The latitudes are symmetric about the equator**, so the program computes only the northern half. -/
 theorem latitude_rev (j : Fin N) : latitude N j.rev = -latitude N j := by
   have h : IsGaussian N fun j => -latitude N j.rev := by
@@ -185,14 +189,12 @@ theorem sum_legendre_mul {m a b : ℕ} (ha : m ≤ a) (hb : m ≤ b) (h : a + b 
     ∑ j, latitudeWeight N j * (legendre m a (latitude N j) * legendre m b (latitude N j)) = if a = b then 1 else 0 := by
   obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le ha
   obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hb
-  have hd (k : ℕ) : (legendrePoly m k).natDegree ≤ k :=
-    (natDegree_eq_of_degree_eq_some (degree_recPoly shiftedEpsilon_ne_zero k)).le
   set f : ℝ[X] := C (legendreScale m ^ 2) * ((1 - X ^ 2) ^ m * (legendrePoly m a * legendrePoly m b)) with hf
   have hdf : f.degree < (2 * N : ℕ) := by
     have h₁ : (1 - X ^ 2 : ℝ[X]).natDegree ≤ 2 := by compute_degree
     have h₂ : f.natDegree ≤ m * 2 + (a + b) :=
       (natDegree_C_mul_le _ _).trans (natDegree_mul_le_of_le (natDegree_pow_le_of_le m h₁)
-        (natDegree_mul_le_of_le (hd a) (hd b)))
+        (natDegree_mul_le_of_le (natDegree_legendrePoly_le a) (natDegree_legendrePoly_le b)))
     exact degree_le_natDegree.trans_lt (by exact_mod_cast (by omega : f.natDegree < 2 * N))
   have hmul (j : Fin N) : legendre m (m + a) (latitude N j) * legendre m (m + b) (latitude N j)
       = f.eval (latitude N j) :=
