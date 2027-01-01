@@ -32,8 +32,8 @@ example (f a step : ℝ) (m N : ℕ) (RZ RD : ℕ → Fin 2 → ℂ) :
 
 /-- The coupling is not zero: for `m = 1` it links the wavenumbers 1 and 2. -/
 example : coriolisPlus 1 1 1 ≠ 0 := by
-  have : epsilon 1 2 ≠ 0 := by
-    rw [epsilon, Real.sqrt_ne_zero (by norm_num)]
+  have : Bjerknes.Spectral.epsilon 1 2 ≠ 0 := by
+    rw [Bjerknes.Spectral.epsilon, Real.sqrt_ne_zero (by norm_num)]
     norm_num
   simpa [coriolisPlus, plusOf] using this
 

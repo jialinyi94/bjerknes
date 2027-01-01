@@ -210,7 +210,7 @@ theorem re_div_nonneg {u : ℝ} (hu : 0 ≤ u) {z : ℂ} (hz : 0 ≤ z.re) : 0 �
 theorem coriolisPlus_mul_minus_nonneg (f : ℝ) (m n : ℕ) :
     0 ≤ coriolisPlus f m n * coriolisMinus f m (n + 1) := by
   have : coriolisPlus f m n * coriolisMinus f m (n + 1)
-      = (f * epsilon m (n + 1)) ^ 2 * (n * (n + 2) / (n + 1) ^ 2) := by
+      = (f * Spectral.epsilon m (n + 1)) ^ 2 * (n * (n + 2) / (n + 1) ^ 2) := by
     simp only [coriolisPlus, coriolisMinus, plusOf, minusOf]
     push_cast
     field_simp

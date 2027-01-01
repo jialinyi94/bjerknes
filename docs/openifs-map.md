@@ -64,9 +64,9 @@ Line counts include comments and declarations. Another 56 control routines (22,2
 
 ### Spectral transform
 
-- **Targets.** Going to grid points and back returns the same coefficients, in exact arithmetic. This rests on the orthogonality of the Legendre functions and on Gaussian quadrature being exact for the degrees that occur. Going from wind to vorticity and divergence and back is the identity for winds within the truncation. The transform preserves the quadratic norm.
+- **Targets.** Going to grid points and back returns the same coefficients, in exact arithmetic. This rests on the orthogonality of the Legendre functions and on Gaussian quadrature being exact for the degrees that occur. **Proved:** the functions of one order are orthonormal, and multiplication by the sine of latitude and the derivative couple only neighbouring degrees (`Bjerknes/Spectral/Legendre.lean`). `SUPOLF` computes these functions in each of its three branches, in exact arithmetic and without its scaling against underflow (`Bjerknes/Spectral/LegendreProgram.lean`). **Still open:** the quadrature, the transforms, the wind and the norm. Going from wind to vorticity and divergence and back is the identity for winds within the truncation. The transform preserves the quadratic norm.
 - **Comparison.** The transform library also exists as a separate public code (`ecmwf-ifs/ectrans`). Compare one wavenumber at a time, then a whole field at T21.
-- **Hardest.** A text search of Mathlib found Legendre polynomials only in shifted form. Associated Legendre functions and Gaussian quadrature would have to be built.
+- **Hardest.** A text search of Mathlib found Legendre polynomials only in shifted form. Associated Legendre functions are built here from their recurrence. Gaussian quadrature still has to be built.
 
 ### Semi-implicit solve
 
@@ -132,7 +132,7 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
 | Step, dynamical core | 75 | 24 | 19 | 10 |
-| Setup operators | 28 | 13 | 12 | 2 |
+| Setup operators | 28 | 14 | 13 | 2 |
 | Step, physics | 170 | 0 | 0 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
