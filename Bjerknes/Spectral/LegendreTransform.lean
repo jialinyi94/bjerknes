@@ -2,7 +2,6 @@ module
 
 public import Bjerknes.Spectral.GaussianLatitudes
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Data.Fin.Rev
 
 /-!
 # The Legendre transform of one zonal wavenumber
@@ -14,10 +13,13 @@ antisymmetric about the equator are treated apart. (`contrib/ectrans/src/trans/i
 * `symmetricPart_add`, `symmetricPart_sub` (`ASRE1B`) and `hemisphereAnalysis_eq` (`PRFI2B`, `LEDIR`): this gives the
   full sums.
 * `analysis_synthesis_eq`: **to the grid and back gives the same coefficients**, if all rows are used and there are
-  more rows than the truncation `N`.
+  more than `N` rows.
 * `sum_normSq_synthesis`: then **the squared norm is the same** in spectral space and on the grid.
-* `analysis_synthesis_iff`: on a reduced grid, some rows near the poles leave out large `m`. For such an `m` the
-  transforms do **not** give all coefficients back.
+* `analysis_synthesis_iff`: on a reduced grid, some rows near the poles leave out large `m`. For such an `m` **some
+  coefficients do not come back.** This is about exact arithmetic: the error can be far below rounding.
+
+The program carries one more degree than its truncation `NSMAX`, because the wind needs it. So `N` is `NSMAX` for a
+scalar field and `NSMAX + 1` for the product of the wind with the cosine of latitude.
 
 Everything is in exact arithmetic. The fast Legendre transform (`LUSEFLT`) is not included. The number of rows is
 even.
@@ -31,23 +33,12 @@ open Finset Complex
 
 variable {m N H K : ℕ}
 
-theorem legendre_neg {n : ℕ} (h : m ≤ n) (μ : ℝ) : legendre m n (-μ) = (-1) ^ (n - m) * legendre m n μ := by
-  simp only [legendre, h, ite_true, neg_sq, legendrePoly, eval_neg_recPoly]
-  ring
-
-theorem legendre_self_pos (m : ℕ) {μ : ℝ} (h : μ ^ 2 < 1) : 0 < legendre m m μ := by
-  have h₁ : 0 < √(1 - μ ^ 2) := Real.sqrt_pos.2 (by linarith)
-  have h₂ : 0 < legendreScale m := prod_pos fun k _ => Real.sqrt_pos.2 (by positivity)
-  have := legendre_add m 0 μ
-  simp only [add_zero, legendrePoly, recPoly, Polynomial.eval_one, mul_one] at this
-  rw [this]
-  positivity
-
-/-- From spectral coefficients to the value at one latitude (`LEINV` and `ASRE1B` together). -/
+/-- From spectral coefficients to the value at one latitude (`LEINV` and `ASRE1B` together). For `m = 0` the program
+takes the imaginary parts as zero. -/
 noncomputable def synthesis (m N : ℕ) (x : ℕ → ℂ) (μ : ℝ) : ℂ := ∑ n ∈ Icc m N, (legendre m n μ : ℂ) * x n
 
-/-- The `K` rows nearest to the equator in each hemisphere, of `2 H` rows. `K` is `NDGLU(m)`: on a reduced grid the
-rows near the poles do not carry large zonal wavenumbers. -/
+/-- The `K` rows nearest to the equator in each hemisphere, of `2 H` rows. `K` is `NDGLU(m)`, the number of
+northern rows that carry `m`: on a reduced grid those near the poles do not carry large wavenumbers. -/
 def rows (H K : ℕ) : Finset (Fin (H + H)) := univ.filter fun j => H ≤ (j : ℕ) + K ∧ (j : ℕ) < H + K
 
 /-- From values on `2 H` rows to spectral coefficients, summed over `rows H K` (`LEDIR` and `PRFI2B` together). -/
@@ -133,8 +124,7 @@ theorem analysis_synthesis (x : ℕ → ℂ) (n : ℕ) :
   push_cast
   ring
 
-/-- **To the grid and back gives the same coefficients** if all rows are used and there are more rows than the
-truncation. -/
+/-- **To the grid and back gives the same coefficients** if all rows are used and there are more than `N`. -/
 theorem analysis_synthesis_eq (hN : N < H + H) (x : ℕ → ℂ) {n : ℕ} (hn : n ∈ Icc m N) :
     analysis m H H (fun j => synthesis m N x (latitude (H + H) j)) n = x n := by
   rw [analysis_synthesis]
@@ -143,12 +133,14 @@ theorem analysis_synthesis_eq (hN : N < H + H) (x : ℕ → ℂ) {n : ℕ} (hn :
   rw [rows_self, sum_legendre_mul hn'.1 (Finset.mem_Icc.1 hk).1 (by have := (Finset.mem_Icc.1 hk).2; omega)]
   split_ifs <;> simp
 
-/-- **On a reduced grid this fails.** If a wavenumber is left out on some rows, the transforms do not give the
-coefficients back. -/
-theorem analysis_synthesis_iff (hm : m ≤ N) (hN : N < H + H) (hK : K ≤ H) :
+/-- If a wavenumber is left out on some rows, **some coefficients do not come back.** -/
+theorem analysis_synthesis_iff (hm : m ≤ N) (hN : N < H + H) :
     (∀ x : ℕ → ℂ, ∀ n ∈ Icc m N, analysis m H K (fun j => synthesis m N x (latitude (H + H) j)) n = x n)
-      ↔ K = H := by
-  refine ⟨fun h => ?_, fun h x n hn => by rw [h]; exact analysis_synthesis_eq hN x hn⟩
+      ↔ H ≤ K := by
+  refine ⟨fun h => ?_, fun h x n hn => ?_⟩
+  swap
+  · have : rows H K = rows H H := filter_congr fun j _ => by omega
+    rw [← analysis_synthesis_eq hN x hn, analysis, this, analysis]
   by_contra hne
   have h1 := h (Pi.single m 1) m (Finset.mem_Icc.2 ⟨le_rfl, hm⟩)
   rw [analysis_synthesis, sum_eq_single m (fun k _ hk => by rw [Pi.single_eq_of_ne hk, mul_zero])

@@ -209,6 +209,18 @@ theorem legendre_add (m k : ℕ) (μ : ℝ) :
     legendre m (m + k) μ = legendreScale m * √(1 - μ ^ 2) ^ m * (legendrePoly m k).eval μ := by
   simp [legendre]
 
+theorem legendre_neg {n : ℕ} (h : m ≤ n) (μ : ℝ) : legendre m n (-μ) = (-1) ^ (n - m) * legendre m n μ := by
+  simp only [legendre, h, ite_true, neg_sq, legendrePoly, eval_neg_recPoly]
+  ring
+
+theorem legendre_self_pos (m : ℕ) {μ : ℝ} (h : μ ^ 2 < 1) : 0 < legendre m m μ := by
+  have h₁ : 0 < √(1 - μ ^ 2) := Real.sqrt_pos.2 (by linarith)
+  have h₂ : 0 < legendreScale m := prod_pos fun k _ => Real.sqrt_pos.2 (by positivity)
+  have := legendre_add m 0 μ
+  simp only [add_zero, legendrePoly, recPoly, Polynomial.eval_one, mul_one] at this
+  rw [this]
+  positivity
+
 theorem legendre_of_lt {n : ℕ} (h : n < m) (μ : ℝ) : legendre m n μ = 0 := by
   simp [legendre, h]
 

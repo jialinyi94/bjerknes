@@ -22,7 +22,7 @@ example (x : ℕ → ℂ) : hemisphereAnalysis 5 16 16 (fun j => synthesis 5 21 
 /-- If wavenumber 20 is left out on the 2 rows nearest to each pole, some field does not come back. -/
 example : ¬∀ x : ℕ → ℂ, ∀ n ∈ Finset.Icc 20 21,
     analysis 20 16 14 (fun j => synthesis 20 21 x (latitude 32 j)) n = x n := by
-  rw [analysis_synthesis_iff (by norm_num) (by norm_num) (by norm_num)]
+  rw [analysis_synthesis_iff (by norm_num) (by norm_num)]
   norm_num
 
 /-- With as many rows as the truncation it fails: on 2 rows the function of degree 2 is zero. -/

@@ -261,7 +261,7 @@ INI_POL	setup	transform	contrib/ectrans/src/trans/internal/tpm_pol.F90	72	Starti
 SUGAW	setup	transform	contrib/ectrans/src/trans/internal/sugaw_mod.F90	418	Gaussian latitudes and weights	no	no	no
 GAWL	setup	transform	contrib/ectrans/src/trans/internal/gawl_mod.F90	103	Newton iteration for one Gaussian latitude	no	no	no
 CPLEDN	setup	transform	contrib/ectrans/src/trans/internal/cpledn_mod.F90	121	Legendre polynomial and its derivative	yes	yes	no
-SUPOLF	setup	transform	contrib/ectrans/src/trans/internal/supolf_mod.F90	271	Associated Legendre functions, one wavenumber	yes	yes	no
+SUPOLF	setup	transform	contrib/ectrans/src/trans/internal/supolf_mod.F90	271	Associated Legendre functions, one wavenumber	other branch	other branch	no
 SUPOL	setup	transform	contrib/ectrans/src/trans/internal/supol_mod.F90	160	Associated Legendre functions, one latitude	no	no	no
 SUSI	setup	semi-implicit	arpifs/setup/susi.F90	276	Vertical matrix of the semi-implicit scheme, its eigenvalues and inverse	no	no	no
 SUBMAT	setup	semi-implicit	arpifs/setup/submat.F90	105	Builds that matrix from tau, nu and gamma	yes	no	yes
