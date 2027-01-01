@@ -177,7 +177,8 @@ noncomputable def spectralViscosity (N : ℕ) (dt : ℝ) (n : ℕ) : ℝ :=
   else 0
 
 /-- A coefficient of `SUHDF_EC`. `s` is `Z_PDILEV - RBEGSPONGE`, `τ` the time scale, `linear` says that the
-grid is linear (`LHDIFFM`), `M` is `ISMAX`, and `extra` is the additional damping in the sponge. -/
+grid is linear (`LHDIFFM`, `NDGLG ≤ NSMAX + 1`), `M` is `ISMAX`, and `extra` is the additional damping in the
+sponge: `extraVorticity`, `extraDivergence`, or zero for temperature. -/
 noncomputable def coefficient (linear : Prop) [Decidable linear] (N M : ℕ) (dt τ s : ℝ)
     (extra : ℕ → ℝ) (n : ℕ) : ℝ :=
   (if 0 < s then
@@ -194,7 +195,7 @@ noncomputable def extraDivergence (high : Prop) [Decidable high] (L M : ℕ) (k 
     else if 200 < M then 5 * waveRatio M n ^ 2 * max (k - j) 0 else 0
   else 0
 
-/-- Additional damping of vorticity at the three highest levels with 137 levels or more
+/-- Additional damping of vorticity at the two highest levels, with 137 levels or more
 (`PDISPEX_VOR_L137`). -/
 noncomputable def extraVorticity (high : Prop) [Decidable high] (L j n : ℕ) : ℝ :=
   if high ∧ 137 ≤ L then waveRatio 255 n ^ 4 * max (3 - j : ℝ) 0 else 0
