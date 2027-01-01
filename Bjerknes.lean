@@ -14,6 +14,7 @@ public import Bjerknes.Column.MoistAir
 public import Bjerknes.Column.OperatorExactness
 public import Bjerknes.Column.Order
 public import Bjerknes.Column.PressureGradient
+public import Bjerknes.Column.SplineOperator
 public import Bjerknes.Column.TwoLevels
 public import Bjerknes.Column.VerticalOperator
 public import Bjerknes.Column.WindTendency
