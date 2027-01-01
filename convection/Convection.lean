@@ -8,8 +8,8 @@ import Bjerknes.Physics.ConvectionTendency
 Usage: `lake env lean --run convection/Convection.lean FILE.out...`, for files written by `driver.F90`.
 
 The definitions in `ConvectionColumn.lean` and `ConvectionTendency.lean` hold for any field. Here they are evaluated
-with fractions, on exactly the numbers that the routines read. Only the latent heat is given separately: the program takes a
-mean between those of condensation and of sublimation, weighted by `liquidPart` from `CloudFormulas.lean`.
+with fractions, on exactly the numbers that the routines read. Only the latent heat is given separately: the program
+takes a mean between those of condensation and of sublimation, weighted by `liquidPart` from `CloudFormulas.lean`.
 
 The estimates follow the rounding errors through the layers, as multiples of the relative rounding error `u`. They are
 chosen to be safe, and are not proved.
@@ -69,7 +69,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
       let l := fun k => level k (fun k => float (at' mfus k) + float (at' mfds k))
         (fun k => 2 * float cp * (float (s.Th k) + float (s.T (k - 1)))) (fun k => 4 * float (s.geo k))
       float (s.T k) + float (dt / (cp * s.mass k)) * (l k + l (k + 1)
-        + float lf * (float (s.freezing k) + float (s.melting k)) + float ls * (float (s.water k) + float (s.water (k + 1)) + float (s.formed k) + float (s.givenLiquid k)
+        + float lf * (float (s.freezing k) + float (s.melting k))
+        + float ls * (float (s.water k) + float (s.water (k + 1)) + float (s.formed k) + float (s.givenLiquid k)
           + float (s.rain k) + float (s.givenIce k) + float (s.snow k)))
     let sizeQ (k : ℕ) : Float :=
       let l := fun k => level k (fun k => float (at' mfuq k) + float (at' mfdq k) + float (s.water k))

@@ -12,11 +12,11 @@ With its default settings, one time step of OpenIFS reaches 245 computational ro
 |---|---:|---:|---:|---:|
 | Step, dynamical core | 75 | 66 | 61 | 58 |
 | Setup operators | 28 | 19 | 18 | 8 |
-| Step, physics | 170 | 10 | 9 | 10 |
+| Step, physics | 170 | 12 | 11 | 12 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
 
-"Matched" means that the unmodified Fortran and the definition in Lean give the same numbers up to rounding, on the cases we ran (results for the [vertical operators](vertical/results.md), the [solver](solver/results.md), the [spectral transform](transform/results.md), the [interpolation](advection/results.md), the [cloud routines](cloud/results.md), the [coupling](coupling/results.md) of physics and dynamics and the [dry steps](step/results.md)). The limiter and the solver inside the [cloud scheme](cloudsc/results.md) were compared too, with lines added to the Fortran that write its arrays. They are a part of one routine and do not count.
+"Matched" means that the unmodified Fortran and the definition in Lean give the same numbers up to rounding, on the cases we ran (results for the [vertical operators](vertical/results.md), the [solver](solver/results.md), the [spectral transform](transform/results.md), the [interpolation](advection/results.md), the [cloud routines](cloud/results.md), the [convection tendencies](convection/results.md), the [coupling](coupling/results.md) of physics and dynamics and the [dry steps](step/results.md)). The limiter and the solver inside the [cloud scheme](cloudsc/results.md) were compared too, with lines added to the Fortran that write its arrays. They are a part of one routine and do not count.
 
 The default vertical scheme uses finite elements. The library proves exactly when such a scheme converts energy without error within one column, as the finite-difference scheme does, and that the OpenIFS construction does not in its smallest case, two layers ([details](docs/openifs-map.md#vertical)).
 
