@@ -26,8 +26,8 @@ example : grownIce (9 / 2) (grownIce (9 / 2) 1 (1 / 2)) (1 / 2) = grownIce (9 / 
   grownIce_add (by norm_num) (by norm_num) (by norm_num)
 example : 1 ≤ grownIce (9 / 2) 1 1 := le_grownIce (by norm_num) (by norm_num) (by norm_num)
 
-example : (1 / 2 : ℝ) < (0.666 * 0 * 900 + (1 / 2 : ℝ) ^ (0.666 : ℝ)) ^ (1.5 : ℝ) :=
-  lt_rounded (by norm_num) (by norm_num)
+example : (1 / 2 : ℝ) < (0.666 * 0 * 900 + (1 / 2) ^ (0.666 : ℝ)) ^ (1.5 : ℝ) :=
+  lt_rounded le_rfl (by norm_num) (by norm_num) (by norm_num)
 
 /-- At the top of a cloud with few crystals the factor is a little more than 1/2. -/
 example : topFactor (1 / 10) (1 / 2) = 11 / 20 := by norm_num [topFactor]
@@ -37,6 +37,11 @@ example := iceGrowth_mem (b := 1 / 2) (a := 9 / 2) (m := 1) (t := 1) (w := 2) (f
 
 /-- 2 above saturation, of which fast growth takes 1. The layer is then at saturation, which has risen by 1. -/
 example : snowGrowth 5 2 10 12 = 1 := by norm_num [snowGrowth]
-example : 10 + (2 - 1) * snowGrowth 5 2 10 12 ≤ 12 - snowGrowth 5 2 10 12 := snowGrowth_keeps_saturation (by norm_num)
+example : 0 ≤ snowGrowth 5 2 10 12 := snowGrowth_nonneg (by norm_num) (by norm_num) (by norm_num)
+example : 10 + (2 - 1) * snowGrowth 5 2 10 12 ≤ 12 - snowGrowth 5 2 10 12 :=
+  snowGrowth_keeps_saturation (by norm_num) (by norm_num) (by norm_num) le_rfl
+
+/-- **With more warming than the limit assumes, the layer ends below saturation.** -/
+example : 12 - snowGrowth 5 2 10 12 < 10 + (2.1 - 1) * snowGrowth 5 2 10 12 := by norm_num [snowGrowth]
 
 end BjerknesTest.VapourGrowth
