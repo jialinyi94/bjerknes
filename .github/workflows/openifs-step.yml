@@ -1,4 +1,4 @@
-name: One step of OpenIFS
+name: Two steps of OpenIFS
 on:
   push:
     branches: [main]
