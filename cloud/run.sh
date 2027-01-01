@@ -8,5 +8,5 @@ bash cloud/build.sh "$work/build"
 mkdir -p "$work/double" "$work/single"
 "$work/build/double/driver" "$work/build/data" "$work/double" compare
 "$work/build/single/driver" "$work/build/data" "$work/single"
-lake build Bjerknes.Physics.HumidityBorrowing Bjerknes.Numeric.Comparison Bjerknes.Numeric.FixedPoint
+lake build Bjerknes.Physics.HumidityBorrowing Bjerknes.Numeric.Comparison Bjerknes.Numeric.CloudFormulas
 lake env lean --run cloud/Cloud.lean "$work/double/cloud.out" | tee "$work/results.md"
