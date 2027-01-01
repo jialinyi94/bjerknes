@@ -89,16 +89,14 @@ D3 to D6 were checked numerically before being listed here, D4 to D6 on columns 
 
 ### Last item: a different discretisation
 
-Replace constant T in each layer by T linear in pressure, keeping the layer mean T[k] and taking the slope from neighbouring layers. Define φ[k] as the mass-weighted mean of φ over the layer. Assume p[0] > 0 and at least two layers. To prove:
+Replace constant T in each layer by T linear in pressure, keeping the layer mean T[k] and taking the slope from neighbouring layers. Define φ[k] as the mass-weighted mean of φ over the layer. Assume p[0] > 0 and at least two layers. Proved in `LinearLayer.lean`:
 
 - **N1.** The column energy identity (second form of D6) still holds exactly.
 - **N2.** If T is linear in pressure, the new half-level values are exact, while the old ones have a non-zero error whenever the slope is non-zero.
 
-In a numerical trial with T proportional to p^0.19, the largest half-level error fell from 2273 to 727 J kg⁻¹ with 40 layers, and from 590 to 84 with 80. N1 and N2 do not show that the new scheme is better inside a full model: φ then depends on neighbouring layers, so vertical motion and the pressure gradient would need matching changes. If the proof fails, we record what was tried.
+In a numerical trial with T proportional to p^0.19, the largest half-level error fell from 2273 to 727 J kg⁻¹ with 40 layers, and from 590 to 84 with 80. N1 and N2 do not show that the new scheme is better inside a full model: φ then depends on neighbouring layers, so vertical motion and the pressure gradient would need matching changes. N3 works out the first of these; the second is open.
 
-Optional, if it stays short:
-
-- **N3, matching vertical motion.** In both schemes φ is linear in temperature, φ = φₛ + G T. Hence Σ φ[k] D[k] = φₛ Σ D[k] + Σ T[k] (Gᵀ D)[k], and D4 is the case where G comes from δ and α. Writing out Gᵀ for the new scheme gives the vertical-motion term that must go with it.
+- **N3, matching vertical motion.** In both schemes φ is linear in temperature, φ = φₛ + G T. Hence Σ φ[k] D[k] = φₛ Σ D[k] + Σ T[k] (Gᵀ D)[k], and D4 is the case where G comes from δ and α. The theorem writes out Gᵀ D for the new scheme: the term OpenIFS uses, plus slope terms from neighbouring layers.
 
 ## 5. Comparison with Fortran
 
@@ -127,7 +125,9 @@ Bjerknes/Column/Derivation.lean      D1
 Bjerknes/Column/Order.lean           D2
 Bjerknes/Column/Isothermal.lean      D3
 Bjerknes/Column/Conservation.lean    D4, D5, D6
-Bjerknes/Column/LinearLayer.lean     N1, N2
+Bjerknes/Column/LinearLayer.lean     N1, N2, N3
+Bjerknes/Column/Enclosure.lean       executable bounds for the discrete column
+Bjerknes/Numeric/Bounds.lean         rational intervals
 Bjerknes/Numeric/LogBounds.lean      rational bounds for the logarithm
 BjerknesTest/                        one example file per topic, axiom audit
 compare/                             Fortran driver, stand-ins, scripts, results

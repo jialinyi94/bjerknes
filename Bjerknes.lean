@@ -6,6 +6,7 @@ public import Bjerknes.Column.Defs
 public import Bjerknes.Column.Derivation
 public import Bjerknes.Column.Enclosure
 public import Bjerknes.Column.Isothermal
+public import Bjerknes.Column.LinearLayer
 public import Bjerknes.Column.Order
 public import Bjerknes.Numeric.Bounds
 public import Bjerknes.Numeric.LogBounds
