@@ -84,6 +84,10 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
       let moist (k : ℕ) : Bool := (adjusted[k]!)[1]!.raw != 0
       acts := acts.modify (n - 1) (· + ((List.range levels).filter moist).length)
       for (v, j) in names.zipIdx do
+        let ten ← d.values path s!"ten{n}{v}" c 0 levels
+        check rows path "STATE_INCREMENT" "sum after `SLTEND`" (← d.values path s!"sum{n}{v}" c 0 levels)
+          ((Array.range levels).map fun k => processes dt (before[j]!)[k]! (sums[j]!)[k]! [fun _ => ten[k]!]) fun k =>
+            2 * u * (float (sums[j]!)[k]! + float ten[k]!)
         let change (k : ℕ) : ℚ := match j with
           | 2 => (adjusted[k]!)[0]!.toRat
           | 3 => (adjusted[k]!)[1]!.toRat
@@ -92,7 +96,6 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
           | 7 => (adjusted[k]!)[4]!.toRat
           | _ => 0
         let vapour (k : ℕ) := float ((before[3]!)[k]! / dt)
-        let got ← d.values path s!"ten{n}{v}" c 0 levels
         let want := (Array.range levels).map fun k => (added[j]!)[k]! + change k / dt
         let estimate (k : ℕ) : Float :=
           let check : Float := if change k == 0 then 0 else match j with
@@ -100,7 +103,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
             | 4 => 200 * u / toFloat dt
             | _ => 200 * u * vapour k
           8 * u * (sizes[j]!)[k]! + check
-        rates := rates.modify j fun (x, y, z) => (x ++ got, y ++ want, z ++ (Array.range levels).map estimate)
+        rates := rates.modify j fun (x, y, z) => (x ++ ten, y ++ want, z ++ (Array.range levels).map estimate)
   for (what, j) in ["wind", "wind", "temperature", "vapour", "cloudy area", "ozone", "liquid", "ice", "rain and snow",
       "rain and snow"].zipIdx do
     let (got, want, estimates) := rates[j]!

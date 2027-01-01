@@ -1,10 +1,10 @@
-! Call the routines that couple the physics of OpenIFS to its dynamics, one after the other as in a time step. Written
-! for this project. Usage: driver DATA_DIR OUTPUT_FILE. DATA_DIR holds the files of data.sha256, which belong to
+! Call the routines that couple the physics of OpenIFS to its dynamics, in the order of a time step. Written for this
+! project. Usage: driver DATA_DIR OUTPUT_FILE. DATA_DIR holds the files of data.sha256, which belong to
 ! ecmwf-ifs/dwarf-p-cloudsc: 100 columns with 137 levels in binary64.
 !
 ! The state is that of the data. The rates of the dynamics and of the processes are made up from the data. Variables:
-! 1 u, 2 v, 3 T, 4 vapour, 5 cloudy area, 6 ozone, 7 liquid, 8 ice, 9 rain, 10 snow. The data have no wind and no ozone;
-! other fields take their place. Double precision only.
+! 1 u, 2 v, 3 T, 4 vapour, 5 cloudy area, 6 ozone, 7 liquid, 8 ice, 9 rain, 10 snow. The data have no wind, no
+! ozone and no rain; other fields take their place. Double precision only.
 program driver
   use, intrinsic :: iso_fortran_env, only : int64
   use parkind1, only : jpim, jprb
@@ -88,6 +88,15 @@ program driver
       x(:,:m%yrml_phy_ec%yrecldp%ncldtop+3,3) = 165.0_jprb
     end if
     call rates_of_data
+    ! The buffers that the dynamics interpolates are zero before the physics is added. Here the departure point is the
+    ! arrival point of the step before.
+    pdep = 0.0_jprb; gdep = 0.0_jprb
+    call put2('slow'//tag, saved)
+    call gpaddslphy(g, m%yrml_phy_g%yrslphy, m%yrml_gconf%ygfl, n == 1, 1, nc, dt, saved(:,:,1:3), saved(:,:,4:6), &
+      & pdep(:,:,1), pdep(:,:,2), pdep(:,:,3), gdep)
+    departure = 0.0_jprb
+    departure(:,:,1:3) = pdep; departure(:,:,4:6) = gdep
+    call put2('dep'//tag, departure)
     ! What the dynamics gives for the end of the step.
     y = x + dt * dyn
     call put2('old'//tag, x); call put2('new'//tag, y)
@@ -102,18 +111,11 @@ program driver
     call state_update(m%yrml_phy_mf%yrphy2, dims, old, total, now)
     call from_state(now, change)
     call put2('now'//tag, change)
-    ! The buffers that the dynamics interpolates are zero before the physics is added. Here the departure point is the
-    ! arrival point of the step before.
-    pdep = 0.0_jprb; gdep = 0.0_jprb
-    call put2('slow'//tag, saved)
-    call gpaddslphy(g, m%yrml_phy_g%yrslphy, m%yrml_gconf%ygfl, n == 1, 1, nc, dt, saved(:,:,1:3), saved(:,:,4:6), &
-      & pdep(:,:,1), pdep(:,:,2), pdep(:,:,3), gdep)
-    departure = 0.0_jprb
-    departure(:,:,1:3) = pdep; departure(:,:,4:6) = gdep
-    call put2('dep'//tag, departure)
     extra = 0.0_jprb
     call sltend_arrays
-    call put2('ten'//tag, change)
+    call process(change, 'ten')
+    call from_state(total, y)
+    call put2('sum'//tag, y)
     saved = 0.0_jprb
     saved(:,:,1:3) = psave; saved(:,:,4:6) = gsave
     call put2('sav'//tag, saved)
@@ -153,6 +155,7 @@ contains
     s(:,:,1) = 10.0_jprb * field('PVERVEL'); s(:,:,2) = field('PAP') / 1.0e4_jprb
     s(:,:,3) = field('PT'); s(:,:,4) = field('PQ'); s(:,:,5) = field('PA'); s(:,:,6) = 1.0e-3_jprb * field('PQ')
     s(:,:,7:10) = clv(:,:,1:4)
+    s(:,:,9) = 0.5_jprb * s(:,:,10)
   end subroutine state_of_data
 
   ! All rates of the data together are shared out among the dynamics and four processes. Of the saturation adjustment
@@ -160,19 +163,21 @@ contains
   ! liquid and the like.
   subroutine rates_of_data
     real(kind=jprb) :: cld(nc,nl,5)
-    real(kind=jprb) :: r(nc,nl,nv)
+    real(kind=jprb) :: r(nc,nl,nv), heating(nc,nl)
     integer(kind=jpim) :: i, k
     call get('TENDENCY_TMP_CLD', cld)
-    r(:,:,1) = field('PVERVEL') / 1.0e3_jprb; r(:,:,2) = field('PHRSW'); r(:,:,3) = field('TENDENCY_TMP_T')
+    r(:,:,1) = field('PVERVEL') / 1.0e3_jprb; r(:,:,2) = field('PHRLW'); r(:,:,3) = field('TENDENCY_TMP_T')
     r(:,:,4) = field('TENDENCY_TMP_Q'); r(:,:,5) = field('TENDENCY_TMP_A')
     r(:,:,6) = 1.0e-3_jprb * field('TENDENCY_TMP_Q')
     r(:,:,7:10) = cld(:,:,1:4)
+    r(:,:,9) = 0.3_jprb * r(:,:,7)
+    heating = field('PHRSW') + field('PHRLW')
     do k = 1, nl
       do i = 1, nc
         dyn(i,k,:) = r(i,k,:) * (0.5_jprb + 0.1_jprb * mod(i + k, 3))
         vdf(i,k,:) = r(i,k,:) * (0.3_jprb - 0.1_jprb * mod(i + 2 * k, 5))
         rad(i,k,:) = 0.0_jprb
-        rad(i,k,3) = r(i,k,2) * n
+        rad(i,k,3) = heating(i,k) * n
         conv(i,k,:) = r(i,k,:) * (0.1_jprb * n + 0.07_jprb * mod(i + k, 4))
         sat(i,k,:) = r(i,k,:) * (0.2_jprb - 0.03_jprb * mod(k, 7))
       end do
