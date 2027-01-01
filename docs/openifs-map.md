@@ -110,6 +110,10 @@ For empirical formulas we give definitions and prove conservation, non-negativit
 | Cloud | Total water and energy conserved; no negative water; the implicit solve has one solution | `CLOUDSC` exists as a separate public program (`ecmwf-ifs/dwarf-p-cloudsc`) | One routine of 4,303 lines |
 | Surface | Water and energy budgets of soil, snow and lakes close; tile fractions sum to one | One component at a time | Many small schemes with their own corrections |
 
+**Cloud and humidity.** What is done so far:
+
+- **Negative humidity** (`QNEGAT`; `Bjerknes/Physics/HumidityBorrowing.lean`). **Proved:** afterwards no layer is below the minimum. The column gains exactly what the bottom layer needs, which the routine creates from nothing. This amount is the largest shortage of a block of layers that ends at the bottom. So water can be created although the layers above have plenty, but no repair that moves water only upwards creates less. The routine leaves temperature and the surface flux as they are. It runs at the end of the physics (`LEQNGT`). An option that is off by default, `LECLIPQT0`, also applies it to the state before the physics.
+
 ### Waves
 
 The wave model carries an energy spectrum over frequency and direction at every sea point. It moves the energy along, then adds sources and sinks.
@@ -137,7 +141,7 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 |---|---:|---:|---:|---:|
 | Step, dynamical core | 75 | 66 | 61 | 42 |
 | Setup operators | 28 | 19 | 18 | 7 |
-| Step, physics | 170 | 0 | 0 | 0 |
+| Step, physics | 170 | 1 | 1 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
 

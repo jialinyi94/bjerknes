@@ -42,6 +42,7 @@ public import Bjerknes.Numeric.Bounds
 public import Bjerknes.Numeric.Comparison
 public import Bjerknes.Numeric.FixedPoint
 public import Bjerknes.Numeric.LogBounds
+public import Bjerknes.Physics.HumidityBorrowing
 public import Bjerknes.Spectral.Belousov
 public import Bjerknes.Spectral.CosineSeries
 public import Bjerknes.Spectral.Epsilon
