@@ -1,0 +1,221 @@
+! Call some routines of the cloud scheme of OpenIFS on a state of the atmosphere. Written for this project.
+! Usage: driver DATA_DIR OUTPUT_DIR [compare]. DATA_DIR holds the files of data.sha256, which belong to
+! ecmwf-ifs/dwarf-p-cloudsc: 100 columns with 137 levels in binary64. With "compare" the program writes
+! text for Cloud.lean. It always writes the results of CLOUD_SATADJ.
+program driver
+  use, intrinsic :: iso_fortran_env, only : int64, real64
+  use parkind1, only : jpim, jprb
+  use yomcst, only : rg, retv
+  use yoethf, only : r2es, ralvdcp, ralsdcp
+  use yoecldp, only : tecldp
+  use yoephli, only : tephli
+  use yoecumf, only : tecumf
+  use yoephy, only : tephy
+  use yoecnd, only : tecnd
+  use spp_mod, only : tspp_config
+  implicit none
+#include "cloud_supersatcheck.intfb.h"
+  interface
+    subroutine qnegat(ydecnd, kidia, kfdia, klon, klev, ptsphy, pqm, pqe, presh, pfcqng, pitend)
+      use parkind1, only : jpim, jprb
+      use yoecnd, only : tecnd
+      type(tecnd), intent(inout) :: ydecnd
+      integer(kind=jpim), intent(in) :: klon, klev, kidia, kfdia
+      real(kind=jprb), intent(in) :: ptsphy, pqm(klon,klev), presh(klon,0:klev)
+      real(kind=jprb), intent(out) :: pqe(klon,klev)
+      real(kind=jprb), intent(inout) :: pfcqng(klon,0:klev)
+      real(kind=jprb), optional, intent(in) :: pitend(klon,klev)
+    end subroutine qnegat
+  end interface
+  integer(kind=jpim), parameter :: nc = 100, nl = 137
+  real(kind=jprb), parameter :: dt = 3600.0_jprb
+  type(tecldp) :: cld
+  type(tephli) :: phli
+  type(tecumf) :: cumf
+  type(tephy) :: phy
+  type(tecnd) :: cnd
+  type(tspp_config) :: spp
+  real(kind=real64), dimension(nc,nl) :: l8, i8, dl8, di8
+  real(kind=real64) :: clv(nc,nl,5), tclv(nc,nl,5)
+  real(kind=jprb), dimension(nc,nl) :: t, q, a, p, tt, qt, at, sw, lw, mu, md, w, zero, qs
+  real(kind=jprb), dimension(nc,nl) :: ot, oq, oa, ol, oi, tc, qc, ac, cl, ci
+  real(kind=jprb) :: ph(nc,nl+1), flux(nc,0:nl), none4(nc,nl,4), extra(nc,nl,1), pattern(nc,1)
+  integer(kind=jpim) :: ktype(nc), k, c, n, m, u
+  character(len=512) :: dir, out, arg
+  character(len=1) :: tag
+
+  call get_command_argument(1, dir)
+  call get_command_argument(2, out)
+  call get_command_argument(3, arg)
+  t = field('PT'); q = field('PQ'); a = field('PA'); p = field('PAP')
+  tt = field('TENDENCY_TMP_T'); qt = field('TENDENCY_TMP_Q'); at = field('TENDENCY_TMP_A')
+  sw = field('PHRSW'); lw = field('PHRLW'); mu = field('PMFU'); md = field('PMFD'); w = field('PVERVEL')
+  dl8 = field('PDYNL'); di8 = field('PDYNI')
+  block
+    real(kind=real64) :: ph8(nc,nl+1)
+    call get('PAPH', ph8, size(ph8))
+    ph = real(ph8, jprb)
+  end block
+  call get('PCLV', clv, size(clv))
+  call get('TENDENCY_TMP_CLD', tclv, size(tclv))
+  l8 = clv(:,:,1); i8 = clv(:,:,2)
+  zero = 0.0_jprb; none4 = 0.0_jprb; extra = 0.0_jprb; pattern = 0.0_jprb; ktype = 0
+  cld%rssicefactor = min(dt / cld%rkooptau, 1.0_jprb)
+  cld%ncldtop = 2
+  do k = nl, 2, -1
+    if (p(1,k) > 100.0_jprb) cld%ncldtop = k
+  end do
+
+  if (arg == 'compare') then
+    open(newunit=u, file=trim(out)//'/cloud.out', action='write', status='replace')
+    call put('const', 0, 0, retv); call put('const', 1, 0, r2es); call put('const', 2, 0, ralvdcp)
+    call put('const', 3, 0, ralsdcp); call put('const', 4, 0, cld%rssicefactor); call put('const', 5, 0, rg)
+    call put('const', 6, 0, dt); call put('const', 7, 0, cnd%repqmi)
+    call put2('p', p); call put2('t', t)
+    call satur(1, nc, nc, 1, nl, .false., p, t, qs, 2)
+    call put2('qs', qs)
+    call satur(1, nc, nc, 1, nl, .false., p, t, qs, 1)
+    call put2('qscu', qs)
+    ! 1: the state after all processes before the cloud scheme. 2: the same much warmer and moister. 3: only moister.
+    ! 4: made up, for the limits in the routine.
+    do n = 1, 4
+      ac = a + dt * at
+      tc = t + dt * tt; qc = q + dt * qt
+      if (n == 2) then
+        tc = tc + 20.0_jprb; qc = 5.0_jprb * qc
+      else if (n == 3) then
+        qc = 1.5_jprb * qc
+      else if (n == 4) then
+        call limits
+      end if
+      write(tag, '(i1)') n
+      call put2('tc'//tag, tc); call put2('qc'//tag, qc); call put2('ac'//tag, ac)
+      do m = 1, 2
+        do k = 1, nl
+          call cloud_supersatcheck(cld, 1, nc, nc, nl, m, tc(:,k), qc(:,k), ac(:,k), p(:,k), ph(:,nl+1), ot(:,k), &
+            & oq(:,k), oa(:,k), ol(:,k), oi(:,k))
+        end do
+        write(arg, '(2i1)') n, m
+        call put2('dT'//trim(arg), ot); call put2('dQ'//trim(arg), oq); call put2('dA'//trim(arg), oa)
+        call put2('dL'//trim(arg), ol); call put2('dI'//trim(arg), oi)
+      end do
+    end do
+    call satur(1, nc, nc, 1, nl, .false., p, t + 20.0_jprb, qs, 2)
+    call put2('twarm', t + 20.0_jprb); call put2('qswarm', qs)
+    ! 1: humidity becomes negative in every third layer. 2: in three layers of every seven, while the layer below them
+    ! stays above the minimum until it gives water to them; in half of the columns in all of the lowest 20 layers.
+    call put2('q', q); call put2('dp', ph(:,2:) - ph(:,:nl))
+    do n = 1, 2
+      do k = 1, nl
+        do c = 1, nc
+          qt(c,k) = 0.0_jprb
+          if (n == 1) then
+            if (mod(c + k, 3) == 0) qt(c,k) = -1.5_jprb * q(c,k) / dt
+          else if (mod(c + k, 7) < 3 .or. (k > nl - 20 .and. mod(c, 2) == 0)) then
+            qt(c,k) = -1.1_jprb * q(c,k) / dt
+          else if (mod(c + k, 7) == 3) then
+            qt(c,k) = -0.95_jprb * q(c,k) / dt
+          end if
+        end do
+      end do
+      flux = 0.0_jprb
+      call qnegat(cnd, 1, nc, nc, nl, dt, q, oq, ph, flux, qt)
+      write(tag, '(i1)') n
+      call put2('e'//tag, qt); call put2('repair'//tag, oq); call put2('flux'//tag, flux(:,1:))
+    end do
+    close(u)
+    qt = field('TENDENCY_TMP_Q')
+  end if
+
+  ! Case 1: the rates of cloud water and ice as they are in the data. Case 2: only the part from the dynamics, converted
+  ! from new values as in GPMKTEND.
+  open(newunit=u, file=trim(out)//'/satadj.bin', access='stream', form='unformatted', action='write', status='replace')
+  do n = 1, 2
+    if (n == 1) then
+      cl = real(tclv(:,:,1), jprb); ci = real(tclv(:,:,2), jprb)
+    else
+      cl = (real(max(0.0_real64, l8 + dt * dl8), jprb) - real(l8, jprb)) * (1.0_jprb / dt)
+      ci = (real(max(0.0_real64, i8 + dt * di8), jprb) - real(i8, jprb)) * (1.0_jprb / dt)
+    end if
+    call cloud_satadj(cld, phli, cumf, phy, spp, 1, nc, nc, nl, ktype, dt, p, ph, t, q, a, real(l8, jprb), &
+      & real(i8, jprb), tt, qt, at, cl, ci, sw, lw, zero, zero, mu, md, none4, w, pattern, ot, oq, oa, ol, oi, extra, 1)
+    write(u) real(ot, real64), real(oq, real64), real(oa, real64), real(ol, real64), real(oi, real64)
+  end do
+  close(u)
+
+contains
+
+  ! Six kinds of columns: colder than 160 K; cloudy area below 0; cloudy area above 1; a little colder than -38 C, so that
+  ! the condensation warms the air beyond it; pressure so low that the cap of the ratio of the pressures acts; humidity
+  ! above saturation by less and by more than ZEPSEC.
+  subroutine limits
+    integer(kind=jpim) :: i, j
+    do j = 1, nl
+      do i = 1, nc
+        select case (mod(i, 6))
+        case (0)
+          tc(i,j) = 150.0_jprb; ac(i,j) = 0.3_jprb; qc(i,j) = 1.0e-3_jprb
+        case (1)
+          tc(i,j) = tc(i,j) + 20.0_jprb; ac(i,j) = -0.1_jprb; qc(i,j) = 5.0_jprb * qc(i,j)
+        case (2)
+          tc(i,j) = tc(i,j) + 20.0_jprb; ac(i,j) = 1.2_jprb; qc(i,j) = 5.0_jprb * qc(i,j)
+        case (3)
+          tc(i,j) = 235.0_jprb; ac(i,j) = 0.2_jprb
+        case (4)
+          tc(i,j) = 265.0_jprb; ac(i,j) = 0.5_jprb
+        case (5)
+          tc(i,j) = 230.0_jprb; ac(i,j) = 1.0_jprb
+        end select
+      end do
+    end do
+    call satur(1, nc, nc, 1, nl, .false., p, tc, qs, 2)
+    do j = 1, nl
+      do i = 1, nc
+        select case (mod(i, 6))
+        case (3)
+          qc(i,j) = 3.0_jprb * qs(i,j)
+        case (4)
+          qc(i,j) = 1.2_jprb * qs(i,j)
+        case (5)
+          qc(i,j) = 0.5_jprb * qs(i,j)
+          if (p(i,j) > 5.0e4_jprb) qc(i,j) = qs(i,j) + merge(5.0e-15_jprb, 5.0e-8_jprb, mod(j, 2) == 0)
+        end select
+      end do
+    end do
+  end subroutine limits
+
+  subroutine get(name, x, n)
+    character(len=*), intent(in) :: name
+    integer, intent(in) :: n
+    real(kind=real64), intent(out) :: x(n)
+    integer :: v
+    open(newunit=v, file=trim(dir)//'/input_'//name//'.dat', access='stream', form='unformatted', action='read', &
+      & status='old')
+    read(v) x
+    close(v)
+  end subroutine get
+
+  function field(name) result(x)
+    character(len=*), intent(in) :: name
+    real(kind=real64) :: x(nc,nl)
+    call get(name, x, size(x))
+  end function field
+
+  subroutine put(name, k, c, x)
+    character(len=*), intent(in) :: name
+    integer(kind=jpim), intent(in) :: k, c
+    real(kind=jprb), intent(in) :: x
+    write(u, '(a,2(1x,i0),1x,z16.16)') name, k, c, transfer(real(x, real64), 0_int64)
+  end subroutine put
+
+  subroutine put2(name, x)
+    character(len=*), intent(in) :: name
+    real(kind=jprb), intent(in) :: x(nc,nl)
+    integer(kind=jpim) :: k, c
+    do c = 1, nc
+      do k = 1, nl
+        call put(name, k - 1, c, x(c,k))
+      end do
+    end do
+  end subroutine put2
+end program driver
