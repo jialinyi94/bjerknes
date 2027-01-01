@@ -34,6 +34,13 @@ example : environment (1 / 10 ^ 14) (9 / 10) 10 8 < (0 : ℚ) :=
 example : erosion (1 / 10 ^ 14) (1 / 2) (1 / 100) 2 10 8 (1 / 10) = (1 / 100 : ℚ) := by
   norm_num [erosion, mixed, environment, evaporationLimit]
 
+/-- With a rate of 2 and more water in the cloud, the limit of saturation acts. -/
+example : erosion (1 / 10 ^ 14) (1 / 2) 2 2 10 8 3 = evaporationLimit 2 10 (8 : ℚ) := by
+  norm_num [erosion, mixed, environment, evaporationLimit]
+
+example : erosion (1 / 10 ^ 14) (1 / 2) 2 2 10 8 3 ≤ evaporationLimit 2 10 (8 : ℚ) := erosion_le_limit
+example : mixed (1 / 10 ^ 14) 1 10 8 = (0 : ℚ) := mixed_overcast
+
 example : areaAfterErosion (1 / 100) (1 / 2) (1 / 10) (1 / 100) = (19 / 40 : ℚ) := by norm_num [areaAfterErosion]
 
 example := erosion_mem (ε := (1 / 10 ^ 14 : ℚ)) (a := 1 / 2) (b := 1 / 100) (k := 2) (s := 10) (q := 8) (w := 1 / 10)

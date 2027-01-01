@@ -1,5 +1,6 @@
 module
 
+public import Bjerknes.Physics.PrecipitationEvaporation
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
@@ -18,19 +19,23 @@ Turbulence mixes cloud with drier air around it, and some of the cloud evaporate
   product is how far the mean humidity is from saturation**, unless the cloud covers all but 1e-14 of the layer. So
   before the limits, what evaporates is proportional to the cloud cover and to this distance, and the clear part drops
   out. In a layer that is covered completely there is no erosion (`mixed_overcast`).
-* `environment_neg_iff`: the humidity outside the cloud that this takes for granted is negative when the mean humidity
-  is less than the cloud cover times the humidity at saturation. The code does not exclude this.
-* `erosion_mem`, `erosion_le_limit`: no more evaporates than there is, nor more than brings the layer to saturation.
+* `environment_neg_iff`: the humidity outside the cloud that this implies is negative when the mean humidity is less
+  than the cloud cover times the humidity at saturation. The code does not exclude this.
+* `erosion_mem`, `erosion_le_limit`: no more evaporates than there is, nor more than brings the layer to saturation,
+  with the latent heat of mixed liquid and ice. With the default settings only the largest of the rates, that near
+  shallow or mid-level convection, can reach this limit in a step of 3600 s.
 * `area_mem_erosion`, `inCloud_le`: where the cloud covers at least 1 % of the layer, erosion removes at most half of
   the cover, and does not increase the water per area of cloud. **If all the water evaporates, half of the cover
   remains** (`area_dry`). The program removes cloud without water when it next starts the scheme.
 
-The last limit, `ZEVAPLIMMIX`, takes the humidity from before the step. Other evaporation in the same step has the same
-limit: in 3.3, that of liquid and of ice that sink around convection.
+The limit of saturation, `ZEVAPLIMMIX`, takes the humidity from the start of the scheme. With the default settings two
+other amounts have the same limit: in 3.3, the evaporation of liquid and of ice that sink around convection. Rain and
+snow have their own limits from the same humidity (`PrecipitationEvaporation`).
 * `together_le`: `n` such amounts leave the layer above saturation by at most `n - 1` times its distance from
-  saturation before the step, after the cooling, to first order in the change of temperature. **The bound is reached**
+  saturation at the start, after the cooling, to first order in the change of temperature. **The bound is reached**
   if each is at its limit (`together_eq`). So each alone stops at saturation (`n = 1`), but not all together. The check
-  at the end of the scheme (`SupersaturationCheck`) then condenses vapour again.
+  at the end of the scheme (`SupersaturationCheck`) condenses this again above 0 °C. Below, it allows some
+  supersaturation outside the cloud, so part or all of it can remain.
 
 The rate and the factors by which convection increases it are empirical; here they are any number that is not negative.
 The stochastic perturbation of the rate, off by default, only changes this number. The arithmetic is exact.
@@ -41,10 +46,6 @@ The stochastic perturbation of the rate, off by default, only changes this numbe
 namespace Bjerknes.Physics
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {ε m a b k s q w e : K}
-
-/-- `ZQE` in 3.4: the humidity outside the cloud, if there is saturation `s` inside. `q` is the mean humidity, `a` the
-cloud cover, and `ε` is 1e-14. In 4.15 the program also keeps it between 0 and `s` (`outside`). -/
-def environment (ε a s q : K) : K := (q - a * s) / max ε (1 - a)
 
 /-- The clear part of the layer times `ZE`, how far the air there is from saturation. -/
 def mixed (ε a s q : K) : K := (1 - a) * max (s - environment ε a s q) 0
