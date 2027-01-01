@@ -150,8 +150,7 @@ theorem analysis_synthesis_iff (hm : m ≤ N) (hN : N < H + H) :
   have h3 : 0 < ∑ j ∈ univ \ rows H K, latitudeWeight (H + H) j
       * (legendre m m (latitude (H + H) j) * legendre m m (latitude (H + H) j)) := by
     refine sum_pos (fun j _ => mul_pos (latitudeWeight_pos j) ?_) ⟨⟨0, by omega⟩, ?_⟩
-    · have := latitude_mem j
-      have := legendre_self_pos m (show latitude (H + H) j ^ 2 < 1 by nlinarith [this.1, this.2])
+    · have := legendre_self_pos m (sub_pos.1 (one_sub_latitude_sq_pos j))
       positivity
     · simp [rows]
       omega

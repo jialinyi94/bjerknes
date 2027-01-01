@@ -44,6 +44,9 @@ theorem shiftedEpsilon_zero : shiftedEpsilon m 0 = 0 := epsilon_self m
 theorem shiftedEpsilon_ne_zero (k : ℕ) (hk : 0 < k) : shiftedEpsilon m k ≠ 0 :=
   (epsilon_pos (by omega)).ne'
 
+theorem natDegree_legendrePoly_le (k : ℕ) : (legendrePoly m k).natDegree ≤ k :=
+  (natDegree_eq_of_degree_eq_some (degree_recPoly shiftedEpsilon_ne_zero k)).le
+
 theorem X_mul_legendrePoly (k : ℕ) : X * legendrePoly m k
     = C (shiftedEpsilon m (k + 1)) * legendrePoly m (k + 1) + C (shiftedEpsilon m k) * legendrePoly m (k - 1) :=
   X_mul_recPoly shiftedEpsilon_zero shiftedEpsilon_ne_zero k
@@ -255,7 +258,7 @@ private theorem epsilon_succ_mul_of_lt {n : ℕ} (h : n < m) (μ : ℝ) :
   · rw [e, epsilon_self, zero_mul]
   · rw [legendre_of_lt (by omega), mul_zero]
 
-private theorem epsilon_mul_pred (k : ℕ) (μ : ℝ) : epsilon m (m + k) * legendre m (m + k - 1) μ
+theorem epsilon_mul_pred (k : ℕ) (μ : ℝ) : epsilon m (m + k) * legendre m (m + k - 1) μ
     = shiftedEpsilon m k * (legendreScale m * √(1 - μ ^ 2) ^ m * (legendrePoly m (k - 1)).eval μ) := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp [shiftedEpsilon_zero]

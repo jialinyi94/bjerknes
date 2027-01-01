@@ -15,7 +15,8 @@ the implicit Coriolis terms.
 
 namespace Bjerknes.Spectral
 
-/-- `REPSNM` (`PRE_SULEG`) and `ZEPSI` (`SPCIMPFINIT`). -/
+/-- `REPSNM` (`PRE_SULEG`) and `ZEPSI` (`SPCIMPFINIT`). `PREPSNM` takes the values for one `m` and sets those for
+`n < m` to zero. They are never used. -/
 noncomputable def epsilon (m n : ℕ) : ℝ := √(((n : ℝ) ^ 2 - m ^ 2) / (4 * n ^ 2 - 1))
 
 variable {m n : ℕ}
