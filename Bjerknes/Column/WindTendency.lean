@@ -13,10 +13,16 @@ friction near the model top.
 * `kineticEnergy_tendency`: the Coriolis force does no work.
 * `kineticEnergy_tendency_le`: the friction never adds energy.
 
-By default on the unstretched sphere the friction slows only the eastward wind. It is on for at most
-91 levels (`LRFRIC`), and its coefficient `k` is zero below the top levels (`SURAYFRIC`); `k = 0` is
-the case without friction. The program returns each tendency with and without the Coriolis term;
-`f = 0` is the second (`PTNDU_NOC`), which `LATTEX` uses. `Gx`, `Gy` are `PSGRTL`, `PSGRTM` after the filter correction described in
+By default this friction is off, `k = 0`. It needs `LRFRIC`, which is on for at most 91 levels, and
+`LEGWWMS` off, but `LECMWF` turns that gravity-wave scheme on. When the friction is on, on the
+unstretched sphere, it slows only the eastward wind, and `k` is zero below the top levels
+(`SURAYFRIC`). `FSPGLH` applies a separate friction.
+
+The program returns each tendency with and without the Coriolis term; `f = 0` is the second
+(`PTNDU_NOC`). By default the step reads only the second, in `LATTEX`, which adds the Coriolis term
+itself. The theorems are about the tendency at one moment, not about a time step.
+
+`Gx`, `Gy` are `PSGRTL`, `PSGRTM` after the filter correction described in
 `Bjerknes.Column.PressureGradient`, and `f` is the Coriolis parameter.
 -/
 

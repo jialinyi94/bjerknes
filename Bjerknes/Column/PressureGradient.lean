@@ -44,7 +44,8 @@ namespace Bjerknes.Column
 
 open Finset
 
-/-- Surface pressure from its logarithm (`GP_SPV`). -/
+/-- Surface pressure from its logarithm (`GP_SPV`). The fields of the previous time step, which
+`GP_SPV` does not compute by default, are left out. -/
 noncomputable def surfacePressure (l : ℝ) : ℝ := Real.exp l
 
 /-- `COEFD` in `GPGRXYB`; times the gradient of surface pressure it is the gradient of `LNPR`. -/
