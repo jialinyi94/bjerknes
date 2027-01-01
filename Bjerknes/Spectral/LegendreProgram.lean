@@ -11,12 +11,19 @@ import Mathlib.Tactic.LinearCombination
 one latitude. It has three branches. In exact arithmetic each gives `legendre m n μ`:
 
 * `m = 0`, `legendre_order_zero`: the classical Legendre polynomials, then the normalisation.
-* `m = 1`, `legendre_order_one`: the derivative of these polynomials, away from the poles.
+* `m = 1`, `legendre_order_one`: the derivative of these polynomials.
 * `m ≥ 2`, `legendre_zero` to `legendre_three` and `legendre_step`: four explicit functions, then steps from `n`
   to `n + 2`. The program divides by `supolfC`, which is not zero (`supolfC_pos`).
 
-Not included: for `m ≥ 2` the program scales small numbers by `1e100` against underflow, and it replaces results
-that stay below the machine precision by the machine precision.
+The option `KCHEAP` only selects even steps, odd steps or both.
+
+Not included:
+
+* At a pole the program sets `μ = 1`, also at the south pole. So for `m = 0` and odd `n` it returns the value of the
+  north pole there.
+* For `m ≥ 2` the program multiplies very small numbers by `1e100` against underflow. A result that still carries
+  this factor at the end is divided by it, and is then replaced by the machine precision if it is smaller than
+  that. The test has no absolute value, so it also replaces every negative result of this kind.
 -/
 
 @[expose] public section
@@ -120,7 +127,7 @@ theorem legendre_zero (m : ℕ) (μ : ℝ) : legendre m m μ = legendreScale m *
 
 theorem legendre_one (m : ℕ) (μ : ℝ) :
     legendre m (m + 1) μ = legendreScale m * √(1 - μ ^ 2) ^ m * (√(2 * m + 3) * μ) := by
-  have h := mul_legendre (le_refl m) μ
+  have h := mul_legendre m m μ
   have h₃ : 0 < √(2 * m + 3 : ℝ) := Real.sqrt_pos.2 (by positivity)
   rw [epsilon_self, zero_mul, add_zero, epsilon_one, legendre_zero] at h
   field_simp at h
@@ -128,7 +135,7 @@ theorem legendre_one (m : ℕ) (μ : ℝ) :
 
 theorem legendre_two (m : ℕ) (μ : ℝ) : legendre m (m + 2) μ = legendreScale m * √(1 - μ ^ 2) ^ m
     * (√(2 * m + 5) / (√2 * √(2 * m + 2)) * ((2 * m + 3) * μ ^ 2 - 1)) := by
-  have h := mul_legendre (m := m) (n := m + 1) (by omega) μ
+  have h := mul_legendre m (m + 1) μ
   have h₂ : 0 < √(2 * m + 2 : ℝ) := Real.sqrt_pos.2 (by positivity)
   have h₃ : 0 < √(2 * m + 3 : ℝ) := Real.sqrt_pos.2 (by positivity)
   have h₅ : 0 < √(2 * m + 5 : ℝ) := Real.sqrt_pos.2 (by positivity)
@@ -140,7 +147,7 @@ theorem legendre_two (m : ℕ) (μ : ℝ) : legendre m (m + 2) μ = legendreScal
 
 theorem legendre_three (m : ℕ) (μ : ℝ) : legendre m (m + 3) μ = legendreScale m * √(1 - μ ^ 2) ^ m
     * (√(2 * m + 3) * √(2 * m + 7) / (√2 * √3 * √(2 * m + 2)) * (μ * ((2 * m + 5) * μ ^ 2 - 3))) := by
-  have h := mul_legendre (m := m) (n := m + 2) (by omega) μ
+  have h := mul_legendre m (m + 2) μ
   have h₂ : 0 < √(2 * m + 2 : ℝ) := Real.sqrt_pos.2 (by positivity)
   have h₃ : 0 < √(2 * m + 3 : ℝ) := Real.sqrt_pos.2 (by positivity)
   have h₅ : 0 < √(2 * m + 5 : ℝ) := Real.sqrt_pos.2 (by positivity)
@@ -164,9 +171,9 @@ parity. -/
 theorem legendre_step {n : ℕ} (h : m + 2 ≤ n) (μ : ℝ) : legendre m (n + 2) μ
     = ((μ * μ - supolfD m n) * legendre m n μ - supolfC m (n - 2) * legendre m (n - 2) μ) / supolfC m n := by
   obtain ⟨n, rfl⟩ : ∃ j, n = j + 2 := ⟨n - 2, by omega⟩
-  have h₀ := mul_legendre (m := m) (n := n + 1) (by omega) μ
-  have h₁ := mul_legendre (m := m) (n := n + 2) (by omega) μ
-  have h₂ := mul_legendre (m := m) (n := n + 3) (by omega) μ
+  have h₀ := mul_legendre m (n + 1) μ
+  have h₁ := mul_legendre m (n + 2) μ
+  have h₂ := mul_legendre m (n + 3) μ
   simp only [Nat.add_sub_cancel, show n + 2 - 1 = n + 1 by omega, show n + 3 - 1 = n + 2 by omega,
     show n + 1 + 1 = n + 2 by omega, show n + 2 + 1 = n + 3 by omega, show n + 3 + 1 = n + 4 by omega] at *
   have hc : supolfC m (n + 2) = epsilon m (n + 3) * epsilon m (n + 4) := supolfC_eq (by omega)
@@ -199,7 +206,7 @@ theorem legendre_order_zero (n : ℕ) (μ : ℝ) : legendre 0 n μ = bonnet μ n
       norm_num [legendreScale, bonnet] at this ⊢
       linarith
     | n + 2 =>
-      have h := mul_legendre (m := 0) (n := n + 1) (by omega) μ
+      have h := mul_legendre 0 (n + 1) μ
       rw [Nat.add_sub_cancel, he (n + 1), he n, ih n (by omega), ih (n + 1) (by omega)] at h
       have h₁ : 0 < √(2 * n + 1 : ℝ) := Real.sqrt_pos.2 (by positivity)
       have h₃ : 0 < √(2 * n + 3 : ℝ) := Real.sqrt_pos.2 (by positivity)
@@ -213,92 +220,94 @@ theorem legendre_order_zero (n : ℕ) (μ : ℝ) : legendre 0 n μ = bonnet μ n
       field_simp at h ⊢
       linear_combination -h + b * μ * bonnet μ (n + 1) * q₃
 
-/-- **The branch `m = 1` of `SUPOLF`.** -/
-theorem legendre_order_one (n : ℕ) {μ : ℝ} (hμ : μ ^ 2 < 1) : legendre 1 (n + 1) μ
-    = (n + 1) * (bonnet μ n - μ * bonnet μ (n + 1)) / √(1 - μ ^ 2) * √((2 * n + 3) / ((n + 1) * (n + 2))) := by
-  have h₀ : 0 < 1 - μ ^ 2 := by linarith
-  have hs := Real.sq_sqrt h₀.le
-  have hs' := Real.sqrt_pos.2 h₀
-  have he (n : ℕ) : epsilon 1 (n + 2) = √(n + 1) * √(n + 3) / (√(2 * n + 3) * √(2 * n + 5)) := by
-    have := epsilon_add_eq (m := 1) (j := n + 1) (x := √(n + 1) * √(n + 3) / (√(2 * n + 3) * √(2 * n + 5)))
-      (by omega) (by positivity) (by
-        rw [div_pow, mul_pow, mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity),
-          Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
+/-- `DFB(n + 1)`. -/
+private noncomputable def orderOneScale (n : ℕ) : ℝ := √((2 * n + 3) / ((n + 1) * (n + 2)))
+
+private theorem epsilon_mul_orderOneScale_succ (n : ℕ) :
+    (2 * n + 3) * (epsilon 1 (n + 2) * orderOneScale (n + 1)) = (n + 1) * orderOneScale n := by
+  have h : (0 : ℝ) ≤ (n + 1) / (2 * n + 3) := by positivity
+  have e : epsilon 1 (n + 2) * orderOneScale (n + 1) = (n + 1) / (2 * n + 3) * orderOneScale n := by
+    rw [epsilon, orderOneScale, orderOneScale, ← Real.sqrt_mul' _ (by positivity), ← Real.sqrt_sq h,
+      ← Real.sqrt_mul (by positivity), show (4 * ((n + 2 : ℕ) : ℝ) ^ 2 - 1) = (2 * n + 3) * (2 * n + 5) by
+        push_cast; ring]
+    push_cast
+    rw [show (2 * ((n : ℝ) + 1) + 3) = 2 * n + 5 by ring]
+    congr 1
+    field_simp
+    ring
+  rw [e]
+  field_simp
+
+private theorem epsilon_mul_orderOneScale (n : ℕ) :
+    (2 * n + 5) * (epsilon 1 (n + 2) * orderOneScale n) = (n + 3) * orderOneScale (n + 1) := by
+  have h : (0 : ℝ) ≤ (n + 3) / (2 * n + 5) := by positivity
+  have e : epsilon 1 (n + 2) * orderOneScale n = (n + 3) / (2 * n + 5) * orderOneScale (n + 1) := by
+    rw [epsilon, orderOneScale, orderOneScale, ← Real.sqrt_mul' _ (by positivity), ← Real.sqrt_sq h,
+      ← Real.sqrt_mul (by positivity), show (4 * ((n + 2 : ℕ) : ℝ) ^ 2 - 1) = (2 * n + 3) * (2 * n + 5) by
+        push_cast; ring]
+    push_cast
+    rw [show (2 * ((n : ℝ) + 1) + 3) = 2 * n + 5 by ring]
+    congr 1
+    field_simp
+    ring
+  rw [e]
+  field_simp
+
+private theorem legendre_one_mul_sqrt {μ : ℝ} (hμ : μ ^ 2 < 1) (n : ℕ) : legendre 1 (n + 1) μ * √(1 - μ ^ 2)
+    = (n + 1) * (bonnet μ n - μ * bonnet μ (n + 1)) * orderOneScale n := by
+  have hs := Real.sq_sqrt (show 0 ≤ 1 - μ ^ 2 by linarith)
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    match n with
+    | 0 =>
+      have := legendre_zero 1 μ
+      norm_num [legendreScale, bonnet, orderOneScale] at this ⊢
+      rw [this]
+      linear_combination √3 / √2 * hs
+    | 1 =>
+      have := legendre_one 1 μ
+      norm_num [legendreScale, bonnet, orderOneScale] at this ⊢
+      rw [this]
+      have h₂ : 0 < √(2 : ℝ) := by positivity
+      have h₃ : 0 < √(3 : ℝ) := by positivity
+      have q₃ := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
+      have q₆ : √(6 : ℝ) = √2 * √3 := by rw [← Real.sqrt_mul (by norm_num)]; norm_num
+      rw [q₆]
+      field_simp
+      linear_combination μ * (q₃ * (1 - μ ^ 2) + √3 ^ 2 * hs)
+    | n + 2 =>
+      have h := mul_legendre 1 (n + 2) μ
+      have i₀ := ih n (by omega)
+      have i₁ := ih (n + 1) (by omega)
+      have e₁ := epsilon_mul_orderOneScale_succ (n + 1)
+      have e₀ := epsilon_mul_orderOneScale n
+      have b₃ : bonnet μ (n + 3) = (2 * (n + 1 : ℕ) + 3) / ((n + 1 : ℕ) + 2) * μ * bonnet μ (n + 2)
+        - ((n + 1 : ℕ) + 1) / ((n + 1 : ℕ) + 2) * bonnet μ (n + 1) := rfl
+      have hX : (n + 2) * (n + 3) * (bonnet μ (n + 2) - μ * bonnet μ (n + 3))
+          = (2 * n + 5) * (n + 2) * μ * (bonnet μ (n + 1) - μ * bonnet μ (n + 2))
+            - (n + 1) * (n + 3) * (bonnet μ n - μ * bonnet μ (n + 1)) := by
+        rw [b₃, bonnet]
         push_cast
-        congr 1 <;> ring)
-    rwa [show 1 + (n + 1) = n + 2 by omega] at this
-  have key (n : ℕ) : legendre 1 (n + 1) μ * √(1 - μ ^ 2)
-      = (n + 1) * (bonnet μ n - μ * bonnet μ (n + 1)) * (√(2 * n + 3) / (√(n + 1) * √(n + 2))) := by
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      match n with
-      | 0 =>
-        have := legendre_zero 1 μ
-        norm_num [legendreScale, bonnet] at this ⊢
-        rw [this]
-        linear_combination √3 / √2 * hs
-      | 1 =>
-        have := legendre_one 1 μ
-        norm_num [legendreScale, bonnet] at this ⊢
-        rw [this]
-        have h₂ : 0 < √(2 : ℝ) := by positivity
-        have h₃ : 0 < √(3 : ℝ) := by positivity
-        have q₃ := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
         field_simp
-        linear_combination μ * (q₃ * (1 - μ ^ 2) + √3 ^ 2 * hs)
-      | n + 2 =>
-        have h := mul_legendre (m := 1) (n := n + 2) (by omega) μ
-        have i₀ := ih n (by omega)
-        have i₁ := ih (n + 1) (by omega)
-        have hx := he (n + 1)
-        have b₂ : bonnet μ (n + 2) = (2 * n + 3) / (n + 2) * μ * bonnet μ (n + 1)
-          - (n + 1) / (n + 2) * bonnet μ n := rfl
-        have b₃ : bonnet μ (n + 3) = (2 * (n + 1 : ℕ) + 3) / ((n + 1 : ℕ) + 2) * μ * bonnet μ (n + 2)
-          - ((n + 1 : ℕ) + 1) / ((n + 1 : ℕ) + 2) * bonnet μ (n + 1) := rfl
-        simp only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at hx i₁ b₃ ⊢
-        rw [show (n + 1 + 1 : ℝ) = n + 2 by ring, show (n + 1 + 3 : ℝ) = n + 4 by ring,
-          show (2 * (n + 1) + 3 : ℝ) = 2 * n + 5 by ring, show (2 * (n + 1) + 5 : ℝ) = 2 * n + 7 by ring] at hx
-        rw [show (n + 1 + 1 : ℝ) = n + 2 by ring, show (n + 1 + 2 : ℝ) = n + 3 by ring,
-          show (2 * (n + 1) + 3 : ℝ) = 2 * n + 5 by ring] at i₁ b₃
-        rw [show (n + 2 + 1 : ℝ) = n + 3 by ring, show (n + 2 + 2 : ℝ) = n + 4 by ring,
-          show (2 * (n + 2) + 3 : ℝ) = 2 * n + 7 by ring]
-        rw [show n + 2 - 1 = n + 1 by omega, he n, hx] at h
-        have p₁ : 0 < √(n + 1 : ℝ) := Real.sqrt_pos.2 (by positivity)
-        have p₂ : 0 < √(n + 2 : ℝ) := Real.sqrt_pos.2 (by positivity)
-        have p₃ : 0 < √(n + 3 : ℝ) := Real.sqrt_pos.2 (by positivity)
-        have p₄ : 0 < √(n + 4 : ℝ) := Real.sqrt_pos.2 (by positivity)
-        have r₃ : 0 < √(2 * n + 3 : ℝ) := Real.sqrt_pos.2 (by positivity)
-        have r₅ : 0 < √(2 * n + 5 : ℝ) := Real.sqrt_pos.2 (by positivity)
-        have r₇ : 0 < √(2 * n + 7 : ℝ) := Real.sqrt_pos.2 (by positivity)
-        have q₂ := Real.sq_sqrt (show (0 : ℝ) ≤ n + 2 by positivity)
-        have q₃ := Real.sq_sqrt (show (0 : ℝ) ≤ n + 3 by positivity)
-        have q₅ := Real.sq_sqrt (show (0 : ℝ) ≤ 2 * n + 5 by positivity)
-        have hX : (n + 2) * (n + 3) * (bonnet μ (n + 2) - μ * bonnet μ (n + 3))
-            = (2 * n + 5) * (n + 2) * μ * (bonnet μ (n + 1) - μ * bonnet μ (n + 2))
-              - (n + 1) * (n + 3) * (bonnet μ n - μ * bonnet μ (n + 1)) := by
-          rw [b₃, b₂]
-          field_simp
-          ring
-        generalize √(n + 1 : ℝ) = a₁ at *
-        generalize √(n + 2 : ℝ) = a₂ at *
-        generalize √(n + 3 : ℝ) = a₃ at *
-        generalize √(n + 4 : ℝ) = a₄ at *
-        generalize √(2 * n + 3 : ℝ) = c₃ at *
-        generalize √(2 * n + 5 : ℝ) = c₅ at *
-        generalize √(2 * n + 7 : ℝ) = c₇ at *
-        generalize bonnet μ n - μ * bonnet μ (n + 1) = X₀ at *
-        generalize bonnet μ (n + 1) - μ * bonnet μ (n + 2) = X₁ at *
-        generalize bonnet μ (n + 2) - μ * bonnet μ (n + 3) = X₂ at *
-        have h' := congrArg (· * √(1 - μ ^ 2)) h
-        simp only [add_mul, mul_assoc] at h'
-        rw [show n + 2 = n + 1 + 1 from rfl, i₁, i₀] at h'
-        change legendre 1 (n + 1 + 1 + 1) μ * √(1 - μ ^ 2) = _
-        generalize legendre 1 (n + 1 + 1 + 1) μ * √(1 - μ ^ 2) = Y at *
-        field_simp at h' ⊢
-        refine mul_left_cancel₀ (show (n + 2 : ℝ) ≠ 0 by positivity) ?_
-        linear_combination -h' - a₃ * a₄ * Y * q₂ + μ * (n + 2) * X₁ * c₇ * q₅ - (n + 1) * X₀ * c₇ * q₃
-          - c₇ * hX
-  rw [Real.sqrt_div (by positivity), Real.sqrt_mul (by positivity), div_mul_eq_mul_div, eq_div_iff hs'.ne']
-  exact key n
+        ring
+      simp only [show n + 2 - 1 = n + 1 by omega, show n + 2 + 1 = n + 3 by omega,
+        show n + 1 + 1 = n + 2 by omega] at h i₁ e₁ ⊢
+      push_cast at i₁ e₁ ⊢
+      refine mul_left_cancel₀ (mul_pos (show (0 : ℝ) < 2 * n + 5 by positivity)
+        (epsilon_pos (by omega : 1 < n + 3))).ne' ?_
+      linear_combination -(2 * n + 5) * √(1 - μ ^ 2) * h + (2 * n + 5) * μ * i₁
+        - (2 * n + 5) * epsilon 1 (n + 2) * i₀
+        - (n + 3) * (bonnet μ (n + 2) - μ * bonnet μ (n + 3)) * e₁
+        - (n + 1) * (bonnet μ n - μ * bonnet μ (n + 1)) * e₀ - orderOneScale (n + 1) * hX
+
+/-- **The branch `m = 1` of `SUPOLF`.** At the poles both sides are 0: Lean sets `x / 0 = 0`, and the program sets
+`DL1SITA = 0`. -/
+theorem legendre_order_one (n : ℕ) (μ : ℝ) : legendre 1 (n + 1) μ
+    = (n + 1) * (bonnet μ n - μ * bonnet μ (n + 1)) / √(1 - μ ^ 2) * √((2 * n + 3) / ((n + 1) * (n + 2))) := by
+  rcases lt_or_ge (μ ^ 2) 1 with h | h
+  · rw [div_mul_eq_mul_div, eq_div_iff (Real.sqrt_pos.2 (by linarith)).ne']
+    exact legendre_one_mul_sqrt h n
+  · rw [add_comm n 1, legendre_add, Real.sqrt_eq_zero'.2 (by linarith : 1 - μ ^ 2 ≤ 0)]
+    simp
 
 end Bjerknes.Spectral

@@ -3,8 +3,6 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.Tactic.ComputeDegree
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 
 /-!

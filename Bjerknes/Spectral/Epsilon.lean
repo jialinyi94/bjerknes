@@ -3,7 +3,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # The coefficients of the recurrence for the Legendre functions

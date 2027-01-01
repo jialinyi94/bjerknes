@@ -132,9 +132,6 @@ theorem halfIntegral_pos {f : ℝ[X]} (hf : f ≠ 0) (h : ∀ x ∈ Set.Icc (-1 
 /-- The value of the normalised Legendre function with `n = m` on the equator. -/
 noncomputable def legendreScale (m : ℕ) : ℝ := ∏ k ∈ range m, √((2 * k + 3) / (2 * k + 2))
 
-theorem legendreScale_pos (m : ℕ) : 0 < legendreScale m :=
-  prod_pos fun k _ => Real.sqrt_pos.2 (by positivity)
-
 theorem legendreScale_sq_mul (m : ℕ) : legendreScale m ^ 2 * halfIntegral ((1 - X ^ 2) ^ m) = 1 := by
   induction m with
   | zero =>
@@ -240,6 +237,12 @@ theorem integral_legendre_mul {a b : ℕ} (ha : m ≤ a) (hb : m ≤ b) :
   rw [e, weightedMean_mul]
   simp
 
+private theorem epsilon_succ_mul_of_lt {n : ℕ} (h : n < m) (μ : ℝ) :
+    epsilon m (n + 1) * legendre m (n + 1) μ = 0 := by
+  rcases eq_or_ne (n + 1) m with e | e
+  · rw [e, epsilon_self, zero_mul]
+  · rw [legendre_of_lt (by omega), mul_zero]
+
 private theorem epsilon_mul_pred (k : ℕ) (μ : ℝ) : epsilon m (m + k) * legendre m (m + k - 1) μ
     = shiftedEpsilon m k * (legendreScale m * √(1 - μ ^ 2) ^ m * (legendrePoly m (k - 1)).eval μ) := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
@@ -247,8 +250,11 @@ private theorem epsilon_mul_pred (k : ℕ) (μ : ℝ) : epsilon m (m + k) * lege
   · rw [show m + k - 1 = m + (k - 1) by omega, legendre_add, shiftedEpsilon]
 
 /-- **The recurrence**: multiplication by the sine of latitude. -/
-theorem mul_legendre {n : ℕ} (h : m ≤ n) (μ : ℝ) : μ * legendre m n μ
+theorem mul_legendre (m n : ℕ) (μ : ℝ) : μ * legendre m n μ
     = epsilon m (n + 1) * legendre m (n + 1) μ + epsilon m n * legendre m (n - 1) μ := by
+  rcases lt_or_ge n m with h | h
+  · rw [epsilon_succ_mul_of_lt h, legendre_of_lt h, legendre_of_lt (by omega)]
+    simp
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
   have r := congrArg (eval μ) (X_mul_legendrePoly (m := m) k)
   simp only [eval_mul, eval_X, eval_add, eval_C] at r
@@ -256,9 +262,13 @@ theorem mul_legendre {n : ℕ} (h : m ≤ n) (μ : ℝ) : μ * legendre m n μ
   linear_combination legendreScale m * √(1 - μ ^ 2) ^ m * r
 
 /-- **The derivative.** `SPNSDE` uses it for derivatives in the north-south direction. -/
-theorem hasDerivAt_legendre {n : ℕ} (h : m ≤ n) {μ : ℝ} (hμ : μ ^ 2 < 1) :
+theorem hasDerivAt_legendre (m n : ℕ) {μ : ℝ} (hμ : μ ^ 2 < 1) :
     HasDerivAt (legendre m n) (((n + 1) * epsilon m n * legendre m (n - 1) μ
       - n * epsilon m (n + 1) * legendre m (n + 1) μ) / (1 - μ ^ 2)) μ := by
+  rcases lt_or_ge n m with h | h
+  · rw [funext (legendre_of_lt h), legendre_of_lt (show n - 1 < m by omega), mul_assoc (n : ℝ),
+      epsilon_succ_mul_of_lt h]
+    simpa using hasDerivAt_const μ (0 : ℝ)
   have h₀ : 0 < 1 - μ ^ 2 := by linarith
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
   have d := congrArg (eval μ) (derivative_legendrePoly (m := m) k)
