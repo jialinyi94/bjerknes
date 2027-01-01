@@ -71,4 +71,14 @@ example : wetBulb (293.16 : ℚ) 90000 0.016 0.012 ≤ 293.16 :=
 example : (313.16 : ℚ) < wetBulb 313.16 90000 0.053 0.012 := by
   norm_num [wetBulb]
 
+/-- Saturated air at the base and the top of a shallow cloud: it rains in 45 % of the area, the largest value. -/
+example : rainArea false (0.05 : ℚ) 0.6 1 = 9 * 0.05 := by
+  norm_num [rainArea]
+
+example : rainArea false (0.05 : ℚ) 0.6 1 ≤ 9 * 0.05 :=
+  rainArea_le (by norm_num) (by norm_num) le_rfl
+
+example : 0 ≤ evaporationRate 9.80665 0.05 0.016 0.012 90000 100000 1e-4 2000 :=
+  evaporationRate_nonneg (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+
 end BjerknesTest.ConvectivePrecipitation

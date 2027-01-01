@@ -26,35 +26,35 @@ Errors and estimates are divided by the largest value in the column. The estimat
 ## `CUFLXN`
 
 - **Fortran:** `cuflxn.F90` from the same commit, unmodified, double precision, same compiler.
-- **Lean:** [Fluxes.lean](Fluxes.lean) evaluates the definitions of `Bjerknes/Physics/ConvectiveFluxes.lean` and `Bjerknes/Physics/ConvectivePrecipitation.lean` with fractions, rounded to 200 binary digits after the point from layer to layer. Saturation vapour pressure, liquid part and rate of evaporation contain exponential functions; their formulas are repeated, and nothing proves that this is done correctly. Which layers a formula applies to, and the area where it rains, are written in this file only.
-- **Columns:** 40 made-up columns with 60 levels, time step 1800 s, all three types of convection, over land and sea. Two have no convection, and the downdraught is missing in ten, stronger than the updraught in some, and ends above the cloud base, just below it, or at the ground. In some columns it takes up more than falls. Some mid-level convection has a layer where a part of the snow melts above air colder than 0 °C.
+- **Lean:** [Fluxes.lean](Fluxes.lean) evaluates the definitions of `Bjerknes/Physics/ConvectiveFluxes.lean` and `Bjerknes/Physics/ConvectivePrecipitation.lean` with fractions, rounded to 200 binary digits after the point from layer to layer. Saturation vapour pressure, liquid part and rate of evaporation contain exponential functions; their formulas are repeated, and nothing proves that this is done correctly. Some parts are written in this file only: which layers a formula applies to, the detrainment rate of the downdraught, the humidity at saturation where snow melts, and the changes of `PDMFUP`, `PDMFDP` and `PDPMEL` where nothing is left.
+- **Columns:** 40 made-up columns with 60 levels, time step 1800 s, all three types of convection, over land and sea. Two have no convection, and the downdraught is missing in ten, stronger than the updraught in some, and ends above the cloud base, just below it, or at the ground. In some columns it takes up more than falls, in one it has a gap, and in one it would begin above the cloud, so that the routine takes it out. Some mid-level convection has a layer where snow melts above air colder than 0 °C. In two columns hardly anything falls.
 - **Options:** the defaults (`LMFDSNOW`, `LMFWETB` and `LMFGLAC` on).
 
-The downdraught is scaled in 17 columns and continued to the ground in 6. Snow melts in 54 layers of the first loop, and 41 have a liquid part between 0 and 1. In 558 layers of the two loops no precipitation is left. All errors are within the rounding estimate.
+The downdraught is scaled in 17 columns and continued to the ground in 6. Snow melts in 56 layers of the first loop, and 68 have a liquid part between 0 and 1. In 691 layers of the two loops no precipitation is left. The program takes the melting back 3 times in the first loop, 5 times because next to nothing falls, and once because evaporation leaves nothing. All errors are within the rounding estimate.
 
 | Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
 |---|---|---|---|---|---|
-| `CUFLXN` | mass flux of the updraught | 2280 | 1.71e-16 | 4.44e-15 | 9.87e-2 |
-| `CUFLXN` | dry static energy, updraught | 2280 | 2.31e-15 | 5.11e-14 | 8.52e-2 |
-| `CUFLXN` | vapour, updraught | 2280 | 4.03e-16 | 2.12e-14 | 1.05e-1 |
+| `CUFLXN` | mass flux of the updraught | 2280 | 1.31e-16 | 4.44e-15 | 1.11e-1 |
+| `CUFLXN` | dry static energy, updraught | 2280 | 3.90e-15 | 8.02e-14 | 9.40e-2 |
+| `CUFLXN` | vapour, updraught | 2280 | 3.06e-16 | 1.35e-14 | 4.03e-2 |
 | `CUFLXN` | cloud water, updraught | 2280 | 0 | 4.44e-15 | 0 |
-| `CUFLXN` | mass flux of the downdraught | 2280 | 2.56e-16 | 4.44e-15 | 7.81e-2 |
-| `CUFLXN` | dry static energy, downdraught | 2280 | 4.13e-14 | 9.87e-13 | 8.94e-2 |
-| `CUFLXN` | vapour, downdraught | 2280 | 9.37e-16 | 3.57e-14 | 9.07e-2 |
-| `CUFLXN` | detrainment of the downdraught | 2280 | 1.38e-16 | 2.43e-14 | 6.70e-2 |
-| `CUFLXN` | rain | 2318 | 6.08e-14 | 1.02e-11 | 1.90e-1 |
-| `CUFLXN` | snow | 2318 | 5.09e-14 | 2.26e-12 | 1.01e-1 |
-| `CUFLXN` | rain handed over | 2280 | 2.87e-15 | 1.08e-12 | 7.29e-2 |
-| `CUFLXN` | snow handed over | 2280 | 1.99e-15 | 1.60e-13 | 7.57e-2 |
-| `CUFLXN` | melting | 2280 | 1.02e-13 | 2.07e-12 | 1.92e-1 |
-| `CUFLXN` | freezing | 2280 | 1.65e-15 | 4.99e-14 | 7.62e-2 |
-| `CUFLXN` | `PDMFUP` | 2280 | 1.46e-15 | 7.86e-11 | 5.61e-2 |
-| `CUFLXN` | `PDMFDP` | 2280 | 9.36e-16 | 6.47e-12 | 7.55e-2 |
-| `CUFLXN` | saturation humidity | 2280 | 2.20e-15 | 1.65e-13 | 2.99e-2 |
-| `CUFLXN` | `PRAIN` | 38 | 4.03e-16 | 8.88e-15 | 4.54e-2 |
+| `CUFLXN` | mass flux of the downdraught | 2280 | 3.22e-16 | 4.44e-15 | 8.67e-2 |
+| `CUFLXN` | dry static energy, downdraught | 2280 | 3.09e-14 | 8.85e-13 | 8.64e-2 |
+| `CUFLXN` | vapour, downdraught | 2280 | 4.23e-16 | 2.40e-14 | 8.71e-2 |
+| `CUFLXN` | detrainment of the downdraught | 2280 | 2.29e-16 | 1.63e-14 | 6.93e-2 |
+| `CUFLXN` | rain | 2318 | 8.51e-14 | 4.90e-12 | 1.97e-1 |
+| `CUFLXN` | snow | 2318 | 3.50e-14 | 3.16e-12 | 1.01e-1 |
+| `CUFLXN` | rain handed over | 2280 | 2.69e-15 | 3.32e-13 | 5.93e-2 |
+| `CUFLXN` | snow handed over | 2280 | 5.15e-15 | 3.39e-13 | 6.00e-2 |
+| `CUFLXN` | melting | 2280 | 1.04e-13 | 3.01e-12 | 2.03e-1 |
+| `CUFLXN` | freezing | 2280 | 2.21e-15 | 9.99e-14 | 7.62e-2 |
+| `CUFLXN` | `PDMFUP` | 2280 | 1.22e-15 | 1.09e-11 | 1.34e-2 |
+| `CUFLXN` | `PDMFDP` | 2280 | 9.36e-16 | 6.47e-12 | 8.31e-2 |
+| `CUFLXN` | saturation humidity | 2280 | 1.80e-15 | 1.59e-13 | 6.24e-2 |
+| `CUFLXN` | `PRAIN` | 38 | 2.84e-16 | 8.88e-15 | 3.20e-2 |
 
-The estimates of this table are chosen in the same way. For the precipitation they may reach 1e-10 of the largest value, because most of it can evaporate and the rest then has a larger relative error. Of the numbers in a row, those above the convection are zero, except at the first level, which the routine leaves alone.
+The estimates of this table are chosen in the same way. For the precipitation they may reach 1e-10 of the largest value, because most of it can evaporate and the rest then has a larger relative error. Above the convection, the numbers are zero except at the first level, which the routine leaves alone; only the detrainment of the downdraught and the saturation humidity keep their values there. `KTYPE`, `LDDRAF`, `KTOPM2` and what the routine returns without convection are checked for equality, and so are `PLUDE` and `PLUDELI`.
 
-**What it shows.** On these cases the routine computes what the definitions say, up to rounding. We put 15 errors into the Lean program, such as another limit of the relative humidity, a wrong exponent for mid-level convection, or the pressure of the wrong level. The comparison rejected 14. The other one, nothing handed over in the layer below the cloud base level, changes nothing, because no precipitation forms there.
+**What it shows.** On these cases the routine computes what the definitions say, up to rounding. We put 23 errors into the Lean program, such as another limit of the relative humidity, a wrong exponent for mid-level convection, or the pressure of the wrong level. The comparison rejected 21. One of the others, nothing handed over in the layer below the cloud base level, changes nothing, because no precipitation forms there. The last one, a scaling without the tolerance of 1e-15, is not tested by these columns.
 
 **What it does not show.** The draughts are random numbers, not the result of a computation, and the columns are not states of the atmosphere. In the program `0.6` in the area for deep convection is a single-precision number, also in a double-precision build; the comparison uses that number.

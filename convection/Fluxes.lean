@@ -10,7 +10,8 @@ Usage: `lake env lean --run convection/Fluxes.lean FILE.out...`, for files writt
 
 The definitions in `ConvectiveFluxes.lean` and `ConvectivePrecipitation.lean` are evaluated with fractions, which are
 rounded to 200 binary digits after the point from layer to layer. What these files leave open is written here: which
-layers each formula applies to, the area where it rains, and the humidity at saturation where snow melts. The formulas
+layers each formula applies to, the detrainment rate of the downdraught, the humidity at saturation where snow melts,
+and the changes of `PDMFUP`, `PDMFDP` and `PDPMEL` where nothing is left. The formulas
 with exponential functions are repeated, as in `Bjerknes/Numeric/CloudFormulas.lean`.
 
 The estimates follow the rounding errors through the layers, as multiples of the relative rounding error `u`. They are
@@ -21,7 +22,7 @@ open Bjerknes.Physics Bjerknes.Numeric
 
 def layers : ℕ := 60
 def columns : List ℕ := (List.range 40).map (· + 1)
-def freezing : ℚ := 273.16
+def zeroC : ℚ := 273.16
 
 def cut (x : ℚ) : ℚ := (Fix.ofRat x).toRat
 def float (x : ℚ) : Float := (toFloat x).abs
@@ -46,6 +47,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let (cp, lv, ls, lf, g, dt) := (const[0]!, const[1]!, const[2]!, const[3]!, const[4]!, const[5]!)
   let e₀ := (611.21 : ℚ) * (const[6]! : ℚ)
   let mut (scaled, ended, nothing, melting, mixed) := (0, 0, 0, 0, 0)
+  -- How often the program takes the melting back: in the first loop, and at the two places of the second.
+  let mut (undone₁, undone₂, undone₃) := (0, 0, 0)
   for c in columns do
     let get (name : String) := d.values path name c 0 layers
     let fail (m : String) : IO Unit := throw (.userError s!"{path}: column {c}: {m}")
@@ -59,17 +62,25 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
     let (down₀, dryD₀, moistD₀, lossD₀) := (← get "mfd0", ← get "mfds0", ← get "mfdq0", ← get "mfdde0")
     let (glac₀, formed₀, taken₀) := (← get "glac0", ← get "dmfup0", ← get "dmfdp0")
     let flux (name : String) := d.values path name c 0 (layers + 1)
+    let hasDown := int 0 != 0 && int 2 != 0 && int 2 ≥ int 0
+    unless (← d.values path "after" c 0 3) ==
+        #[if int 0 == 0 then 0 else (int 3 : ℚ), if hasDown then 1 else 0, 2] do
+      fail "KTYPE, LDDRAF or KTOPM2 is wrong"
     if int 0 == 0 then
       -- Without convection all fluxes are zero, except at the first level, which the routine does not touch.
-      for name in ["mfu", "mfus", "mfuq", "mful", "mfd", "mfds", "mfdq", "melt", "rain", "snow"] do
+      for name in ["mfu", "mfus", "mfuq", "mful", "mfd", "mfds", "mfdq", "melt", "rain", "snow", "glac"] do
         unless (← get name).toList.drop 1 |>.all (· == 0) do fail s!"{name} is not zero without convection"
+      -- What is given for layers is zero down to the last layer but one.
+      for name in ["dmfup", "dmfdp", "plude", "liquid", "ice"] do
+        unless (← get name).pop.all (· == 0) do fail s!"{name} is not zero without convection"
+      unless (← d.values path "formed" c 0 1) == #[0] do fail "PRAIN is not zero without convection"
+      unless (← get "mfdde") == lossD₀ && (← get "qs1") == qs₀ do fail "PMFDDE_RATE or PQSEN has changed"
       unless (← flux "flxr").all (· == 0) && (← flux "flxs").all (· == 0) do fail "precipitation without convection"
       continue
     -- Indices count from 0: level `k` is the upper boundary of layer `k`.
     let (top, base, kind) := (int 0 - 1, int 1 - 1, int 3)
     let pg := ph[layers]!
     let e := if kind == 3 then 2 else 1
-    let hasDown := int 2 != 0 && int 2 ≥ int 0
     let start := int 2 - 1
     let inDown (k : ℕ) : Bool := hasDown && k ≥ start
     let tab (f : ℕ → ℚ) : Array ℚ := (Array.range layers).map f
@@ -142,7 +153,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
     let mut (eRain, eSnow, eMelt, eQs, eTake) := (none, none, none, none, none)
     for k in [max 1 (top - 1) : layers] do
       let tw := wetBulb t[k]! p[k]! qs₀[k]! q[k]!
-      let x := tw - freezing
+      let x := tw - zeroC
       let δx := 8 * u * (float t[k]! + float qs₀[k]! * (1400 + 41 * float (t[k]! - 275)))
       let f := cp / (lf * g * 11880) * dp k
       let m := cut (snowMelt f sn[k]! x)
@@ -155,8 +166,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         eQs := eQs.set! k (float qs[k]! * (200 * u + 0.1 * (2 * δx + δm / float f)))
       let w := liquid tw
       let n := formed[k]! + taken[k]!
-      let α := if t[k]! ≤ freezing then 0 else w
-      if t[k]! ≤ freezing then glac := glac.set! k (glac[k]! + w * taken[k]!)
+      let α := if t[k]! ≤ zeroC then 0 else w
+      glac := glac.set! k (freezing (t[k]! ≤ zeroC) glac[k]! w taken[k]!)
       if 0 < α && α < 1 then mixed := mixed + 1
       let δn := (20 * u + 0.1 * δx) * (float formed[k]! + float taken[k]!)
       let hand := if k ≤ base then lrain[k + 1]! * mfude[k]! else 0
@@ -174,11 +185,11 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
       let δs := if absent sn[k]! raw.2 es[k]! then 0 else (if all then 0 else es[k]! + δm) + δm + δ
       if raw.1 + raw.2 < 0 then
         nothing := nothing + 1
+        if m != 0 then undone₁ := undone₁ + 1
         take := take.set! k (-(r[k]! + sn[k]! + formed[k]!))
         eTake := eTake.set! k (er[k]! + es[k]! + δ)
       else
         melt := melt.set! k m; eMelt := eMelt.set! k δm
-      let both := raw.1 < 0 || raw.2 < 0
       let lost := raw.1 + raw.2 < 0
       r := r.set! (k + 1) (cut y.1); sn := sn.set! (k + 1) (cut y.2)
       er := er.set! (k + 1) (if α == 0 && y.1 == 0 then 0 else after lost raw.1 y.1 δr (δr + δs))
@@ -186,9 +197,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
     -- Second loop, from the cloud base down.
     let humid (k : ℕ) := q[k]! / qs[k]!
     -- `0.6` is a single-precision number in the program.
-    let area : ℚ := if kind ≥ 2 then 0.05 * (1 + (max 0.8 ((humid base + humid top) / 2) - 0.8) / 0.025) else
-      0.05 * (5033165 / 8388608)
-    let stop : ℚ := if int 4 == 1 then (if kind == 1 then 0.7 else 0.75) else if kind == 1 then 0.85 else 0.92
+    let area : ℚ := rainArea (kind == 1) 0.05 (5033165 / 8388608) ((humid base + humid top) / 2)
+    let stop : ℚ := humidityLimit (int 4 == 1) (kind == 1)
     -- The relative error of the area, 40 times that of the humidity, unless the area is fixed.
     let spread := if kind == 1 then 0 else
       1000 * u + 40 * (eQs[base]! / float qs[base]! + eQs[top]! / float qs[top]!)
@@ -199,11 +209,12 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
       let δt := er[k]! + es[k]!
       if total ≤ 1e-12 then
         nothing := nothing + 1
+        if melt[k]! != 0 then undone₂ := undone₂ + 1
         r := r.set! (k + 1) 0; sn := sn.set! (k + 1) 0; er := er.set! (k + 1) 0; es := es.set! (k + 1) 0
         take := take.set! k 0; melt := melt.set! k 0; eTake := eTake.set! k 0; eMelt := eMelt.set! k 0
         continue
       let v := take[k]!
-      let α := if t[k]! < freezing then 0 else liquid t[k]!
+      let α := if t[k]! < zeroC then 0 else liquid t[k]!
       let fast := cut (rate g area qs[k]! q[k]! ph[k]! pg total (dp k))
       let limit := area * max 0 (stop * qs[k]! - q[k]!) * (3 / (g * dt) * dp k)
       let loss := rainLoss fast limit total
@@ -219,8 +230,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
           (50 * u + spread) * float loss
       let δ := 8 * u * float total + 20 * u * float v + eTake[k]! + δl
       let lost := raw.1 + raw.2 < 0
-      let both := raw.1 < 0 || raw.2 < 0
-      -- The share that evaporates changes by at most `share * δt / total`, since the loss grows more slowly than `total`.
+      -- The share that evaporates changes by at most `share * δt / total`: the loss grows more slowly than `total`.
       let part (x : ℚ) (δx : Float) := δx * float (1 - share) + float (x / total * share) * δt + eMelt[k]! + δ
       -- Without any rain or snow from above, and with none added, there is exactly none.
       let absent (x : ℚ) (δx : Float) (w : ℚ) : Bool := x == 0 && δx == 0 && w * v == 0 && melt[k]! == 0
@@ -232,7 +242,9 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         -- If just nothing is left, rounding decides whether the program corrects.
         if float (raw.1 + raw.2) ≤ δr + δs then δr + δs else 0)
       if lost then
-        nothing := nothing + 1; melt := melt.set! k 0; eMelt := eMelt.set! k 0
+        nothing := nothing + 1
+        if melt[k]! != 0 then undone₃ := undone₃ + 1
+        melt := melt.set! k 0; eMelt := eMelt.set! k 0
       r := r.set! (k + 1) (cut y.1); sn := sn.set! (k + 1) (cut y.2)
       er := er.set! (k + 1) (after lost raw.1 y.1 δr (δr + δs))
       es := es.set! (k + 1) (after lost raw.2 y.2 δs (δr + δs))
@@ -254,6 +266,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         fail s!"{name} is wrong"
   IO.println s!"The downdraught is scaled in {scaled} columns and continued to the ground in {ended}. Snow melts in \
     {melting} layers of the first loop, and {mixed} have a liquid part between 0 and 1. In {nothing} layers of the two \
-    loops no precipitation is left.\n"
+    loops no precipitation is left. The program takes the melting back {undone₁} times in the first loop, {undone₂} \
+    times because next to nothing falls, and {undone₃} times because evaporation leaves nothing.\n"
 
 def main (args : List String) : IO UInt32 := compareAll compareFile args

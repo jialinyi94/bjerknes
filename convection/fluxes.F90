@@ -27,9 +27,11 @@ program fluxes
     ktype(i) = 1 + mod(i, 3)
     ktop(i) = 8 + mod(7 * i, 17)
     kbase(i) = 45 + mod(i, 8)
-    ! Mid-level convection starts higher up, some of it below 0 C.
+    ! Mid-level convection starts higher up, in air below 0 C.
     if (ktype(i) == 3) kbase(i) = 32 + mod(i, 11)
     kdown(i) = ktop(i) + 5
+    ! Here the routine takes the downdraught out.
+    if (i == 9) kdown(i) = ktop(i) - 2
     ! The downdraught reaches the ground, or ends in the cloud, or just below the cloud base.
     kend(i) = nl
     if (mod(i, 5) == 1) kend(i) = kbase(i) - 2
@@ -72,11 +74,34 @@ program fluxes
       if (k < kbase(i)) dmfup(i,k) = 6.0e-5_jprb * max(0.0_jprb, rand() - 0.2_jprb)
       if (k <= kbase(i)) lrain(i,k) = 1.0e-3_jprb * rand()
       dmfdp(i,k) = -2.0e-5_jprb * strong * rand()
-      mfude(i,k) = 0.05_jprb * rand(); mfdde(i,k) = 0.05_jprb * rand()
+      mfude(i,k) = 0.05_jprb * rand()
+      mfdde(i,k) = 0.05_jprb * rand()
       plude(i,k) = 1.0e-5_jprb * rand()
       pludeli(i,k,1) = 1.0e-5_jprb * rand(); pludeli(i,k,2) = 1.0e-5_jprb * rand()
     end do
   end do
+
+  ! Cases that the numbers above do not contain.
+  do i = 1, nc
+    ! The downdraught takes up everything in the layer where snow melts.
+    if (i == 14) dmfdp(i,kbase(i)+1) = -1.0e-2_jprb
+    ! Little falls, and it evaporates in dry air within a few layers, before all the snow has melted.
+    if (mod(i, 6) == 5) then
+      dmfdp(i,:) = 0.02_jprb * dmfdp(i,:); dmfup(i,:) = 0.1_jprb * dmfup(i,:)
+      q(i,kbase(i):) = 0.05_jprb * qs(i,kbase(i):)
+    end if
+    ! Less than 1e-12 falls, or a little more.
+    if (i == 4) dmfup(i,:) = 1.0e-9_jprb * dmfup(i,:)
+    if (i == 12) dmfup(i,:) = 1.0e-7_jprb * dmfup(i,:)
+    if (i == 4 .or. i == 12) lrain(i,:) = 0.0_jprb
+  end do
+  ! A downdraught with a gap.
+  mfd(7,kdown(7)+4) = 0.0_jprb; mfds(7,kdown(7)+4) = 0.0_jprb; mfdq(7,kdown(7)+4) = 0.0_jprb
+  ! Evaporation at the cloud base leaves less than the downdraught takes up in the layer below, where snow melts.
+  q(26,kbase(26)) = 0.3_jprb * qs(26,kbase(26))
+  dmfdp(26,kbase(26)+1) = -5.36e-05_jprb
+  ! The routine does not set the first level.
+  melt = 0.0_jprb
 
   open(newunit=u, file=path, action='write', status='replace')
   call put('const', 0, 0, rcpd); call put('const', 1, 0, rlvtt); call put('const', 2, 0, rlstt)
@@ -103,6 +128,8 @@ program fluxes
   call put2('qs1', qs); call put2('melt', melt); call put2('rain', snde(:,:,1)); call put2('snow', snde(:,:,2))
   do i = 1, nc
     call put('formed', 0, i, prain(i))
+    call put('after', 0, i, real(ktype(i), jprb)); call put('after', 1, i, merge(1.0_jprb, 0.0_jprb, down(i)))
+    call put('after', 2, i, real(first, jprb))
     do k = 1, nl + 1
       call put('flxr', k - 1, i, flxr(i,k)); call put('flxs', k - 1, i, flxs(i,k))
     end do

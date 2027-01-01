@@ -32,14 +32,18 @@ def down : ℕ → ℚ := fun k => if k = 1 then -2 else -1 / 2
 example : downScale (49 / 50) 0 up down 3 = 49 / 100 := by
   norm_num [downScale, up, down]
 
-theorem down_nonpos (k : ℕ) : down k ≤ 0 := by
-  unfold down; split_ifs <;> norm_num
-
 /-- The bound at the level where it was too strong is reached. -/
 example : (1 - 49 / 50) * up 1 - 0 ≤ up 1 + downScale (49 / 50) 0 up down 3 * down 1 :=
-  net_nonneg (by norm_num) le_rfl (fun _ => zero_le_one) down_nonpos (by norm_num)
+  net_ge (by norm_num) le_rfl zero_le_one (by norm_num)
+
+example : 0 ≤ up 1 + downScale (49 / 50) 0 up down 3 * down 1 :=
+  net_nonneg (by norm_num) le_rfl zero_le_one (by norm_num) (by norm_num [up])
 
 example : up 1 + downScale (49 / 50) 0 up down 3 * down 1 = 1 / 50 := by
   norm_num [downScale, up, down]
+
+/-- **Without an updraught, a downdraught weaker than the tolerance stays**, and the net mass flux is downward. -/
+example : (0 : ℚ) + downScale 0.98 1e-15 (fun _ => 0) (fun _ => -5e-16) 1 * (-5e-16) < 0 := by
+  norm_num [downScale]
 
 end BjerknesTest.ConvectiveFluxes

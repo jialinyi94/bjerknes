@@ -84,6 +84,29 @@ theorem evaporationRate_nonneg {g c qs q p pg t dp : ℝ} (hg : 0 ≤ g) (hc : 0
   unfold evaporationRate
   positivity
 
+/-- `ZRCUCOV`: the part of the area where it rains below the cloud. `c` is 0.05, `f` is 0.6, and `h` is the mean of the
+relative humidities at the base and at the top of the cloud. -/
+def rainArea (deep : Bool) (c f h : K) : K := if deep then c * f else c * (1 + (max 0.8 h - 0.8) / 0.025)
+
+/-- Up to saturation, the area is at most 9 times `c`, which is 0.45. -/
+theorem rainArea_le {deep : Bool} {c f h : K} (hc : 0 ≤ c) (hf : f ≤ 1) (hh : h ≤ 1) : rainArea deep c f h ≤ 9 * c := by
+  have h1 : max 0.8 h ≤ 1 := max_le (by norm_num) hh
+  cases deep
+  · have : (max 0.8 h - 0.8) / 0.025 ≤ 8 := by rw [div_le_iff₀ (by norm_num)]; linarith
+    simp only [rainArea, Bool.false_eq_true, ite_false]
+    nlinarith
+  · simp only [rainArea, ite_true]
+    nlinarith
+
+/-- `ZRHEBC`: the relative humidity at which evaporation below the cloud stops. -/
+def humidityLimit (land deep : Bool) : K :=
+  if land then (if deep then 0.7 else 0.75) else if deep then 0.85 else 0.92
+
+/-- `PLGLAC` with the default `LMFGLAC`: what freezes in a layer. `g` is what freezes in the updraught, `w` is the
+liquid part, and `v` is `PDMFDP`. In air at or below 0 °C there is no rain; the program counts the liquid part of what
+evaporates into the downdraught here instead. -/
+def freezing (cold : Bool) (g w v : K) : K := if cold then g + w * v else g
+
 /-- `ZSNMLT`: what melts of the falling snow `s` in a layer per time. `x` is the wet-bulb temperature in °C, and `f` is
 `ZCONS1A * (PAPH(JK+1) - PAPH(JK))`. -/
 def snowMelt (f s x : K) : K := if 0 < s ∧ 0 < x then min s (f * (1 + x / 2) * x) else 0
