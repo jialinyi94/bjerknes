@@ -24,8 +24,8 @@ a mean over a grid box, 7 g per kg is rain of more than 300 mm per hour at the f
 expect the air to be warmed too far.
 
 The statements are about this process alone, with constant latent heats and heat capacity and in exact arithmetic.
-Where the program found no place above where freezing began, snow and ice also collect rain, which then freezes (after
-4.9 in the code). This is not treated here. That the rate describes nature is not claimed.
+Where the program found no place above where freezing began, snow and ice also collect rain, which then freezes
+(`RainCollection`). That the rate describes nature is not claimed.
 -/
 
 @[expose] public section
