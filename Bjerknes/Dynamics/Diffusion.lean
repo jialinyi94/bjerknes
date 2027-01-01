@@ -17,13 +17,16 @@ semi-Lagrangian diffusion, the nudging layer and the stochastic terms are off by
   `diffuseTemperature_sub`: for temperature the program damps `T - c q`, where `q` is the logarithm of
   surface pressure and `c` is `RCORDIT`.
 * `SURCORDI`: `hasDerivAt_referenceTemperature`: below the tropopause `c` is the derivative of a
-  reference temperature in `q` at a fixed model level. So over mountains the program does not damp the
-  part of `T` that comes only from the height of the surface, to first order.
+  reference temperature in `q` at a fixed model level. The reference has a constant lapse rate. So in an
+  atmosphere with that lapse rate, the part of `T` that comes only from the height of the surface is not
+  damped, to first order. The temperature equation uses the same formula (`RCORDIF`, `RCORDIH`).
 * `SUHDF_EC`, `SUHDIR`: `coefficient_nonneg`, `coefficient_zero`, `coefficient_mono`: the coefficients are
   not negative, are zero for the global mean and do not decrease with the total wavenumber.
-* `SPFILT`: `filter_mem`: every factor lies in `(0, 1]`. `filter_strongest`: the
+* `SPFILT` multiplies only the vorticity of the pressure gradient; the divergence is left alone. The next step
+  subtracts from the pressure gradient what the filter removed (`LGRADSP`). `filter_mem`: every factor lies in `(0, 1]`. `filter_strongest`: the
   strongest damping is not at the largest wavenumber.
-* `FSPGLH`, `SURAYFRIC`: `friction_mem`: the zonal-mean wind is multiplied by a factor in `(0, 1]`.
+* `FSPGLH`, `SURAYFRIC`: `friction_mem`: the zonal mean of the eastward wind is multiplied by a factor in
+  `(0, 1]`. The northward wind is left alone.
 -/
 
 @[expose] public section
@@ -78,26 +81,27 @@ section Correction
 /-- Reference temperature at a model level where pressure is `A + B exp q`: `Ts (p / p₀) ^ α`. -/
 noncomputable def referenceTemperature (Ts p₀ α A B q : ℝ) : ℝ := Ts * ((A + B * Real.exp q) / p₀) ^ α
 
-/-- `RCORDIT`. `A` and `B` are means of the two half levels, `Tt` is the temperature of the tropopause
-(`RTTROP`) and `α` is `-RDTDZ1 * RD / RG`. -/
-noncomputable def temperatureCorrection (Ts Tt p₀ α A B : ℝ) : ℝ :=
+/-- `RCORDIF`, if `A` and `B` are means of the two half levels, and `RCORDIH` at a half level (0 at the
+top). `α` is `-RDTDZ1 * RD / RG`. -/
+noncomputable def levelCorrection (Ts p₀ α A B : ℝ) : ℝ :=
   let p := A + B * p₀
-  let T := Ts * (p / p₀) ^ α
-  if Tt < T then B * α * T * p₀ / p else 0
+  B * α * (Ts * (p / p₀) ^ α) * p₀ / p
 
-/-- **`RCORDIT` is the derivative of the reference temperature** in the logarithm of surface pressure, at a
-fixed model level and at the reference surface pressure. -/
-theorem hasDerivAt_referenceTemperature {Ts Tt p₀ α A B : ℝ} (hp₀ : 0 < p₀) (hp : 0 < A + B * p₀)
-    (hT : Tt < referenceTemperature Ts p₀ α A B (Real.log p₀)) :
-    HasDerivAt (referenceTemperature Ts p₀ α A B) (temperatureCorrection Ts Tt p₀ α A B)
-      (Real.log p₀) := by
+/-- `RCORDIT`: the same, and zero above the tropopause, where the reference temperature is not higher than
+`Tt` (`RTTROP`). -/
+noncomputable def temperatureCorrection (Ts Tt p₀ α A B : ℝ) : ℝ :=
+  if Tt < Ts * ((A + B * p₀) / p₀) ^ α then levelCorrection Ts p₀ α A B else 0
+
+/-- **The correction is the derivative of the reference temperature** in the logarithm of surface pressure,
+at a fixed model level and at the reference surface pressure. -/
+theorem hasDerivAt_referenceTemperature {Ts p₀ α A B : ℝ} (hp₀ : 0 < p₀) (hp : 0 < A + B * p₀) :
+    HasDerivAt (referenceTemperature Ts p₀ α A B) (levelCorrection Ts p₀ α A B) (Real.log p₀) := by
   have e : Real.exp (Real.log p₀) = p₀ := Real.exp_log hp₀
   have hx : (A + B * Real.exp (Real.log p₀)) / p₀ ≠ 0 := by rw [e]; positivity
   have h := ((((Real.hasDerivAt_exp (Real.log p₀)).const_mul B).const_add A).div_const p₀).rpow_const
     (p := α) (Or.inl hx) |>.const_mul Ts
-  rw [referenceTemperature, e] at hT
   refine h.congr_deriv ?_
-  simp only [temperatureCorrection, hT, ite_true, e]
+  simp only [levelCorrection, e]
   rw [Real.rpow_sub_one (by positivity)]
   field_simp
 
@@ -114,12 +118,12 @@ def timeScale (N : ℕ) : ℕ :=
   else if 159 ≤ N then 5400 else if 106 ≤ N then 12570 else if 95 ≤ N then 15000 else if 63 ≤ N then 27000
   else if 42 ≤ N then 54000 else 108000
 
-theorem le_step {a x y : ℕ} {f : ℕ → ℕ} (h : x ≤ y) (hf : ∀ N, x ≤ f N) (N : ℕ) :
+private theorem le_step {a x y : ℕ} {f : ℕ → ℕ} (h : x ≤ y) (hf : ∀ N, x ≤ f N) (N : ℕ) :
     x ≤ if a ≤ N then y else f N := by
   split_ifs
   exacts [h, hf N]
 
-theorem antitone_step {a x : ℕ} {f : ℕ → ℕ} (hx : ∀ N, x ≤ f N) (hf : Antitone f) :
+private theorem antitone_step {a x : ℕ} {f : ℕ → ℕ} (hx : ∀ N, x ≤ f N) (hf : Antitone f) :
     Antitone fun N => if a ≤ N then x else f N := fun N N' h => by
   dsimp only
   by_cases h' : a ≤ N'
@@ -130,7 +134,8 @@ theorem antitone_step {a x : ℕ} {f : ℕ → ℕ} (hx : ∀ N, x ≤ f N) (hf 
   · rw [ite_eq_right h', ite_eq_right (fun h'' => h' (h''.trans h))]
     exact hf h
 
-/-- At higher resolution the diffusion is never slower. -/
+/-- The time scale does not grow with the truncation. It belongs to the shortest wave. A fixed wave is damped
+less at higher resolution, because the coefficient contains `(n / N) ^ 4`. -/
 theorem timeScale_antitone : Antitone timeScale := by
   unfold timeScale
   repeat' first
@@ -177,7 +182,8 @@ noncomputable def spectralViscosity (N : ℕ) (dt : ℝ) (n : ℕ) : ℝ :=
   else 0
 
 /-- A coefficient of `SUHDF_EC`. `s` is `Z_PDILEV - RBEGSPONGE`, `τ` the time scale, `linear` says that the
-grid is linear (`LHDIFFM`, `NDGLG ≤ NSMAX + 1`), `M` is `ISMAX`, and `extra` is the additional damping in the
+grid is linear (`LHDIFFM`, `NDGLG ≤ NSMAX + 1`), `M` is `ISMAX` (`NSMAX` on a linear grid, otherwise
+`NDGLG - 1`), and `extra` is the additional damping in the
 sponge: `extraVorticity`, `extraDivergence`, or zero for temperature. -/
 noncomputable def coefficient (linear : Prop) [Decidable linear] (N M : ℕ) (dt τ s : ℝ)
     (extra : ℕ → ℝ) (n : ℕ) : ℝ :=
@@ -187,8 +193,8 @@ noncomputable def coefficient (linear : Prop) [Decidable linear] (N M : ℕ) (dt
   else if linear then dispersion N n s / (6 * dt) else 0)
     + if linear then 0 else spectralViscosity N dt n
 
-/-- Additional damping of divergence in the sponge (`PDISPEX_L91`, `PDISPEX`), for `L` levels; `k` is
-`KLSPONGE`. -/
+/-- Additional damping of divergence in the sponge (`PDISPEX_L91`, `PDISPEX`), for `L` levels. `k` is
+`KLSPONGE`: 16 below 60 levels, 8 below 91, 10 below 137, otherwise 14. -/
 noncomputable def extraDivergence (high : Prop) [Decidable high] (L M : ℕ) (k : ℝ) (j n : ℕ) : ℝ :=
   if high then
     if 91 ≤ L then waveRatio M n * max (k - j) 0
@@ -320,7 +326,7 @@ noncomputable def filterStrength (N n : ℕ) : ℝ :=
   if filterStart N < i then
     32 * Real.exp (-0.5 * (((i : ℝ) - N) ^ 2 / ((i : ℝ) - filterStart N) ^ 2)) else 0
 
-/-- The factor of `SPFILT`. -/
+/-- The factor of `SPFILT`, for the vorticity of the pressure gradient. -/
 noncomputable def filter (N n : ℕ) : ℝ := 1 / (1 + filterStrength N n * filterStrength N n)
 
 theorem filterStrength_nonneg (N n : ℕ) : 0 ≤ filterStrength N n := by
@@ -420,10 +426,10 @@ theorem frictionRate_nonneg (pTop p : ℝ) : 0 ≤ frictionRate pTop p := by
     positivity
   · rfl
 
-/-- The factor of `FSPGLH` for zonal wavenumber 0. `c2` is the squared cosine of latitude. -/
+/-- The factor of `FSPGLH` for the eastward wind and zonal wavenumber 0. `c2` is the squared cosine of latitude. -/
 noncomputable def friction (dt K c2 : ℝ) : ℝ := 1 / (1 + K * c2 ^ 6 * dt)
 
-/-- **The friction never speeds up the zonal-mean wind.** -/
+/-- **The friction never speeds up the zonal mean of the eastward wind.** -/
 theorem friction_mem {dt K c2 : ℝ} (hdt : 0 ≤ dt) (hK : 0 ≤ K) :
     0 < friction dt K c2 ∧ friction dt K c2 ≤ 1 := by
   have : 0 ≤ K * c2 ^ 6 * dt := by positivity
