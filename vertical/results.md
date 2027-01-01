@@ -26,6 +26,10 @@ The reference takes the level coefficients, the half levels in eta and the tempe
 
 **What it shows.** On these cases the program computes the operator, the rescaled layer coefficients, the full-level pressure and the geopotential of our description up to rounding. With two layers the reference equals the matrix proved in Lean. For more layers the reference is an ordinary program, not a Lean definition, so these routines are not counted as matched in the [progress table](../docs/openifs-map.md#5-progress).
 
+## Level pressures lie inside their layers
+
+Full-level pressure, from the program's own coefficients, lies strictly between the pressures at the two sides of its layer in all six cases. This is checked at surface pressures of 500 and 1100 hPa. Pressure is linear in surface pressure, so it holds everywhere between them. It is a check of these levels, not a general property: `Bjerknes/Column/LevelPressure.lean` has levels for which it fails.
+
 ## Size of the energy error
 
 | Layers | Error, uniform divergence | Largest error, any divergence | Worst layer |

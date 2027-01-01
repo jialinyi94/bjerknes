@@ -8,6 +8,7 @@ public import Bjerknes.Column.Derivation
 public import Bjerknes.Column.Enclosure
 public import Bjerknes.Column.Isothermal
 public import Bjerknes.Column.LayerCoefficients
+public import Bjerknes.Column.LevelPressure
 public import Bjerknes.Column.LinearLayer
 public import Bjerknes.Column.Order
 public import Bjerknes.Column.PressureGradient
