@@ -1,11 +1,11 @@
 routine	stage	block	file	lines	computes	defined	proved	matched
-GPHPRE	step	vertical	arpifs/adiab/gphpre.F90	282	Half- and full-level pressure and the layer quantities delta, alpha	other branch	other branch	other branch
+GPHPRE	step	vertical	arpifs/adiab/gphpre.F90	282	Half- and full-level pressure and the layer quantities delta, alpha	yes	other branch	other branch
 GPGRXYB	step	vertical	arpifs/adiab/gpgrxyb.F90	209	Horizontal gradients of the layer quantities	no	no	no
 GP_SPV	step	vertical	arpifs/adiab/gp_spv.F90	141	Surface pressure and its gradient from its logarithm	no	no	no
 GPRCP	step	vertical	arpifs/adiab/gprcp.F90	351	Gas constant and heat capacity of moist air	no	no	no
 GPRT	step	vertical	arpifs/adiab/gprt.F90	104	RT and its horizontal gradient	no	no	no
 CTVTOT	step	vertical	arpifs/adiab/ctvtot.F90	100	Temperature from virtual temperature	no	no	no
-GPCTY	step	vertical	arpifs/adiab/gpcty.F90	318	Vertical velocities and divergence integral (continuity equation)	no	no	no
+GPCTY	step	vertical	arpifs/adiab/gpcty.F90	318	Vertical velocities and divergence integral (continuity equation)	yes	yes	no
 VERDISINT	step	vertical	arpifs/utility/verdisint.F90	478	Applies a vertical integral or derivative operator	yes	no	no
 VERINT	step	vertical	arpifs/utility/verint.F90	210	Vertical integral as a matrix product	yes	no	no
 GPGEO	step	vertical	arpifs/adiab/gpgeo.F90	159	Geopotential on half and full levels	yes	other branch	other branch
@@ -245,7 +245,7 @@ FLAKERAD	step	surface	surf/module/flakerad_mod.F90	185	Radiation in lake water	n
 FLAKEENE	step	surface	surf/module/flakeene_mod.F90	731	Lake temperature and ice	no	no	no
 SRFVEGEVOL	step	surface	surf/module/srfvegevol_mod.F90	322	Vegetation parameters	no	no	no
 SUVERT	setup	vertical	arpifs/setup/suvert.F90	332	Vertical coordinate coefficients and their checks	no	no	no
-SUVFE_ADJUST_AB	setup	vertical	arpifs/setup/suvert.F90	230	Adjusts layer coefficients to the finite-element integral	no	no	no
+SUVFE_ADJUST_AB	setup	vertical	arpifs/setup/suvert.F90	230	Adjusts layer coefficients to the finite-element integral	yes	yes	no
 SUNH_VERTFESPLINE	setup	vertical	arpifs/setup/sunh_vertfespline.F90	545	Builds all vertical operators	no	no	no
 SUVERTFEB	setup	vertical	arpifs/setup/suvertfeb.F90	460	Builds one integral or derivative matrix	no	no	no
 SUVFE_OPER_SETUP	setup	vertical	arpifs/setup/suvfe_oper_setup.F90	143	Chooses bases and boundary conditions of one operator	no	no	no
