@@ -38,11 +38,11 @@ UPDSPB	step	transform	contrib/ectrans/src/trans/internal/updspb_mod.F90	142	Stor
 SITNU	step	semi-implicit	arpifs/adiab/sitnu.F90	149	Linear operators tau and nu (divergence to temperature and surface pressure)	yes	no	yes
 SIGAM	step	semi-implicit	arpifs/adiab/sigam.F90	146	Linear operator gamma (temperature to geopotential)	yes	no	yes
 SPCIMPFINIT	step	semi-implicit	arpifs/adiab/spcimpfinit.F90	173	Prepares the implicit Coriolis terms	yes	yes	no
-SPCSI	step	semi-implicit	arpifs/adiab/spcsi.F90	410	Semi-implicit solve in spectral space	no	no	no
+SPCSI	step	semi-implicit	arpifs/adiab/spcsi.F90	410	Semi-implicit solve in spectral space	yes	yes	no
 SPCIMPFSOLVE	step	semi-implicit	arpifs/adiab/spcimpfsolve.F90	194	Builds the systems coupled by the implicit Coriolis terms	yes	yes	no
 SPCIMPFPOST	step	semi-implicit	arpifs/adiab/spcimpfpost.F90	185	Vorticity from divergence after the solve, with the implicit Coriolis terms	yes	yes	no
 SIMPLICO	step	semi-implicit	algor/external/linalg/simplico.F90	252	Solves complex pentadiagonal systems	yes	yes	no
-MXMAOP	step	semi-implicit	algor/external/linalg/mxmaop.F90	125	Matrix product used for the vertical mode transform	no	no	no
+MXMAOP	step	semi-implicit	algor/external/linalg/mxmaop.F90	125	Matrix product used for the vertical mode transform	yes	yes	no
 LASURE	step	advection	arpifs/adiab/lasure.F90	163	Sets the scheme's time and decentring factors	no	no	no
 LASSIE	step	advection	arpifs/adiab/lassie.F90	214	Linear terms of the semi-implicit scheme at grid points	no	no	no
 LAVENT	step	advection	arpifs/adiab/lavent.F90	454	Wind used to find departure points	no	no	no

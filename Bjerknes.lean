@@ -24,6 +24,7 @@ public import Bjerknes.Column.WindTendency
 public import Bjerknes.Dynamics.ImplicitCoriolis
 public import Bjerknes.Dynamics.Pentadiagonal
 public import Bjerknes.Dynamics.SemiImplicitMatrix
+public import Bjerknes.Dynamics.SpectralSolve
 public import Bjerknes.Numeric.Binary64
 public import Bjerknes.Numeric.Bounds
 public import Bjerknes.Numeric.LogBounds
