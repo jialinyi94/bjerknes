@@ -27,7 +27,7 @@ open Finset
 
 /-- Integral from the top to level `k` of a quantity given by its difference across each layer.
 Applied to `dA` and `dB` it gives the full-level coefficients `VAF` and `VBF`. -/
-def integralOfDiff (n : ℕ) (M : ℕ → ℕ → ℝ) (r d : ℕ → ℝ) (k : ℕ) : ℝ :=
+def integralOfDiff {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (r d : ℕ → K) (k : ℕ) : K :=
   integralAbove n M (fun i => d i * r i) k
 
 /-- `VDELB` after rescaling. -/

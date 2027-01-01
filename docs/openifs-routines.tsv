@@ -35,8 +35,8 @@ LEDIR	step	transform	contrib/ectrans/src/trans/internal/ledir_mod.F90	266	Direct
 UVTVD	step	transform	contrib/ectrans/src/trans/internal/uvtvd_mod.F90	131	Vorticity and divergence from spectral wind	no	no	no
 UPDSP	step	transform	contrib/ectrans/src/trans/internal/updsp_mod.F90	153	Stores results for one wavenumber (caller)	no	no	no
 UPDSPB	step	transform	contrib/ectrans/src/trans/internal/updspb_mod.F90	142	Stores results for one wavenumber	no	no	no
-SITNU	step	semi-implicit	arpifs/adiab/sitnu.F90	149	Linear operators tau and nu (divergence to temperature and surface pressure)	no	no	no
-SIGAM	step	semi-implicit	arpifs/adiab/sigam.F90	146	Linear operator gamma (temperature to geopotential)	no	no	no
+SITNU	step	semi-implicit	arpifs/adiab/sitnu.F90	149	Linear operators tau and nu (divergence to temperature and surface pressure)	yes	no	no
+SIGAM	step	semi-implicit	arpifs/adiab/sigam.F90	146	Linear operator gamma (temperature to geopotential)	yes	no	no
 SPCIMPFINIT	step	semi-implicit	arpifs/adiab/spcimpfinit.F90	173	Prepares the implicit Coriolis terms	no	no	no
 SPCSI	step	semi-implicit	arpifs/adiab/spcsi.F90	410	Semi-implicit solve in spectral space	no	no	no
 SPCIMPFSOLVE	step	semi-implicit	arpifs/adiab/spcimpfsolve.F90	194	Builds the systems coupled by the implicit Coriolis terms	no	no	no
@@ -264,7 +264,7 @@ CPLEDN	setup	transform	contrib/ectrans/src/trans/internal/cpledn_mod.F90	121	Leg
 SUPOLF	setup	transform	contrib/ectrans/src/trans/internal/supolf_mod.F90	271	Associated Legendre functions, one wavenumber	no	no	no
 SUPOL	setup	transform	contrib/ectrans/src/trans/internal/supol_mod.F90	160	Associated Legendre functions, one latitude	no	no	no
 SUSI	setup	semi-implicit	arpifs/setup/susi.F90	276	Vertical matrix of the semi-implicit scheme, its eigenvalues and inverse	no	no	no
-SUBMAT	setup	semi-implicit	arpifs/setup/submat.F90	105	Builds that matrix from tau, nu and gamma	no	no	no
+SUBMAT	setup	semi-implicit	arpifs/setup/submat.F90	105	Builds that matrix from tau, nu and gamma	yes	no	no
 SUHDIR	setup	diffusion	arpifs/setup/suhdir.F90	357	Diffusion strength	no	no	no
 SUHDF_EC	setup	diffusion	arpifs/setup/suhdf_ec.F90	694	Diffusion coefficient for each wavenumber	no	no	no
 SURCORDI	setup	diffusion	arpifs/setup/surcordi.F90	126	Correction for diffusion along pressure levels	no	no	no

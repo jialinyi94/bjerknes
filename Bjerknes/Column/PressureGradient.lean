@@ -54,7 +54,8 @@ noncomputable def deltaCoefficient (dB B dp p : ℕ → ℝ) (i : ℕ) : ℝ :=
 
 /-- Gradient of geopotential along level `k` (`PHIFL` in `GPGRGEO`). `Tx` is the gradient of
 temperature, `δx` that of `LNPR` (`LNPRL`), `phisx` that of surface geopotential. -/
-def geopotentialGradient (n : ℕ) (M : ℕ → ℕ → ℝ) (R phisx : ℝ) (r T Tx δ δx : ℕ → ℝ) (k : ℕ) : ℝ :=
+noncomputable def geopotentialGradient (n : ℕ) (M : ℕ → ℕ → ℝ) (R phisx : ℝ) (r T Tx δ δx : ℕ → ℝ)
+    (k : ℕ) : ℝ :=
   phisx + integralBelow n M (fun j => (δ j * (R * Tx j) + δx j * (R * T j)) * r j) k
 
 /-- Gradient of geopotential at half level `k ≤ n` (`PHIHL` in `GPGRGEO`). -/

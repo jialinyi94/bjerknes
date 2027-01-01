@@ -37,16 +37,17 @@ namespace Bjerknes.Column
 open Finset
 
 /-- Integral from the top down to level `k` (`VERDISINT` with `ITOP`, `11`). -/
-def integralAbove (n : ℕ) (M : ℕ → ℕ → ℝ) (x : ℕ → ℝ) (k : ℕ) : ℝ := ∑ j ∈ range n, M k j * x j
+def integralAbove {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (x : ℕ → K) (k : ℕ) : K := ∑ j ∈ range n, M k j * x j
 
 /-- Integral from level `k` down to the surface. `VERDISINT` with `IBOT` returns minus this. -/
-def integralBelow (n : ℕ) (M : ℕ → ℕ → ℝ) (x : ℕ → ℝ) (k : ℕ) : ℝ :=
+def integralBelow {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (x : ℕ → K) (k : ℕ) : K :=
   integralAbove n M x n - integralAbove n M x k
 
 /-- Geopotential of layer `k` (`PHIF` in `GPGEO`, finite-element branch). `δ` is `PLNPR`, which is
 `DELP / PRESF` on this branch. The gas constant is the same in every layer; in moist air `T` is the
 virtual temperature. At half levels (`PHI`) this branch uses the sum `halfGeopotential`. -/
-def operatorGeopotential (n : ℕ) (M : ℕ → ℕ → ℝ) (R phis : ℝ) (r T δ : ℕ → ℝ) (k : ℕ) : ℝ :=
+def operatorGeopotential {K : Type*} [Field K] (n : ℕ) (M : ℕ → ℕ → K) (R phis : K) (r T δ : ℕ → K)
+    (k : ℕ) : K :=
   phis + integralBelow n M (fun j => R * T j * δ j * r j) k
 
 /-- Discrete integration by parts. In the continuous case, for all `x` and `y`,

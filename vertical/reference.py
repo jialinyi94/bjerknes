@@ -199,8 +199,30 @@ def share(m, r, da, db, sides, ps):
                for k in range(len(dp)))
 
 
+def smallest_pivot(m, r, dp, p):
+    """Smallest pivot of the weighted form of the semi-implicit matrix, divided by the largest entry of
+    the form. If it is positive, the form is positive and `isUnit_siSystem` in
+    Bjerknes/Dynamics/SemiImplicitMatrix.lean applies. The common factor R Tr is left out."""
+    n, kappa, ps = len(dp), D(2) / 7, apply(m, [x * y for x, y in zip(dp, r)])[-1]
+    w = [m[-1][k] * dp[k] * r[k] for k in range(n)]
+    if min(w) <= 0:
+        sys.exit("a layer has no positive weight")
+    tau = [[kappa * m[k][j] * dp[j] * r[j] / p[k] for j in range(n)] for k in range(n)]
+    below = [[(m[-1][j] - m[k][j]) * dp[j] / p[j] * r[j] for j in range(n)] for k in range(n)]
+    b = [[x + m[-1][j] * dp[j] * r[j] / ps for j, x in enumerate(row)] for row in product(below, tau)]
+    form = [[w[i] * b[i][j] + w[j] * b[j][i] for j in range(n)] for i in range(n)]
+    largest = max(abs(x) for row in form for x in row)
+    pivots = []
+    for c in range(n):
+        pivots.append(form[c][c] / largest)
+        for i in range(c + 1, n):
+            f = form[i][c] / form[c][c]
+            form[i] = [x - f * y for x, y in zip(form[i], form[c])]
+    return min(pivots)
+
+
 def main():
-    worst, rows, shares = {}, [], []
+    worst, rows, shares, pivots = {}, [], [], []
     # Copied from `twoLevelMatrix` in Bjerknes/Column/TwoLevels.lean.
     two = [["81129/283360", "-10289/283360"], ["21717/40480", "8643/40480"],
            ["1767/3542", "1775/3542"]]
@@ -238,6 +260,11 @@ def main():
             shares.append((n, ps, share(m, r, da, db, sides, ps)))
             if shares[-1][2] >= 1:
                 sys.exit(f"{path}: the sufficient condition fails at {ps} Pa")
+        ps = D(100000)  # SIPR
+        pivots.append((n, smallest_pivot(m, r, [x + y * ps for x, y in zip(da, db)],
+                                         [x + y * ps for x, y in zip(af, bf)])))
+        if pivots[-1][1] <= 0:
+            sys.exit(f"{path}: the form of the semi-implicit matrix is not positive")
         row = [str(n)]
         for c in (1, 2):
             t = d["temperature", c]
@@ -264,6 +291,9 @@ def main():
     print("|---|---|---|---|")
     for row in rows:
         print("| " + " | ".join(row) + " |")
+    print("\n| Layers | Smallest pivot of the semi-implicit form |\n|---|---|")
+    for n, x in pivots:
+        print(f"| {n} | {x:.1e} |")
     if max(worst.values()) > LIMIT:
         sys.exit(f"A difference exceeds {LIMIT}.")
 
