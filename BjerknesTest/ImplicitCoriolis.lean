@@ -35,6 +35,6 @@ example : coriolisPlus 1 1 1 ≠ 0 := by
   have : epsilon 1 2 ≠ 0 := by
     rw [epsilon, Real.sqrt_ne_zero (by norm_num)]
     norm_num
-  simpa [coriolisPlus] using this
+  simpa [coriolisPlus, plusOf] using this
 
 end BjerknesTest.ImplicitCoriolis

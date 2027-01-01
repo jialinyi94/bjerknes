@@ -1,0 +1,26 @@
+name: Semi-implicit solver of OpenIFS
+on:
+  push:
+    branches: [main]
+    paths: [solver/**, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/solver.yml]
+  pull_request:
+    paths: [solver/**, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/solver.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          sudo apt-get -o Acquire::Retries=3 update -q
+          sudo apt-get -o Acquire::Retries=3 install -qy --no-install-recommends gfortran
+      # Installs elan and downloads Mathlib's prebuilt files; builds nothing itself.
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          auto-config: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+      - run: solver/run.sh "$RUNNER_TEMP/solver"
+      - run: cat "$RUNNER_TEMP/solver/results.md" >> "$GITHUB_STEP_SUMMARY"

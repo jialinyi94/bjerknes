@@ -25,6 +25,8 @@ zonal wavenumber `m` and truncation `N` the equations are, in every layer,
 * `solves_iff`: the program is right to remove the vorticity first, solve for the divergence alone and
   then compute the vorticity.
 
+Some formulas are written for any field first, so that they can be evaluated with rational numbers.
+
 The theorems need positive layer weights, `c n ≤ 0`, and that the form of `B` in these weights is not
 negative. They do not need the eigenvalues of `B`, and they hold for every time step.
 
@@ -44,22 +46,37 @@ open scoped ComplexConjugate
 /-- `ZEPSI`. -/
 noncomputable def epsilon (m n : ℕ) : ℝ := √(((n : ℝ) ^ 2 - m ^ 2) / (4 * n ^ 2 - 1))
 
+section AnyField
+
+variable {K : Type*} [Field K]
+
 /-- `ZALPHA`; `f` is `2 * ZBDT * ROMEGA`. -/
-noncomputable def coriolisAlpha (f : ℝ) (m n : ℕ) : ℝ := f * m / (n * (n + 1))
+def coriolisAlpha (f : K) (m n : ℕ) : K := f * m / (n * (n + 1))
+
+/-- `ZFPLUS` below the truncation, for given values of `ZEPSI`. -/
+def plusOf (f : K) (ε : ℕ → K) (n : ℕ) : K := f * n * ε (n + 1) / (n + 1)
+
+/-- `ZFMINUS`, for given values of `ZEPSI`. -/
+def minusOf (f : K) (ε : ℕ → K) (n : ℕ) : K := f * (n + 1) * ε n / n
+
+/-- Coupling of wavenumber `n` with its neighbours among `a, ..., N`. -/
+def couple (a N : ℕ) (minus plus x : ℕ → K) (n : ℕ) : K :=
+  (if a < n then minus n * x (n - 1) else 0) + if n < N then plus n * x (n + 1) else 0
+
+end AnyField
 
 /-- `ZFPLUS` below the truncation. -/
-noncomputable def coriolisPlus (f : ℝ) (m n : ℕ) : ℝ := f * n * epsilon m (n + 1) / (n + 1)
+noncomputable def coriolisPlus (f : ℝ) (m n : ℕ) : ℝ := plusOf f (epsilon m) n
 
 /-- `ZFMINUS`. -/
-noncomputable def coriolisMinus (f : ℝ) (m n : ℕ) : ℝ := f * (n + 1) * epsilon m n / n
+noncomputable def coriolisMinus (f : ℝ) (m n : ℕ) : ℝ := minusOf f (epsilon m) n
 
 /-- The coupling `F⁻ n x (n-1) + F⁺ n x (n+1)`, without the terms outside `max m 1, ..., N`. -/
 noncomputable def coupling (f : ℝ) (m N : ℕ) (x : ℕ → ℂ) (n : ℕ) : ℂ :=
-  (if max m 1 < n then coriolisMinus f m n * x (n - 1) else 0)
-    + if n < N then coriolisPlus f m n * x (n + 1) else 0
+  couple (max m 1) N (fun n => (coriolisMinus f m n : ℂ)) (fun n => (coriolisPlus f m n : ℂ)) x n
 
 /-- `1 - i α n`. The program multiplies by `ZDENIM (1 + i ZALPHA)`, which is its inverse. -/
-noncomputable def rotation (f : ℝ) (m n : ℕ) : ℂ := 1 - coriolisAlpha f m n * I
+noncomputable def rotation (f : ℝ) (m n : ℕ) : ℂ := 1 - (coriolisAlpha f m n : ℝ) * I
 
 theorem rotation_re (f : ℝ) (m n : ℕ) : (rotation f m n).re = 1 := by simp [rotation]
 
@@ -67,14 +84,15 @@ theorem rotation_ne_zero (f : ℝ) (m n : ℕ) : rotation f m n ≠ 0 := fun h =
   simpa [h] using rotation_re f m n
 
 theorem inv_rotation (f : ℝ) (m n : ℕ) :
-    (rotation f m n)⁻¹ = (1 / (1 + coriolisAlpha f m n ^ 2) : ℝ) * (1 + coriolisAlpha f m n * I) := by
-  have h : (1 + (coriolisAlpha f m n : ℂ) ^ 2) ≠ 0 := by
+    (rotation f m n)⁻¹ = (1 / (1 + coriolisAlpha f m n ^ 2) : ℝ)
+      * (1 + (coriolisAlpha f m n : ℝ) * I) := by
+  have h : (1 + ((coriolisAlpha f m n : ℝ) : ℂ) ^ 2) ≠ 0 := by
     exact_mod_cast (by positivity : 1 + coriolisAlpha f m n ^ 2 ≠ 0)
   refine inv_eq_of_mul_eq_one_right ?_
   rw [rotation]
   push_cast
   field_simp
-  linear_combination -(coriolisAlpha f m n : ℂ) ^ 2 * I_sq
+  linear_combination -((coriolisAlpha f m n : ℝ) : ℂ) ^ 2 * I_sq
 
 /-- Weight of total wavenumber `n` in kinetic energy, up to a common factor. -/
 noncomputable def energyWeight (n : ℕ) : ℝ := 1 / (n * (n + 1))
@@ -86,7 +104,7 @@ theorem energyWeight_pos {n : ℕ} (hn : 0 < n) : 0 < energyWeight n := by
 theorem weight_mul_coriolisPlus (f : ℝ) (m : ℕ) {n : ℕ} (hn : 0 < n) :
     energyWeight n * coriolisPlus f m n = energyWeight (n + 1) * coriolisMinus f m (n + 1) := by
   have : (n : ℝ) ≠ 0 := by positivity
-  simp only [energyWeight, coriolisPlus, coriolisMinus]
+  simp only [energyWeight, coriolisPlus, coriolisMinus, plusOf, minusOf]
   push_cast
   field_simp
 
@@ -115,7 +133,7 @@ theorem sum_coupling_symm (f : ℝ) (m N : ℕ) (x y : ℕ → ℂ) :
         exact_mod_cast weight_mul_coriolisPlus f m (by omega)
       rw [Nat.add_sub_cancel]
       linear_combination v n * u (n + 1) * h
-  simp only [coupling, mul_add, sum_add_distrib]
+  simp only [coupling, couple, mul_add, sum_add_distrib]
   rw [shift y x, shift x y, add_comm]
 
 variable {ι : Type*} [Fintype ι]
@@ -157,7 +175,7 @@ theorem energy_le (hW : ∀ k, 0 ≤ W k) (hc : ∀ n, c n ≤ 0)
         = ∑ n ∈ Icc (max m 1) N, energyWeight n * (conj (D n k) * coupling f m N (Z · k) n).re := by
     have hconj (x : ℕ → ℂ) (n : ℕ) :
         coupling f m N (fun n => conj (x n)) n = conj (coupling f m N x n) := by
-      simp only [coupling, map_add, apply_ite conj, map_mul, conj_ofReal, map_zero]
+      simp only [coupling, couple, map_add, apply_ite conj, map_mul, conj_ofReal, map_zero]
     have := congrArg re (sum_coupling_symm f m N (D · k) fun n => conj (Z n k))
     simp only [hconj, re_sum, re_ofReal_mul] at this
     rw [this]
@@ -230,7 +248,7 @@ theorem windEnergy_eq_zero (hW : ∀ k, 0 < W k) (h : windEnergy m N W Z D ≤ 0
 theorem coupling_congr {x y : ℕ → ℂ} (h : ∀ n ∈ Icc (max m 1) N, x n = y n) {n : ℕ}
     (hn : n ∈ Icc (max m 1) N) : coupling f m N x n = coupling f m N y n := by
   rw [Finset.mem_Icc] at hn
-  unfold coupling
+  unfold coupling couple
   congr 1 <;> split_ifs <;> try rfl
   · rw [h (n - 1) (Finset.mem_Icc.2 (by omega))]
   · rw [h (n + 1) (Finset.mem_Icc.2 (by omega))]
@@ -244,7 +262,7 @@ theorem Solves.add_smul {RZ' RD' Z' D' : ℕ → ι → ℂ} (a : ℂ) (h : Solv
   obtain ⟨h₃, h₄⟩ := h' n hn k
   have hC (x y : ℕ → ι → ℂ) : coupling f m N ((x + a • y) · k) n
       = coupling f m N (x · k) n + a * coupling f m N (y · k) n := by
-    simp only [coupling, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    simp only [coupling, couple, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     split_ifs <;> ring
   have hV : applyReal B ((D + a • D') n) k = applyReal B (D n) k + a * applyReal B (D' n) k := by
     simp only [applyReal, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_sum, ← sum_add_distrib]
@@ -381,7 +399,7 @@ theorem solves_iff : Solves f m N c B RZ RD Z D ↔ ∀ n ∈ Icc (max m 1) N, �
   have split (k : ι) (n : ℕ) : coupling f m N (postVorticity f m N (initVorticity f m RZ) D · k) n
       = coupling f m N (initVorticity f m RZ · k) n
         - coupling f m N (fun j => coupling f m N (D · k) j / rotation f m j) n := by
-    simp only [coupling, postVorticity]
+    simp only [coupling, couple, postVorticity]
     split_ifs <;> ring
   constructor
   · intro h n hn k

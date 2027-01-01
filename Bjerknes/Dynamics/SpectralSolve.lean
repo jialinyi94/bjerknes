@@ -42,7 +42,7 @@ variable {ι : Type*} [Fintype ι] {f : ℝ} {m N : ℕ} {c : ℕ → ℝ} {B P 
 
 theorem coupling_sum (a : ι → ℂ) (x : ι → ℕ → ℂ) (n : ℕ) :
     coupling f m N (fun n => ∑ i, a i * x i n) n = ∑ i, a i * coupling f m N (x i) n := by
-  simp only [coupling, mul_add, sum_add_distrib, mul_ite, mul_zero]
+  simp only [coupling, couple, mul_add, sum_add_distrib, mul_ite, mul_zero]
   congr 1 <;> split_ifs
   · rw [mul_sum]
     exact sum_congr rfl fun i _ => by ring
