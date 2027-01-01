@@ -17,7 +17,8 @@ SETTLS, no first-order decentring (`VESL = 0`), and the decentring `ξ = 0.05` o
 * `LASURE`: half the time step. `LASSIE`: the implicit parts `linearU`, `linearV`, `linearTemperature`, and `siPressure`
   from `SemiImplicitMatrix.lean`.
 * `LATTEX`, `LATTES`: the rates of change, with the terms for the height of the ground.
-* `LATTEX_DNT`: `atDeparture` is interpolated to the departure point, `residual` is added at the arrival point.
+* `LATTEX_DNT`: `atDeparture` is interpolated to the departure point, `residual` is added at the arrival point. In the
+  first time step there is no previous time; then the present values take its place.
 
 * `stepSum_exact`: **if the rates of change are linear functions of position and time, the scheme makes no error**, for
   a parcel that moves uniformly. So it is of second order. This also holds with decentring.
