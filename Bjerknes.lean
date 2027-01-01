@@ -1,7 +1,9 @@
 module
 
 public import Bjerknes.Advection.CubicWeights
+public import Bjerknes.Advection.DeparturePoint
 public import Bjerknes.Advection.Interpolation
+public import Bjerknes.Advection.SphereWind
 public import Bjerknes.Advection.VerticalWeights
 public import Bjerknes.Advection.Weno
 public import Bjerknes.Column.BSpline
