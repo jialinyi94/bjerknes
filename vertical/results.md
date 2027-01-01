@@ -24,7 +24,39 @@ Differences are divided by the largest value of each quantity, over 2, 5, 19, 31
 
 The reference takes the level coefficients, the half levels in eta and the temperatures from the program's output. It checks the half levels against their formula, and that the coefficients describe an atmosphere, but a plausible error in the level table would go unnoticed.
 
-**What it shows.** On these cases the program computes the operator, the rescaled layer coefficients, the full-level pressure and the geopotential of our description up to rounding. With two layers the reference equals the matrix proved in Lean. For more layers the reference is an ordinary program, and the Lean definition has not been evaluated numerically, so these routines are not counted as matched in the [progress table](../docs/openifs-map.md#5-progress).
+**What it shows.** On these cases the program computes the operator, the rescaled layer coefficients, the full-level pressure and the geopotential of our description up to rounding. With two layers the reference equals the matrix proved in Lean. For more layers the reference is an ordinary program, and the Lean definition of the matrix has not been evaluated numerically, so the routines that build the matrix are not counted as matched in the [progress table](../docs/openifs-map.md#5-progress).
+
+## The routines that use the matrix, compared with Lean
+
+[Operators.lean](Operators.lean) evaluates the Lean definitions with rational numbers, so without rounding, on exactly the numbers that each Fortran routine read. `sitnu.F90`, `sigam.F90` and `submat.F90` are unmodified too. Their reference column follows `susi.F90` and `sudyn.F90`: 350 K and 1000 hPa.
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `VERDISINT` | integral from the top | 520 | 1.65e-15 | 2.29e-12 | 4.09e-1 |
+| `VERDISINT` | minus the integral to the surface | 520 | 1.84e-15 | 3.73e-12 | 2.13e-1 |
+| `SUVFE_ADJUST_AB` | `VDELB` | 254 | 2.34e-16 | 1.57e-14 | 2.43e-1 |
+| `SUVFE_ADJUST_AB` | `VBF` | 254 | 3.53e-16 | 3.10e-14 | 1.11e-1 |
+| `SUVFE_ADJUST_AB` | `VDELA` | 254 | 1.70e-15 | 3.30e-13 | 4.97e-2 |
+| `SUVFE_ADJUST_AB` | `VAF` | 254 | 3.72e-15 | 7.48e-13 | 4.03e-2 |
+| `GPHPRE` | `PRESH` | 520 | 1.14e-16 | 2.22e-16 | 7.82e-1 |
+| `GPHPRE` | `DELP` | 508 | 2.13e-16 | 3.28e-16 | 9.23e-1 |
+| `GPHPRE` | `PRESF` | 508 | 5.77e-16 | 2.61e-14 | 1.86e-1 |
+| `GPHPRE` | `LNPR` | 508 | 1.42e-16 | 2.22e-16 | 9.39e-1 |
+| `GPHPRE` | `RTGR` | 508 | 1.36e-16 | 2.22e-16 | 8.12e-1 |
+| `GPHPRE` | `ALPH` | 508 | 1.55e-16 | 3.33e-16 | 5.78e-1 |
+| `GPGEO` | `PHI` | 520 | 2.12e-16 | 1.54e-14 | 6.03e-1 |
+| `GPGEO` | `PHIF` | 508 | 1.89e-15 | 3.55e-14 | 1.46e-1 |
+| `SITNU` | `PT` | 508 | 8.17e-16 | 3.13e-14 | 1.83e-1 |
+| `SITNU` | `PSP` | 12 | 8.99e-15 | 3.07e-12 | 2.42e-1 |
+| `SIGAM` | `PD` | 508 | 1.69e-15 | 7.77e-14 | 1.21e-1 |
+| `SUBMAT` | `SIB` | 23720 | 2.06e-15 | 1.41e-13 | 1.03e-1 |
+
+Errors and estimates are divided by the largest value in the same column. The estimate adds the largest possible rounding error of every operation, to first order. The run fails if one error exceeds its estimate, or if an estimate exceeds 1e-11.
+
+- **Cases:** 2, 5, 19, 31, 60 and 137 layers. The layer coefficients of 19 and 31 layers are the code's own, the others are synthetic. Each routine gets two columns of input, one smooth and one that varies strongly from layer to layer. `SUBMAT` has no input of its own.
+- **Each routine alone:** what an earlier routine computed is taken as input, and so is the integral matrix.
+- **`VERINT`** does the matrix product inside `VERDISINT`.
+- **Not compared:** `RDELP` in `GPHPRE`, which is one over `DELP`, and `VC` in `SUVFE_ADJUST_AB`, which this branch does not use.
 
 ## Level pressures lie inside their layers
 

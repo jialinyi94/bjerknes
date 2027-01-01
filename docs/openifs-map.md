@@ -59,7 +59,7 @@ Line counts include comments and declarations. Another 56 control routines (22,2
   - *What this does not say.* It concerns the vertical scheme in one column. It is not a statement about forecast quality, and finite elements were chosen for accuracy.
   - *What was known.* The finite-difference scheme was designed to conserve energy (Simmons and Burridge 1981; Part III, 2.2.1). Section 2.2.2 makes no such claim for finite elements. That the dynamics of the IFS do not conserve energy is known. [Rackow et al. (2025)](https://doi.org/10.5194/gmd-18-33-2025) measured the energy imbalance of the whole atmosphere model. They attribute most of it to water, and relate the remainder, below 1 W/m², to the non-conserving dynamics and the mass fixers. Integration by parts is also behind a related condition on the vertical operators of the non-hydrostatic model ("C1"), which finite-element operators do not satisfy without a special construction ([Subías 2016](https://arxiv.org/abs/1601.03446)). We did not find the condition above, or the failure of these identities, stated for the hydrostatic finite-element scheme. We could not read Untch and Hortal (2004), the comment on it by Staniforth and Wood (2005), or Vivoda et al. (2018), so they may say it.
   - *To try later.* Is there an integral matrix that satisfies the condition and is at least as accurate as the present one?
-- **Comparison.** Most routines take plain arrays and small derived types, so they can be compiled alone, as `GPHPRE` and `GPGEO` are now. **Done for the setup:** the matrix, the rescaled coefficients, full-level pressure and geopotential agree with an independent high-precision reconstruction to 2e-14 ([results](../vertical/results.md)). The same operator is now defined in Lean for any number of layers, but it has been evaluated there only for two, so nothing counts as matched yet.
+- **Comparison.** Most routines take plain arrays and small derived types, so they can be compiled alone. **Done for the routines that use the matrix:** `GPHPRE`, `GPGEO`, `VERDISINT`, `VERINT` and `SUVFE_ADJUST_AB` agree with the Lean definitions within a rounding estimate. **Done for the setup:** the matrix, the rescaled coefficients, full-level pressure and geopotential agree with an independent high-precision reconstruction to 2e-14 ([results](../vertical/results.md)). The same operator is defined in Lean for any number of layers, but it has been evaluated there only for two, so the routines that build it do not count as matched.
 - **Hardest. Done.** The program builds its matrix by inverting a fit matrix and a mass matrix in floating point. Both are invertible in exact arithmetic, for two or more layers and any increasing full levels, in every basis of the spline spaces. The default levels are increasing. So the matrix fits, integrates, projects and evaluates, and it is exact for constant data (`Bjerknes/Column/LayerOperator.lean`, `SplineFit.lean`, `SplineOperator.lean`). The Lean definition uses powers and truncated powers, and every basis of the same spaces gives the same matrix. The B-splines of the program, on the knots that its formula gives, are such a basis (`Bjerknes/Column/BSpline.lean`). So in exact arithmetic the program builds this matrix. This says nothing about rounding in the inversion.
 
 ### Spectral transform
@@ -71,7 +71,7 @@ Line counts include comments and declarations. Another 56 control routines (22,2
 ### Semi-implicit solve
 
 - **Targets.** The linear system has exactly one solution when the vertical matrix has positive eigenvalues, and the computed fields then satisfy the implicit equations. This includes the implicit Coriolis terms, which are on by default and couple neighbouring wavenumbers. For the linearised equations, find when the step is stable. **Proved,** without the Coriolis terms (`Bjerknes/Dynamics/SemiImplicitMatrix.lean`): in the weights of the vertical integral, the vertical matrix is a sum of squares plus what the energy conversion of the column leaves over. So with a discrete integration by parts it is symmetric and has no negative part. Whenever every layer has a positive weight and the weighted form is not negative, symmetric or not, the system has exactly one solution for every horizontal scale.
-- **Comparison.** `SITNU`, `SIGAM` and the pentadiagonal solver alone; then the full solve for one zonal wavenumber.
+- **Comparison.** **Done:** `SITNU`, `SIGAM` and `SUBMAT` alone ([results](../vertical/results.md)). Next the pentadiagonal solver alone; then the full solve for one zonal wavenumber.
 - **Hardest.** Positive eigenvalues are not obvious for the finite-element matrix, which is not symmetric in these weights. We may only be able to certify them for given sets of levels. A unique solution does not need them: it is enough that the weighted form is not negative. That is proved for one case of two layers, and computed, not proved, for six sets of levels ([results](../vertical/results.md)). But the program solves each vertical mode on its own, and for that `SUSI` needs real eigenvalues.
 
 ### Semi-Lagrangian advection
@@ -131,17 +131,17 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
-| Step, dynamical core | 75 | 15 | 10 | 0 |
-| Setup operators | 28 | 9 | 8 | 0 |
+| Step, dynamical core | 75 | 15 | 10 | 6 |
+| Setup operators | 28 | 9 | 8 | 2 |
 | Step, physics | 170 | 0 | 0 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
 
 - **Defined:** the default branch is written in Lean.
 - **Properties proved:** the targets of section 3 that concern this routine are proved or refuted.
-- **Matched:** the unmodified Fortran routine agrees with the definition within a stated rounding estimate.
+- **Matched:** the unmodified Fortran routine agrees with the definition within a stated rounding estimate, on the recorded cases. This is a test, not a proof.
 
-Version 1 covers a branch that is not the default, so it does not count; the list marks it as `other branch`. `VERDISINT` counts as defined for the two integrals that the step uses. `SUVERTFEB`, `SUVFE_MATRIX` and `SETGP2VFE` count for the matrix of these integrals in any basis, not for the derivative operators they can also build. `SUVFE_KNOT`, `SUVFE_BASIS`, `SUVFE_CPSPLINES` and `SUVFE_IMPLICITBC` count for the functions they represent with the default cubic splines. The sampling step that stores each of them as polynomials, and the positions of their maxima, which nothing uses, are not included. `SUVFE_OPER_SETUP` and `SUNH_VERTFESPLINE`, which only choose sizes, points and conditions, do not count, and neither does `SUVERT`, of which only the default levels are written. Every later pull request that changes a count updates this table, the list and the README.
+Version 1 covers a branch that is not the default, so it does not count; where nothing else covers the routine, the list marks it as `other branch`. `VERDISINT` counts as defined and matched for the two integrals that the step uses. `SUVERTFEB`, `SUVFE_MATRIX` and `SETGP2VFE` count for the matrix of these integrals in any basis, not for the derivative operators they can also build. `SUVFE_KNOT`, `SUVFE_BASIS`, `SUVFE_CPSPLINES` and `SUVFE_IMPLICITBC` count for the functions they represent with the default cubic splines. The sampling step that stores each of them as polynomials, and the positions of their maxima, which nothing uses, are not included. `SUVFE_OPER_SETUP` and `SUNH_VERTFESPLINE`, which only choose sizes, points and conditions, do not count, and neither does `SUVERT`, of which only the default levels are written. Every later pull request that changes a count updates this table, the list and the README.
 
 ## 6. Documents
 
