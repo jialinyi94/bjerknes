@@ -185,12 +185,13 @@ def energy(m, r, dp, p, t):
 
 def main():
     worst, rows = {}, []
+    # Copied from `twoLevelMatrix` in Bjerknes/Column/TwoLevels.lean.
     two = [["81129/283360", "-10289/283360"], ["21717/40480", "8643/40480"],
            ["1767/3542", "1775/3542"]]
 
     def check(name, got, want):
         scale = max(abs(x) for x in want)
-        gap = float(max(abs(x - y) for x, y in zip(got, want)) / scale)
+        gap = float(max(abs(x - y) for x, y in zip(got, want, strict=True)) / scale)
         worst[name] = max(worst.get(name, 0.0), gap)
 
     for path in sys.argv[1:]:

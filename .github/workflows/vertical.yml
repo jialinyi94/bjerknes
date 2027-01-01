@@ -2,9 +2,9 @@ name: Vertical setup of OpenIFS
 on:
   push:
     branches: [main]
-    paths: [vertical/**, compare/fortran/standins/**, .github/workflows/vertical.yml]
+    paths: [vertical/**, Bjerknes/Column/TwoLevels.lean, compare/fortran/standins/**, .github/workflows/vertical.yml]
   pull_request:
-    paths: [vertical/**, compare/fortran/standins/**, .github/workflows/vertical.yml]
+    paths: [vertical/**, Bjerknes/Column/TwoLevels.lean, compare/fortran/standins/**, .github/workflows/vertical.yml]
 permissions:
   contents: read
 jobs:

@@ -26,7 +26,7 @@ module yomct0
   logical :: lr2d = .false., lecmwf = .true.
 end module yomct0
 
-! RD and RCVD are read by gphpre only when NDLNPR = 1, which is not covered here.
+! RPI enters the vertical coordinate in suvert. RD and RCVD are read by gphpre only when NDLNPR = 1, which is not covered here.
 ! The values are those of yomcst.F90.
 module yomcst
   use parkind1, only : jprb
@@ -38,7 +38,7 @@ end module yomcst
 
 subroutine abor1(message)
   character(len=*), intent(in) :: message
-  write (*, *) message
+  write (0, *) message
   error stop 1
 end subroutine abor1
 

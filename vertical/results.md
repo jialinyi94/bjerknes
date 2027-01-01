@@ -1,6 +1,6 @@
 # Vertical setup of OpenIFS: recorded result
 
-- **Fortran:** the vertical setup from `suvert.F90` down to the spline routines, then `gphpre.F90` and `gpgeo.F90`, `ecmwf-ifs/openifs` at `91bac08fda7c75d984332f480a5f3babf5d47299`, unmodified, double precision, default settings as `SUCVER_GEOM` sets them (`LVERTFE=.TRUE.`). File list: [openifs.sha256](openifs.sha256).
+- **Fortran:** the vertical setup from `suvert.F90` down to the spline routines, then `gphpre.F90` and `gpgeo.F90`, `ecmwf-ifs/openifs` at `91bac08fda7c75d984332f480a5f3babf5d47299`, unmodified, double precision, default settings as `SUCVER_GEOM` sets them for `LECMWF=.TRUE.` (so `LVERTFE=.TRUE.`). File list: [openifs.sha256](openifs.sha256).
 - **Compiler:** GNU Fortran 13.3.0, `-O2`, with LAPACK, on GitHub's `ubuntu-24.04` image.
 - **Reference:** [reference.py](reference.py), which builds the same operator independently with 60 digits, following the steps in `Bjerknes/Column/TwoLevels.lean` for any number of layers.
 - **Repeat it:** `vertical/run.sh WORK_DIR`. CI does so when these files change.
@@ -20,7 +20,9 @@
 | `delta` | 4.9e-15 |
 | geopotential | 1.8e-14 |
 
-Differences are divided by the largest value of each quantity, over 2, 5, 19, 31, 60 and 137 layers. The run fails above 1e-12.
+Differences are divided by the largest value of each quantity, over 2, 5, 19, 31, 60 and 137 layers. The run fails above 1e-12. The two outer columns of the matrix are not compared; they only multiply zeros.
+
+The reference takes the level coefficients, the half levels in eta and the temperatures from the program's output. It checks the half levels against their formula, and that the coefficients describe an atmosphere, but a plausible error in the level table would go unnoticed.
 
 **What it shows.** On these cases the program computes the operator, the rescaled layer coefficients, the full-level pressure and the geopotential of our description up to rounding. With two layers the reference equals the matrix proved in Lean. For more layers the reference is an ordinary program, not a Lean definition, so these routines are not counted as matched in the [progress table](../docs/openifs-map.md#5-progress).
 
@@ -38,6 +40,6 @@ Differences are divided by the largest value of each quantity, over 2, 5, 19, 31
 This is the remainder in `energy_conversion_error`, for 1013.25 hPa at the surface and temperatures close to the standard atmosphere. It is divided by the energy conversion for uniform divergence.
 
 - **Uniform divergence:** the relative error when all layers have the same divergence. It is also the relative error of the stored-energy identity.
-- **Any divergence:** the largest error among all divergence profiles that are nowhere larger than in the uniform case. The last column names the layer that contributes most.
+- **Any divergence:** the largest error among all divergence profiles that are nowhere larger in absolute value than in the uniform case. It is not relative to the conversion for that profile, which can be zero when the divergence changes sign. The last column names the layer that contributes most.
 
-The levels for 19 and 31 layers are those in `sudefo_vv1.F90`. The others are synthetic and smooth; we did not have the operational 137-level table. So the last two rows show that the error shrinks with more layers, not what it is in operations. These numbers are computed, not proved, and they concern one column, not a forecast.
+The levels for 19 and 31 layers are those in `sudefo_vv1.F90`. The others are synthetic and smooth; we did not have the operational 137-level table. So the last two rows show that the error becomes small on many smooth levels, not what it is in operations. Between the code's own 19 and 31 levels it does not shrink. These numbers are computed, not proved, and they concern one column, not a forecast.
