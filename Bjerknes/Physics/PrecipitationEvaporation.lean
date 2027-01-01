@@ -18,19 +18,25 @@ Cover:
 * `overlap_max`, `overlap_random`: the cover is that of maximum-random overlap: below a cloud that precipitates over its
   whole area it is the larger of the two cloud covers; below a clear layer, the new cloud is independent of the rain.
 * `cloud_le_overlap`, `cloud_le_shrunk`: where precipitation covers the cloud of the layer above, it also covers that of
-  this layer, and this remains so when sublimation reduces the cover. **The condition is needed**: if precipitation
-  begins in the middle of a cloud, its cover starts from 0, whatever the cloud cover is, and is then raised to the
-  minimum of 0.1 (`overlap_start`).
+  this layer, and this remains so when sublimation reduces the cover. **The condition is needed**: from a cover of 0 in
+  the layer above, inside a cloud that does not grow downwards, the formula gives 0 again, whatever the cloud cover is
+  (`overlap_start`). The program then takes the minimum of 0.1.
+
+The program also sets the cover to 0 where nothing falls into or is in the layer (4.2), and where no rain or snow leaves
+it (5.3). This is not defined here. The first counts falling ice, the second does not. So below a layer with ice cloud
+that no snow leaves, the cover starts from 0 inside the cloud.
 
 Evaporation, per step and averaged over the layer. Its rate is an empirical formula, and nothing here depends on it
 except that it is not negative:
 * `evaporation_le`: the amount has a bound that does not depend on the rate.
 * `rain_subsaturated`: **rain alone never brings the layer above the relative humidity at which the scheme stops its
   evaporation**, also after the cooling, to first order in the change of temperature.
-* `snow_subsaturated`: **snow alone never brings it above saturation over ice**, in the same sense.
+* `snow_subsaturated`: **snow alone never brings it above saturation over ice**, in the same sense. Above 0 °C the
+  program takes saturation over liquid water here, but the larger decrease with cooling that belongs to ice.
 
 Both use the humidity from before the step, so together they can go beyond: see `BjerknesTest`. At the end the scheme
-checks for supersaturation (`SupersaturationCheck`). The statements are about exact arithmetic.
+checks for supersaturation (`SupersaturationCheck`). The stochastic perturbations of the amounts, off by default, are
+not included. The statements are about exact arithmetic.
 -/
 
 @[expose] public section
@@ -104,8 +110,8 @@ theorem cloud_le_shrunk {f : K} (h : a ≤ c) (hf : 0 ≤ f) (hf' : f ≤ 1) : a
   rw [shrunk, max_eq_right (mul_nonneg (sub_nonneg.2 h) hf)]
   exact ⟨by linarith, by linarith [mul_nonneg (sub_nonneg.2 h) hf]⟩
 
-/-- Where precipitation begins inside a cloud that does not grow downwards, **its cover starts from 0**, whatever the
-cloud cover is. -/
+/-- Where precipitation begins inside a cloud that does not grow downwards, **the formula gives a cover of 0**,
+whatever the cloud cover is. -/
 theorem overlap_start (hδ : 0 < δ) (h' : a' ≤ 1 - δ) (h : a ≤ a') : overlap δ 0 a' a = 0 := by
   have : 1 - a' ≠ 0 := by linarith
   rw [overlap, min_eq_left h', max_eq_right h, sub_zero, one_mul, div_self this, sub_self]

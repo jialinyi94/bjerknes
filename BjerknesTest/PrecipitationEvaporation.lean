@@ -22,6 +22,11 @@ example := overlap_mem (δ := (1 / 10 ^ 6 : ℚ)) (c := 1 / 2) (a' := 2 / 5) (a 
 example : overlap (1 / 10 ^ 6) (2 / 5) (2 / 5) (3 / 5) = max (3 / 5) (2 / 5 : ℚ) :=
   overlap_max (by norm_num) (by norm_num)
 example := cloud_le_shrunk (c := (2 / 3 : ℚ)) (a := 3 / 5) (f := 1 / 2) (by norm_num) (by norm_num) (by norm_num)
+example := le_overlap (δ := (1 / 10 ^ 6 : ℚ)) (c := 1 / 2) (a' := 2 / 5) (a := 3 / 5) (by norm_num) (by norm_num)
+  (by norm_num) (by norm_num)
+example := overlap_random (δ := (1 / 10 ^ 6 : ℚ)) (c := 1 / 2) (a := 3 / 5) (by norm_num) (by norm_num)
+example := evaporation_le (c := (1 / 2 : ℚ)) (b := 100) (k := 2) (s := 4 / 5) (q := 1 / 2) (by norm_num) (by norm_num)
+  (by norm_num) (by norm_num)
 
 /-- Precipitation that begins inside a cloud of cover 9/20: with the minimum it covers 1/10. -/
 example : max (1 / 10) (overlap (1 / 10 ^ 6) 0 (9 / 20) (9 / 20)) = (1 / 10 : ℚ) := by
