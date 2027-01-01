@@ -31,6 +31,11 @@
 | `LAMINMAXINT` | largest value | 948 | 0 | 0 | 0 |
 | `LAITRI_WENO` | temperature | 948 | 3.48e-15 | 4.63e-10 | 1.14e-2 |
 | `LAITRI_WENO` | mixing ratio | 948 | 1.83e-15 | 2.69e-10 | 1.72e-2 |
+| `LASCAW` | level, trajectory | 948 | 0 | 0 | 0 |
+| `LASCAW` | index of the first point, trajectory | 3792 | 0 | 0 | 0 |
+| `LASCAW` | distance in latitude, trajectory | 948 | 1.27e-16 | 4.46e-16 | 2.85e-1 |
+| `LASCAW` | distance in longitude, trajectory | 3792 | 1.78e-15 | 7.11e-15 | 4.73e-1 |
+| `LASCAW` | distance in the vertical, trajectory | 948 | 8.57e-17 | 3.62e-16 | 2.37e-1 |
 
 Errors and estimates are divided by the largest value of each quantity. The estimate adds up the expected rounding errors; it is not proved. For `LAITRI_WENO` it is large where the values on the six levels vary little compared with their rounding errors and the power is two. The run fails if an error exceeds the estimate or an estimate exceeds 1e-9.
 
