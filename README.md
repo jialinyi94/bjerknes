@@ -4,6 +4,18 @@ A Lean 4 library of meteorology. It starts from basic atmospheric physics and wo
 
 **Status:** early development. The first topic is a single column of air: pressure and geopotential from surface pressure and layer temperatures. The library derives the discrete formulas of OpenIFS from hydrostatic balance and the gas law, and proves their ordering, their error in an isothermal atmosphere, and three exact identities. Two unmodified OpenIFS routines agree with these formulas up to rounding on 64 synthetic cases ([results](compare/results.md)). A second discretisation, with temperature linear in pressure within each layer, keeps the column energy identity and is exact where the OpenIFS scheme is not; this is a result about one column, not about a forecast model. See [the design](docs/design.md) for the scope, and for what is not claimed.
 
+## Progress towards OpenIFS
+
+With its default settings, one time step of OpenIFS reaches 242 computational routines, and 28 setup routines build the matrices it uses ([map](docs/openifs-map.md), [list](docs/openifs-routines.tsv)).
+
+| | Routines | Defined | Properties proved | Matched with Fortran |
+|---|---:|---:|---:|---:|
+| Step, dynamical core | 72 | 0 | 0 | 0 |
+| Setup operators | 28 | 0 | 0 | 0 |
+| Step, physics | 170 | 0 | 0 | 0 |
+
+The work so far covers two of these routines, but in a branch that is not the default, so it does not count here.
+
 ## Checking the proofs
 
 Install [elan](https://github.com/leanprover/elan), then run:

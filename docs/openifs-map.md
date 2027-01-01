@@ -1,0 +1,123 @@
+# Map of OpenIFS
+
+This page says what "all of OpenIFS" means for this project, which routines that covers, what we want to prove about them, and in which order. It is a plan. Nothing here is a result unless it says so.
+
+Source: `ecmwf-ifs/openifs`, branch `openifs-lts/CY48R1.1`, commit `91bac08fda7c75d984332f480a5f3babf5d47299`. The full list, one line per routine, is in [openifs-routines.tsv](openifs-routines.tsv).
+
+## 1. What "all of OpenIFS" means
+
+**All computation that advances the forecast by one time step with the default settings, plus the setup routines that build the matrices and weights used by that computation.**
+
+- **Default settings** are the code's defaults with `LECMWF=.TRUE.`, combined with the repository's own forecast test `ifs-test/tests/t21/test_fc`. Some defaults depend on resolution, so a concrete case is needed.
+- **Setup is included where it builds numerical operators**: finite-element matrices, Gaussian latitudes and Legendre functions, the semi-implicit matrix, diffusion coefficients, interpolation tables. Most properties of the dynamics are properties of these. Reading settings and initial fields is excluded.
+- **Excluded:** file input and output, parallel communication, memory handling, diagnostics that do not feed back into the forecast, general linear algebra libraries, and control routines that mainly call others. Control routines contain some arithmetic of their own. It is covered together with the routines they call.
+
+Three limits of this definition:
+
+- **These defaults are not ECMWF's operational forecast.** The wave model is off by default (`LWCOU=.FALSE.`, `su0phy.F90`) and the test does not switch it on. Operational forecasts use waves.
+- **The list comes from reading the source, not from a run.** A script followed the calls from `STEPO` and evaluated the conditions around them; unclear conditions were settled by hand. It may contain mistakes. A run with the model's own profiler would settle them, but the test needs input data from ECMWF.
+- **Small inline functions are not counted**, for example the saturation vapour pressure formulas. They are defined along with their block.
+
+## 2. What the default step reaches
+
+| Block | Routines in the step | Lines | Setup routines | Lines |
+|---|---:|---:|---:|---:|
+| Vertical: finite elements, pressure, vertical motion, pressure gradient | 15 | 3,174 | 11 | 3,119 |
+| Spectral transform | 23 | 3,059 | 8 | 2,393 |
+| Semi-implicit solve | 7 | 1,449 | 2 | 381 |
+| Semi-Lagrangian advection | 24 | 11,707 | 3 | 1,029 |
+| Horizontal diffusion, filter, friction near the top | 3 | 1,303 | 4 | 1,303 |
+| **Dynamical core** | **72** | **20,692** | **28** | **8,225** |
+| Coupling of physics to dynamics | 6 | 855 | | |
+| Radiation | 91 | 20,147 | | |
+| Turbulence | 9 | 4,488 | | |
+| Gravity-wave drag | 4 | 1,697 | | |
+| Convection | 15 | 6,866 | | |
+| Cloud | 7 | 6,072 | | |
+| Land, snow, lakes, sea ice, ocean surface | 38 | 15,492 | | |
+| **Physics** | **170** | **55,617** | | |
+| **Total** | **242** | **76,309** | **28** | **8,225** |
+
+Line counts include comments and declarations. Another 55 control routines (22,081 lines) are reached but not counted.
+
+**Version 1 is not on this path.** It covers the finite-difference branch of `GPHPRE` and `GPGEO`. The default is finite elements (`LVERTFE=.TRUE.`, with the newer spline operators, `LVFE_ECMWF=.FALSE.`), where even the layer quantity `delta` has a different formula: Δp/p at the full level instead of a logarithm. Version 1's definitions and continuous theorems can be reused; its discrete theorems do not carry over automatically.
+
+**Options not reached, and not planned:** non-hydrostatic dynamics, Eulerian advection, predictor-corrector steps, stretched grids and limited-area versions, fast Legendre transforms (only above wavenumber 1280), mass fixers, atmospheric chemistry and prognostic aerosol, stochastic physics, the ocean model, urban surfaces, the older and simplified physics schemes, other radiation solvers, and the wave model (see section 1).
+
+## 3. Block by block
+
+"Targets" are statements we intend to prove or refute. For every block, the first step is to write the default branch as Lean definitions.
+
+### Vertical
+
+- **Targets.** The integral operator is exact on its spline space. Setup rescales the layer coefficients so that the coefficient of surface pressure integrates to one; show that the surface pressure tendency is then exactly the integrated mass divergence. Full-level pressures are ordered. Decide whether the column energy identity of version 1 survives with finite elements; if not, give a counterexample and bound the error.
+- **Comparison.** Most routines take plain arrays and small derived types, so they can be compiled alone, as `GPHPRE` and `GPGEO` are now. The matrices from setup are compared first.
+- **Hardest.** The mass matrix of the spline basis must be invertible, and its inverse is only computed in floating point.
+
+### Spectral transform
+
+- **Targets.** Going to grid points and back returns the same coefficients, in exact arithmetic. This rests on the orthogonality of the Legendre functions and on Gaussian quadrature being exact for the degrees that occur. Going from wind to vorticity and divergence and back is the identity for winds within the truncation. The transform preserves the quadratic norm.
+- **Comparison.** The transform library also exists as a separate public code (`ecmwf-ifs/ectrans`). Compare one wavenumber at a time, then a whole field at T21.
+- **Hardest.** A text search of Mathlib found Legendre polynomials only in shifted form. Associated Legendre functions and Gaussian quadrature would have to be built.
+
+### Semi-implicit solve
+
+- **Targets.** The linear system has exactly one solution when the vertical matrix has positive eigenvalues, and the computed fields then satisfy the implicit equations. This includes the implicit Coriolis terms, which are on by default and couple neighbouring wavenumbers. For the linearised equations, find when the step is stable.
+- **Comparison.** `SITNU`, `SIGAM` and the pentadiagonal solver alone; then the full solve for one zonal wavenumber.
+- **Hardest.** Positive eigenvalues are not obvious for the finite-element matrix. We may only be able to certify them for given sets of levels.
+
+### Semi-Lagrangian advection
+
+- **Targets.** Interpolation weights sum to one and reproduce cubic polynomials. With the limiter, no new maximum or minimum appears, so non-negative water stays non-negative. The iteration for the departure point converges when the time step times the wind gradient is small enough; the code does a fixed number of iterations, so bound the remaining error. Advection does **not** conserve mass exactly; show this with an example.
+- **Comparison.** The weight and interpolation routines take plain arrays and can be tested alone. The trajectory needs more of the model's data types.
+- **Hardest.** Departure points on the sphere, and the largest routines of the dynamical core (`LARCINB`, `LAPINEB`, `LASCAW`).
+
+### Horizontal diffusion, filter and friction
+
+- **Targets.** Every wave is multiplied by a factor between 0 and 1. Check that the factor is 1 for the global mean. Temperature needs care: its diffusion includes a surface pressure term.
+- **Comparison.** `SPFILT`, `FSPGLH` and the unstretched branch of `SPCHOR`, on random coefficients.
+- **Hardest.** Nothing deep; the setup of the coefficients has many special cases.
+
+### Physics
+
+For empirical formulas we give definitions and prove conservation, non-negativity and solvability. **We never claim that an empirical formula is right.**
+
+| Block | Targets | Comparison | Hardest |
+|---|---|---|---|
+| Coupling | Adding up tendencies loses nothing; what averaging along the trajectory conserves | Routine by routine | Saying precisely which column budget is meant |
+| Radiation | Heating equals the net flux difference; fluxes non-negative; layer reflection and transmission within [0, 1] | The solver exists as a separate public code (`ecmwf-ifs/ecrad`); the gas tables are read from ECMWF data files | Random cloud columns; 30 routines of fitted gas absorption |
+| Turbulence | The implicit solve has one solution; heat, moisture and momentum change only through the surface | Solvers alone, then `VDFMAIN` | Coupled solve with the surface tiles |
+| Gravity-wave drag | Momentum change equals the stress difference; wind energy does not grow | Routine by routine | Limits applied after the formulas |
+| Convection | Column water and moist static energy are conserved; fluxes stay within their limits | `CUMASTRN` with synthetic columns | Iterations and many branches |
+| Cloud | Total water and energy conserved; no negative water; the implicit solve has one solution | `CLOUDSC` exists as a separate public program (`ecmwf-ifs/dwarf-p-cloudsc`) | One routine of 4,303 lines |
+| Surface | Water and energy budgets of soil, snow and lakes close; tile fractions sum to one | One component at a time | Many small schemes with their own corrections |
+
+## 4. Order
+
+1. **Check the end point first.** Build OpenIFS in the public workflow and run one dry step. The code can create idealised starting states itself (`N3DINI=2`, for example mountain waves and a baroclinic wave), which might avoid ECMWF data. We have not tried this. If it fails, we need the test data or a smaller end point.
+2. **Vertical** (26 routines with setup). It is closest to version 1, and the semi-implicit solve needs it.
+3. **Semi-implicit solve** (9) **and diffusion** (7). Both are linear algebra once the spectral coefficients are given.
+4. **Spectral transform** (31). Mostly separate mathematics, so it can move earlier.
+5. **Semi-Lagrangian advection** (27). The largest block, with the fewest conservation properties.
+6. **One dry step.** All of the above composed in Lean, and compared with one step of OpenIFS on the same input.
+7. **Physics**, starting with coupling and cloud, then turbulence, convection, surface, gravity-wave drag and radiation.
+
+The end point in step 6 has a known difficulty. Version 1 compares with intervals proved in Lean. That may be too slow for a whole step, even at T21. We may have to use an ordinary floating-point version of the definitions there, which is weaker evidence, and we would say so.
+
+## 5. Progress
+
+| | Routines | Defined | Properties proved | Matched with Fortran |
+|---|---:|---:|---:|---:|
+| Step, dynamical core | 72 | 0 | 0 | 0 |
+| Setup operators | 28 | 0 | 0 | 0 |
+| Step, physics | 170 | 0 | 0 | 0 |
+
+- **Defined:** the default branch is written in Lean.
+- **Properties proved:** the targets of section 3 that concern this routine are proved or refuted.
+- **Matched:** the unmodified Fortran routine agrees with the definition within a stated rounding estimate.
+
+All entries are 0 because version 1 covers a branch that is not the default; the list marks `GPHPRE` and `GPGEO` as `other branch`. Every later pull request that changes a count updates this table, the list and the README.
+
+## 6. Documents we need
+
+The source comments refer to the *IFS Documentation* for most formulas. We have not read it. We need, for cycle 48r1, the part on dynamics and numerical procedures now, and the part on physical processes before step 7. The newer finite-element operators are referred to the ALADIN-NH documentation.

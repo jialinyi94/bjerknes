@@ -23,7 +23,9 @@ We do not claim that a forecast is accurate, that an empirical cloud or convecti
 | 4 | Selected physics, starting with the cloud scheme |
 | 5, alongside 2 and 3 | Incremental 4D-Var (section 7) |
 
-The first tropical target is a full proof of when the delayed oscillator oscillates without forcing. It comes after version 1.
+Steps 3 and 4 are worked out in the [map of OpenIFS](openifs-map.md).
+
+The first tropical target is a full proof of when the delayed oscillator oscillates without forcing. It comes after the dynamical core of OpenIFS.
 
 ## 2. Version 1: one column of air
 
