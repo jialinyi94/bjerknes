@@ -57,6 +57,7 @@ public import Bjerknes.Physics.ConvectiveMomentum
 public import Bjerknes.Physics.ConvectivePrecipitation
 public import Bjerknes.Physics.Coupling
 public import Bjerknes.Physics.DetrainmentCorrection
+public import Bjerknes.Physics.Downdraught
 public import Bjerknes.Physics.HumidityBorrowing
 public import Bjerknes.Physics.MeltingFreezing
 public import Bjerknes.Physics.PowerLaw

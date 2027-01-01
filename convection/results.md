@@ -93,3 +93,29 @@ Errors and estimates are divided by the largest value of the 400 points. The poi
 **What it shows.** On these points the routine computes what the formulas say, up to rounding, in each of the three cases: liquid, ice, and a mix. We put 11 errors into the Lean program, such as the temperature range of the cloud scheme for the mix, a single step, or no limit to condensation. The comparison rejected each of them. It also rejected a copy of the Fortran that reads the level above and the one below in the first step.
 
 **What it does not show.** The points are not states of a draught, so how often supersaturation is left in the model is not known. The formulas with `LPHYLIN` were not run.
+
+## `CUDDRAFN` with `CUADJTQ`
+
+- **Fortran:** `cuddrafn.F90`, which calls `cuadjtq.F90`, from the same commit, unmodified, double precision, same compiler.
+- **Lean:** [Descent.lean](Descent.lean) repeats the formulas of `Bjerknes/Physics/Downdraught.lean` and `Bjerknes/Physics/ConvectiveAdjustment.lean` with 200 binary digits after the point, and adds the buoyancy and the kinetic energy. Nothing proves that it repeats them correctly.
+- **Columns:** 40 made-up columns with 60 levels; 36 have a downdraught, which starts between levels 12 and 34, and in three of them at level 54, 55 or 56. The updraught and the humidity of the air around are random at each level. The lowest part, where no air enters, begins below level 52.
+
+461 levels of 36 downdraughts. 14 reach the ground. 20 end because they are not heavier than the air around them, and 2 because too little precipitation is left. At 34 levels they take up 30 % of their mass, and at 24 levels the updraught limits them. 3 start in the lowest part, where their mass flux then stays the same.
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `CUDDRAFN` | mass flux | 2400 | 2.95e-13 | 3.22e-10 | 1.14e-1 |
+| `CUDDRAFN` | temperature | 2400 | 7.16e-16 | 1.57e-12 | 6.67e-2 |
+| `CUDDRAFN` | humidity | 2400 | 7.93e-15 | 2.90e-11 | 1.41e-1 |
+| `CUDDRAFN` | flux of dry static energy | 2400 | 2.95e-13 | 3.13e-10 | 3.56e-2 |
+| `CUDDRAFN` | flux of vapour | 2400 | 3.14e-13 | 4.51e-10 | 5.28e-2 |
+| `CUDDRAFN` | evaporation | 2400 | 3.28e-13 | 1.12e-9 | 5.30e-2 |
+| `CUDDRAFN` | air that leaves | 2400 | 2.74e-13 | 1.71e-10 | 3.76e-2 |
+| `CUDDRAFN` | kinetic energy | 2400 | 4.39e-13 | 7.09e-10 | 1.69e-2 |
+| `CUDDRAFN` | precipitation left | 40 | 2.70e-13 | 2.30e-10 | 1.99e-1 |
+
+Errors and estimates are divided by the largest value in the column. The estimates may be up to 1e-8 here: the buoyancy is a small difference of temperatures and decides how much air enters, so rounding errors grow from level to level. Above the start, below the end, and in the columns without a downdraught, the values must stay exactly as they were.
+
+**What it shows.** On these columns the two routines together compute what the formulas say, up to rounding. We put 15 errors into the Lean program, such as another limit for the air that enters, no weight of the rain, or a mass flux from the wrong level. The comparison rejected each of them.
+
+**What it does not show.** The columns are not states of the atmosphere, and the downdraughts start from made-up values, not from `CUDLFSN`. Only two of them end for lack of precipitation. The program keeps the temperature between 100 K and 400 K and divides by a mass flux of at least 1e-8; neither limit acts here. Nor do the cap on the vapour pressure and the limits of the kinetic energy: at least zero, and a drag of at most 1. `PDMFDE` was not compared.
