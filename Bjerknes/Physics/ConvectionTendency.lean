@@ -14,9 +14,11 @@ import Mathlib.Tactic.Ring
 levels are numbered as there, and the defaults are the same.
 
 The draughts condense water and give its latent heat to the air. What matters is the sum of `cp * T` and `Lv * q`.
-* `column_enthalpy`: **how much this sum changes in the column.** What remains is the latent heat of freezing: of the ice and snow that the draughts hand over, of what freezes and melts, and of the part of the condensate that the program treats as ice.
-* `column_enthalpy_liquid`: **without ice, and with `Lv` as the latent heat in every layer, the column keeps this sum exactly.** The heating is the latent heat of the
-  vapour that is lost.
+* `column_enthalpy`: **how much this sum changes in the column.** What remains is the latent heat of freezing: of the
+  ice and snow that the draughts hand over, of what freezes and melts, and of the part of the condensate that the
+  program treats as ice.
+* `column_enthalpy_liquid`: **without ice, and with `Lv` as the latent heat in every layer, the column keeps this sum
+  exactly.** The heating is the latent heat of the vapour that is lost.
 
 With ice, the heat of freezing belongs to the ice that the cloud receives and to the snow that falls. Whether the
 amounts that the program takes for them fit together depends on how it computes the draughts, which is not treated.
