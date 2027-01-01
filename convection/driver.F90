@@ -60,7 +60,8 @@ program driver
       mfus(i,k) = mu * (rcpd * tu + geoh(i,k)); mfds(i,k) = md * (rcpd * td + geoh(i,k))
       mfuq(i,k) = mu * qh(i,k) * (1.0_jprb + 0.5_jprb * rand()); mfdq(i,k) = md * qh(i,k) * (0.6_jprb + 0.4_jprb * rand())
       mful(i,k) = mu * 1.5e-3_jprb * rand()
-      s = merge(1.0e-5_jprb, 0.0_jprb, k >= ktop(i) - 1)
+      ! Also above the convection, where the routine must ignore them.
+      s = 1.0e-5_jprb
       dmfup(i,k) = s * (2.0_jprb * rand() - 1.0_jprb)
       glac(i,k) = s * rand(); melt(i,k) = s * rand()
       ! The draughts hand over nothing in the lowest layer.

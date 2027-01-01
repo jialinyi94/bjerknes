@@ -14,10 +14,8 @@ import Mathlib.Tactic.Ring
 levels are numbered as there, and the defaults are the same.
 
 The draughts condense water and give its latent heat to the air. What matters is the sum of `cp * T` and `Lv * q`.
-* `column_enthalpy`: **how much this sum changes in the column.** What remains is the latent heat of freezing: of the
-  ice and snow that the draughts hand over, of what freezes and melts, and of the condensate where the program takes
-  more than `Lv` for its latent heat.
-* `column_enthalpy_liquid`: **without ice, the column keeps this sum exactly.** The heating is the latent heat of the
+* `column_enthalpy`: **how much this sum changes in the column.** What remains is the latent heat of freezing: of the ice and snow that the draughts hand over, of what freezes and melts, and of the part of the condensate that the program treats as ice.
+* `column_enthalpy_liquid`: **without ice, and with `Lv` as the latent heat in every layer, the column keeps this sum exactly.** The heating is the latent heat of the
   vapour that is lost.
 
 With ice, the heat of freezing belongs to the ice that the cloud receives and to the snow that falls. Whether the
@@ -43,13 +41,14 @@ structure Draughts (K : Type*) where
   (q qh : ℕ → K)
   /-- Geopotential at a level, `PGEOH`. -/
   geo : ℕ → K
-  /-- Net upward mass flux at a level, `PMFU + PMFD`. -/
+  /-- Net upward mass flux at a level, `PMFU + PMFD`. Above the downdraught, `PMFD` is zero. -/
   flux : ℕ → K
   /-- Upward flux of dry static energy and of vapour in the draughts, `PMFUS + PMFDS` and `PMFUQ + PMFDQ`. -/
   (dry moist : ℕ → K)
   /-- Upward flux of cloud water, `PMFUL`. -/
   water : ℕ → K
-  /-- Precipitation that forms in a layer, `PDMFUP`. -/
+  /-- Increase of the precipitation from the top of a layer to its base, `PDMFUP`: what forms, less what evaporates and
+  what is handed over. -/
   formed : ℕ → K
   /-- Cloud water handed over, `PLUDE`, and the liquid and the ice in it, `PLUDELI`. -/
   (given givenLiquid givenIce : ℕ → K)
@@ -88,14 +87,14 @@ def heat : ConvectionColumn K where
 variable {d cp Lv Ls Lf} {dt : K} {n : ℕ}
 
 /-- **The change of `cp * T + Lv * q` in the column is the latent heat of freezing in what the draughts hand over,
-freeze and melt**, and of condensate to which the program gives more than `Lv`. The boundary conditions are those of
-`column_new`. -/
-theorem column_enthalpy (hcp : cp ≠ 0) (hL : Ls = Lv + Lf) (hm : ∀ k < n, d.mass k ≠ 0)
+freeze and melt**, and in the part of the condensate that the program treats as ice. In the program `Lf = Ls - Lv`. The
+boundary conditions are those of `column_new`. -/
+theorem column_enthalpy (hcp : cp ≠ 0) (hm : ∀ k < n, d.mass k ≠ 0)
     (hd : ∀ k < n, d.vapour.diag dt k ≠ 0) (htop : d.flux 0 = 0 ∧ d.dry 0 = 0 ∧ d.moist 0 = 0 ∧ d.water 0 = 0)
     (hground : d.flux n = 0 ∧ d.dry n = 0 ∧ d.moist n = 0 ∧ d.water n = 0)
     (hgiven : ∀ k < n, d.given k = d.givenLiquid k + d.givenIce k) :
     ∑ k ∈ range n, d.mass k * (cp * ((d.heat cp Lv Ls Lf).new dt k - d.T k) + Lv * (d.vapour.new dt k - d.q k)) =
-      dt * ∑ k ∈ range n, (Lf * (d.givenIce k + d.snow k + d.freezing k - d.melting k)
+      dt * ∑ k ∈ range n, ((Ls - Lv) * (d.givenIce k + d.snow k) + Lf * (d.freezing k - d.melting k)
         + (d.latent k - Lv) * (d.formed k - (d.water (k + 1) - d.water k))) := by
   have hq := ConvectionColumn.column_new (c := d.vapour) hm hd (by simp [vapour, htop]) (by simp [vapour, hground])
     hground.1
@@ -113,19 +112,19 @@ theorem column_enthalpy (hcp : cp ≠ 0) (hL : Ls = Lv + Lf) (hm : ∀ k < n, d.
       rw [hT, hq]
       simp only [mul_sum, ← sum_neg_distrib, ← sum_add_distrib]
       refine sum_congr rfl fun k hk => ?_
-      simp only [heat, vapour, heating, hgiven k (mem_range.1 hk), hL]
+      simp only [heat, vapour, heating, hgiven k (mem_range.1 hk)]
       field_simp
       ring
 
-/-- **Without ice, the column keeps `cp * T + Lv * q` exactly.** -/
-theorem column_enthalpy_liquid (hcp : cp ≠ 0) (hL : Ls = Lv + Lf) (hm : ∀ k < n, d.mass k ≠ 0)
+/-- **Without ice, and with `Lv` as the latent heat in every layer, the column keeps `cp * T + Lv * q` exactly.** -/
+theorem column_enthalpy_liquid (hcp : cp ≠ 0) (hm : ∀ k < n, d.mass k ≠ 0)
     (hd : ∀ k < n, d.vapour.diag dt k ≠ 0) (htop : d.flux 0 = 0 ∧ d.dry 0 = 0 ∧ d.moist 0 = 0 ∧ d.water 0 = 0)
     (hground : d.flux n = 0 ∧ d.dry n = 0 ∧ d.moist n = 0 ∧ d.water n = 0)
     (hgiven : ∀ k < n, d.given k = d.givenLiquid k + d.givenIce k) (hlatent : ∀ k < n, d.latent k = Lv)
     (hice : ∀ k < n, d.givenIce k = 0 ∧ d.snow k = 0 ∧ d.freezing k = 0 ∧ d.melting k = 0) :
     ∑ k ∈ range n, d.mass k * (cp * ((d.heat cp Lv Ls Lf).new dt k - d.T k) + Lv * (d.vapour.new dt k - d.q k))
       = 0 := by
-  rw [column_enthalpy hcp hL hm hd htop hground hgiven, sum_eq_zero, mul_zero]
+  rw [column_enthalpy hcp hm hd htop hground hgiven, sum_eq_zero, mul_zero]
   intro k hk
   have hk := mem_range.1 hk
   simp [hlatent k hk, hice k hk]

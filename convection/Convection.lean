@@ -77,6 +77,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         (fun k => 2 * float (s.qh k)) (fun k => 2 * float (s.q (k - 1)))
       float (s.q k) + float (dt / s.mass k) * (l k + l (k + 1) + float (s.given k) + float (s.formed k)
         + float (s.rain k) + float (s.snow k))
+    unless (← get "enth").toList.take first |>.all (· == 0) do
+      throw (.userError s!"{path}: `PENTH` is not zero outside of convection in column {c}")
     for (quantity, eq, size, before, name) in
         [("temperature", s.heat cp lv ls lf, sizeT, tent0, "tent"), ("humidity", s.vapour, sizeQ, tenq0, "tenq")] do
       let errs := errors eq dt size n
@@ -90,10 +92,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         throw (.userError s!"{path}: {quantity} changes outside of convection in column {c}")
       if n != 0 then
         check rows path "CUDTDQN" s!"rate of change of {quantity}" got (rates.zipWith (· + ·) before) bound
-            (limit := 1e-8)
         if quantity == "temperature" then
           check rows path "CUDTDQN" "`PENTH`, the part of convection" (← get "enth") rates bound
-            (limit := 1e-8)
   IO.println s!"The net mass flux is downward at {downward} levels.\n"
 
 def main (args : List String) : IO UInt32 := compareAll compareFile args
