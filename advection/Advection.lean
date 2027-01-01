@@ -8,8 +8,9 @@ Usage: `lake env lean --run advection/Advection.lean FILE.out...`, for files wri
 
 This program finds the row, the points and the levels around each departure point by itself, and compares them with the
 indices of `LASCAW`. Then it evaluates the definitions in `Bjerknes/Advection` on rational numbers, without rounding,
-from the positions, the grid and the fields that the Fortran read. The one exception is the strength of the filter,
-which contains an exponential function: it is computed here to 40 digits.
+from the positions, the grid and the fields that the Fortran read. It chooses between four and six levels and sets the
+power as `LASCAW` and `LAITRI_WENO` do. The strength of the filter contains an exponential function, so it is computed
+here to 40 digits instead of with `levelStrength`.
 
 The estimates add up the rounding errors that we expect in double precision. They are not proved.
 -/
@@ -151,6 +152,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
     let c := #[c 0, c 1, c 2]
     let x := fun i => eta[lev - 1 + i]!
     let loss := if inner then 1 / abs' (1 - (x 1 - x 4) * (x 1 - x 5) / ((x 0 - x 4) * (x 0 - x 5))) else 0
+    -- Near the boundaries `LASCAW` does not set these weights. The driver has set them to zero.
     for i in [0, 1, 2] do out := put out "cw" i c[i]! ((20 + 10 * loss) * u * abs' c[i]!)
 
     -- The interpolations. `horizontalError` bounds the error on one level for values up to 1.
@@ -201,6 +203,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   for (routine, quantity, name, i) in order do
     let got ← d.values path name i 0 m
     let some c := out[(name, i)]? | fail "missing column"
-    check rows path routine quantity got c.want (fun k => c.estimate[k]!) (limit := 1e-9)
+    -- With power two the weights react strongly to rounding errors where the values vary little.
+    check rows path routine quantity got c.want (fun k => c.estimate[k]!)
+      (limit := if routine == "LAITRI_WENO" then 1e-9 else 1e-11)
 
 def main : List String → IO UInt32 := compareAll compareFile

@@ -80,7 +80,7 @@ program driver
 
   ! Defaults of sudyna.F90 and sudyn.F90 with LECMWF = .TRUE.
   dyna%lslhd = .false.; dyna%lslhdquad = .false.; dyna%lslhd_old = .false.
-  dyna%slhdkmin = 0.0_jprb; dyna%slhdkmax = 1.0_jprb; dyna%slhdkref = 0.0_jprb
+  dyna%slhdkmin = 0.0_jprb; dyna%slhdkmax = 6.0_jprb; dyna%slhdkref = 0.0_jprb
   dyna%slhdepsh = 0.0_jprb; dyna%slhdepsv = 0.0_jprb
   dyna%lcomad = .false.; dyna%lcomadh = .false.; dyna%lcomadv = .false.
   dyna%lhoislt = .false.; dyna%hoisltv = 0.0_jprb; dyna%hoislth = 0.0_jprb
@@ -189,7 +189,8 @@ program driver
   cw = 0.0_jprb
   l0 = 0
 
-  ! Case 106 of larcina.F90, one set of weights, no variation of it.
+  ! Case 106 of larcina.F90, one set of weights, no variation of it. KHOR is 0, so that LH0 points to the arrival level
+  ! of a field with many levels. LDSLHDHEAT has no effect without LSLHD.
   call lascaw(vsplip, sl, .false., dyna, np, 1_jpim, 1_jpim, np, n, 0_jpim, start, 106_jpim, 0_jpim, 3_jpim, 0_jpim, &
     & .false., .false., .false., .false., .false., .false., .false., .false., 0_jpim, r4jp, pi / 2, density, lat, &
     & hslmer%ripi, unused_sld, unused_sldw, unused_sldw, lon_d, lat_d, lev_d, g%yrveta%vetaf, vsleta%nvautf, &
@@ -198,9 +199,9 @@ program driver
     & closlt, clomad, l0, lh0, lev, noweno, cw, dver, dvermad, vintw, vintwsld, vintwslt, vintwslvf, vintwmad, vintws, &
     & vderw, hvw)
 
-  call show('lat', first, lat)
-  call show('density', first, density)
-  call show('start', first, real(start, jprb))
+  call show('lat', 0, lat)
+  call show('density', 0, density)
+  call show('start', 0, real(start, jprb))
   call show('eta', 0, g%yrveta%vetaf)
   call show('b_half', 0, g%yrvab%vbh)
   call show('standard', 1, g%yrsta%stpre)
@@ -280,14 +281,7 @@ contains
     c = 0
     if (present(column)) c = column
     do s = 1, size(values)
-      write (*, '(A,1X,I0,1X,I0,1X,Z16.16)') name, row - first_shift(name) + s - 1, c, transfer(values(s), 0_int64)
+      write (*, '(A,1X,I0,1X,I0,1X,Z16.16)') name, row + s - 1, c, transfer(values(s), 0_int64)
     end do
   end subroutine show
-
-  ! Tables by row of the grid start at a negative index. Their lines are numbered from zero.
-  integer(kind=jpim) function first_shift(name)
-    character(len=*), intent(in) :: name
-    first_shift = 0
-    if (name == 'lat' .or. name == 'density' .or. name == 'start') first_shift = first
-  end function first_shift
 end program driver
