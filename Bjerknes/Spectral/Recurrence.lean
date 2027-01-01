@@ -55,6 +55,18 @@ theorem degree_recPoly (he : ∀ n, 0 < n → e n ≠ 0) (n : ℕ) : (recPoly e 
       rw [degree_C_mul (he _ (by omega)), ih n (by omega)]
       exact_mod_cast (by omega : n < n + 2)
 
+/-- The polynomials are even for even `n` and odd for odd `n`. -/
+theorem eval_neg_recPoly (e : ℕ → ℝ) (n : ℕ) (x : ℝ) :
+    (recPoly e n).eval (-x) = (-1) ^ n * (recPoly e n).eval x := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    match n with
+    | 0 => simp [recPoly]
+    | 1 => simp [recPoly]
+    | n + 2 =>
+      simp only [recPoly, eval_mul, eval_sub, eval_C, eval_X, ih n (by omega), ih (n + 1) (by omega)]
+      ring
+
 /-- **The polynomials are orthonormal** for a functional that is zero on all of them but the first. -/
 theorem functional_mul (h₀ : e 0 = 0) (he : ∀ n, 0 < n → e n ≠ 0) (L : ℝ[X] →ₗ[ℝ] ℝ) (h1 : L 1 = 1)
     (hL : ∀ n, 0 < n → L (recPoly e n) = 0) (a b : ℕ) :
