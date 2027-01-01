@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# run.sh OPENIFS DIR: run one dry step of the model built in OPENIFS, writing everything into DIR.
+# run.sh OPENIFS DIR: run two dry steps of the model built in OPENIFS, writing everything into DIR.
+# Two, because the first step has no previous state, so only the second one uses the default extrapolation.
 # The start is the baroclinic wave of DCMIP 2012 (case 4-1), which the model generates from formulas,
 # so no data file is needed. The radiation settings only stop setup from reading gas tables and
 # climatologies; radiation itself is off. Resolution T21 with 19 levels, whose coefficients are in the source.
@@ -9,7 +10,7 @@ names=$1/ifs-test/share/ifs_test/namelist
 mkdir -p "$2"
 cd "$2"
 # History files and post-processing are set for step 99 only, which is never reached.
-# NFRRES=1 writes a restart file after the step, with the state in full precision.
+# NFRRES=1 writes a restart file after each step, with the state in full precision.
 # The model stops if a namelist group is missing, so OpenIFS's own file with every group comes last.
 cat > fort.4 <<'NML'
 &NAMARG
@@ -29,7 +30,7 @@ cat > fort.4 <<'NML'
   NINDAT=20160925, NSSSSS=0,
 /
 &NAMRIP
-  CSTOP='t1', TSTEP=3600.0,
+  CSTOP='t2', TSTEP=3600.0,
 /
 &NAMRES
   NFRRES=1,
@@ -63,6 +64,6 @@ export GRIB_DEFINITION_PATH=$build/share/eccodes/definitions
 export GRIB_SAMPLES_PATH=$build/share/eccodes/ifs_samples/grib1_mlgrib2
 ulimit -s unlimited
 mpirun -np 1 "$build/bin/ifsMASTER.DP"
-# A zero exit code is not enough: the log must show the state after the step and the normal end.
-grep -A3 'NORMS AT NSTEP CNT4 *1$' NODE.001_01
+# A zero exit code is not enough: the log must show the state after each step and the normal end.
+for n in 1 2; do grep -A3 "NORMS AT NSTEP CNT4 *$n\$" NODE.001_01; done
 grep -F '*** END CNT0 ***' NODE.001_01

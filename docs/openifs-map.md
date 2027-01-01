@@ -120,12 +120,12 @@ The wave model carries an energy spectrum over frequency and direction at every 
 
 ## 4. Order
 
-1. **Check the end point first. Done.** OpenIFS builds in the public workflow (10 to 15 minutes) and runs one dry step of 3600 s at T21 with 19 levels, without any ECMWF data: [`step/`](../step). The start is a baroclinic wave that the code makes from formulas (`N3DINI=2`, `NTESTCASE=41`). The model's restart file gives the state after the step in full precision, which is what step 6 needs on the OpenIFS side. Physics, radiation and waves are off, so this says nothing about what those blocks need.
+1. **Check the end point first. Done.** OpenIFS builds in the public workflow (10 to 15 minutes) and runs two dry steps of 3600 s at T21 with 19 levels, without any ECMWF data: [`step/`](../step). The start is a baroclinic wave that the code makes from formulas (`N3DINI=2`, `NTESTCASE=41`). The model's restart files give the state after each step in full precision, with the grid-point fields of the step before. That is what step 6 needs on the OpenIFS side. Two steps are needed because the first one has no previous state, so it does not use the default extrapolation. Physics, radiation and waves are off, so this says nothing about what those blocks need.
 2. **Vertical** (24 routines with setup). It is closest to version 1, and the semi-implicit solve needs it.
 3. **Semi-implicit solve** (10) **and diffusion** (7). Both are linear algebra once the spectral coefficients are given.
 4. **Spectral transform** (31). Mostly separate mathematics, so it can move earlier.
 5. **Semi-Lagrangian advection** (27) **and mass correction** (4). The largest block, with the fewest conservation properties.
-6. **One dry step.** All of the above composed in Lean, and compared with one step of OpenIFS on the same input.
+6. **One dry step.** All of the above composed in Lean, and compared with the second step of OpenIFS from the state after the first.
 7. **Physics**, starting with coupling and cloud, then turbulence, convection, surface, gravity-wave drag and radiation.
 8. **Waves.** They meet the rest of the model only at the ocean surface and in turbulence, so they come after those blocks.
 
