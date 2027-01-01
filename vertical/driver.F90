@@ -56,18 +56,18 @@ program driver
 
   toppres = 0.1_jprb
   if (n == 19 .or. n == 31) then
-    call sudefo_vv1(.true., n, g%yrvab%valh, g%yrvab%vbh, vp00)
+    call sudefo_vv1(.true., n, g%yrvab%vah, g%yrvab%vbh, vp00)   ! in Pa
   else
     vp00 = 101325.0_jprb
     do k = 0, n
       x = real(k, jprb) / real(n, jprb)
       g%yrvab%vbh(k) = max(0.0_jprb, (x - 0.2_jprb) / 0.8_jprb) ** 2
-      g%yrvab%valh(k) = x ** 1.5_jprb - g%yrvab%vbh(k)
+      g%yrvab%vah(k) = vp00 * (x ** 1.5_jprb - g%yrvab%vbh(k))
     end do
-    g%yrvab%valh(n) = 0.0_jprb
+    g%yrvab%vah(n) = 0.0_jprb
     g%yrvab%vbh(n) = 1.0_jprb
   end if
-  g%yrvab%vah = g%yrvab%valh * vp00
+  g%yrvab%valh = g%yrvab%vah / vp00
   call suvert(g)
 
   ! Column 1 is isothermal, column 2 is close to the standard atmosphere.

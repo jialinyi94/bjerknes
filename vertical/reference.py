@@ -196,6 +196,9 @@ def main():
     for path in sys.argv[1:]:
         d = read(path)
         half = d["eta_half", 0]
+        surface = d["a_half", 0][-1] + d["b_half", 0][-1] * P00
+        if surface != P00 or min(d["pressure", 1]) <= 0 or max(d["pressure", 1]) >= P00:
+            sys.exit(f"{path}: the level coefficients are not those of an atmosphere")
         n = len(half) - 1
         formula = [D(k) / n / 2 + (1 - D(math.cos(math.pi * k / n))) / 4 for k in range(n + 1)]
         check("half levels in eta", half, formula)
