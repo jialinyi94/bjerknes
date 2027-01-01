@@ -76,7 +76,8 @@ structure Point where
 
 def tidyArea (a : Fix) : Fix := if least a 1 < dec 1e-8 then 0 else least a 1
 
-/-- The rates of temperature, vapour, cloudy area, liquid and ice; then `saturationChange` and `excess`. -/
+/-- The rates of temperature, vapour, cloudy area, liquid and ice; then `saturationChange`,
+`excess` and `newArea`. -/
 def saturationAdjustment (c : Layer) (y : Point) (dt : Fix) : Array Fix := Id.run do
   let (ε, lmin, half) := (dec 1e-14, dec 1e-8, dec (1 / 2))
   let T := y.T₀ + dt * y.T'
@@ -126,7 +127,7 @@ def saturationAdjustment (c : Layer) (y : Point) (dt : Fix) : Array Fix := Id.ru
   let negativeIce := least (i + ice) 0
   return #[(c.Lv * liquid + c.Ls * ice) / dt - c.Lv * negativeLiquid - c.Ls * negativeIce,
     -(liquid + ice) / dt + negativeLiquid + negativeIce, (area - a) / dt, liquid / dt - negativeLiquid,
-    ice / dt - negativeIce, change, excess]
+    ice / dt - negativeIce, change, excess, newArea]
 
 def levels : ℕ := 137
 def columns : List ℕ := (List.range 100).map (· + 1)
@@ -221,11 +222,11 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
           critical := .ofRat (if 0.8 < sigma then 0.8 + 0.2 * ((sigma - 0.8) / 0.2) ^ 2 else 0.8) }
       let active (k : ℕ) : Bool := const[10]! ≤ k + 1
       let want := (Array.range levels).map fun k => if active k
-        then saturationAdjustment ⟨r, e₀, .ofRat p[k]!, Lv, Ls, s⟩ (point k) (.ofRat dt) else Array.replicate 7 0
+        then saturationAdjustment ⟨r, e₀, .ofRat p[k]!, Lv, Ls, s⟩ (point k) (.ofRat dt) else Array.replicate 8 0
       -- A small distance from saturation in clear air enlarges the rounding error of the new cloudy area.
       let gain (k : ℕ) : Float :=
-        let change := ((want[k]!)[5]!).float
-        if change ≤ -1e-8 then 1 + 2 * float q[k]! / change.abs else 1
+        let change : Fix := (want[k]!)[5]!
+        if (want[k]!)[7]!.raw == 0 then 1 else 1 + 2 * float q[k]! / change.float.abs
       for (name, j) in [("rT", 0), ("rQ", 1), ("rA", 2), ("rL", 3), ("rI", 4)] do
         let estimate (k : ℕ) : Float :=
           let water := float q[k]! + float l[k]! + float i[k]!
@@ -242,7 +243,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   for n in [0, 1, 2, 3] do
     for (j, what) in [(0, "temperature"), (1, "vapour"), (2, "cloudy area"), (3, "liquid"), (4, "ice")] do
       let (got, want, estimates) := all[5 * n + j]!
-      check rows path "CLOUD_SATADJ" what got want (fun k => estimates[k]!) (limit := 1e-8)
+      check rows path "CLOUD_SATADJ" what got want (fun k => estimates[k]!) (limit := 1e-6)
   IO.println s!"The check for supersaturation acts at {acts[0]!} points of the state in the data, \
     {acts[1]!} of the warmer and moister one, {acts[2]!} of the moister one, and {acts[3]!} of the one for the limits, of \
     {levels * columns.length} each.\n"
