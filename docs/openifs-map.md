@@ -54,7 +54,11 @@ Line counts include comments and declarations. Another 56 control routines (22,2
 
 ### Vertical
 
-- **Targets.** Find the functions on which the integral operator is exact; the new operators assume zero slope at the top and at the surface (Part III, 2.2.2). The two layer coefficients must integrate to 0 and to 1 (eq. 2.28), and setup rescales both (`SUVFE_ADJUST_AB`). Show that the rescaling achieves this exactly in real arithmetic, so that layer pressure thicknesses integrate to the surface pressure, and that the surface pressure tendency is the integrated mass divergence. Full-level pressures are ordered. Decide whether the column energy identity of version 1 survives with finite elements; if not, give a counterexample and bound the error.
+- **Targets.** Find the functions on which the integral operator is exact; the new operators assume zero slope at the top and at the surface (Part III, 2.2.2). The two layer coefficients must integrate to 0 and to 1 (eq. 2.28), and setup rescales both (`SUVFE_ADJUST_AB`). Show that the rescaling achieves this exactly in real arithmetic, so that layer pressure thicknesses integrate to the surface pressure, and that the surface pressure tendency is the integrated mass divergence. Full-level pressures are ordered. Bound the energy error described next at realistic resolution.
+- **Answered: the energy identities do not hold in general with finite elements.** Sums over layers become a matrix that integrates over the vertical coordinate. The geopotential part of the work done by the pressure gradient then equals the matching term of the temperature equation, for every temperature and divergence, **if and only if** the matrix satisfies a discrete integration by parts (`energy_conversion_iff`). Version 1 is exact for a related reason: its sums above and below a layer are adjoint (`layerBelow_adjoint`). The OpenIFS construction fails the condition in its smallest case: we derive its matrix for two layers and show that both this identity and the one for stored energy fail there (`Bjerknes/Column/TwoLevels.lean`). For any matrix, `energy_conversion_error` gives the exact remainder. The stored-energy identity already fails in version 1 when the pressure at the top is zero and `RHYDR0 = LOG(2)`, as at ECMWF; the energy conversion is what finite elements lose.
+  - *What this does not say.* It concerns the vertical scheme in one column. It is not a statement about forecast quality, and finite elements were chosen for accuracy.
+  - *What was known.* The finite-difference scheme was designed to conserve energy (Simmons and Burridge 1981; Part III, 2.2.1). Section 2.2.2 makes no such claim for finite elements. That the dynamics of the IFS do not conserve energy is known. [Rackow et al. (2025)](https://doi.org/10.5194/gmd-18-33-2025) measured the energy imbalance of the whole atmosphere model. They attribute most of it to water, and relate the remainder, below 1 W/m², to the non-conserving dynamics and the mass fixers. Integration by parts is also behind a related condition on the vertical operators of the non-hydrostatic model ("C1"), which finite-element operators do not satisfy without a special construction ([Subías 2016](https://arxiv.org/abs/1601.03446)). We did not find the condition above, or the failure of these identities, stated for the hydrostatic finite-element scheme. We could not read Untch and Hortal (2004), the comment on it by Staniforth and Wood (2005), or Vivoda et al. (2018), so they may say it.
+  - *To try later.* Is there an integral matrix that satisfies the condition and is at least as accurate as the present one?
 - **Comparison.** Most routines take plain arrays and small derived types, so they can be compiled alone, as `GPHPRE` and `GPGEO` are now. The matrices from setup are compared first.
 - **Hardest.** The mass matrix of the spline basis must be invertible, and its inverse is only computed in floating point.
 
@@ -127,7 +131,7 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
-| Step, dynamical core | 75 | 0 | 0 | 0 |
+| Step, dynamical core | 75 | 3 | 0 | 0 |
 | Setup operators | 28 | 0 | 0 | 0 |
 | Step, physics | 170 | 0 | 0 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
@@ -137,7 +141,7 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 - **Properties proved:** the targets of section 3 that concern this routine are proved or refuted.
 - **Matched:** the unmodified Fortran routine agrees with the definition within a stated rounding estimate.
 
-All entries are 0 because version 1 covers a branch that is not the default; the list marks `GPHPRE` and `GPGEO` as `other branch`. Every later pull request that changes a count updates this table, the list and the README.
+Version 1 covers a branch that is not the default, so it does not count; the list marks it as `other branch`. `VERDISINT` counts as defined for the two integrals that the step uses. Every later pull request that changes a count updates this table, the list and the README.
 
 ## 6. Documents
 
