@@ -30,6 +30,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let dt := const[5]!
   let float (x : ℚ) := (toFloat x).abs
   let mut acts := #[0, 0, 0]
+  -- For the rates that `SLTEND` adds, all steps and columns together, by variable: results, exact values and estimates.
+  let mut rates : Array (Array ℚ × Array ℚ × Array Float) := Array.replicate 10 (#[], #[], #[])
   for n in [1, 2, 3] do
     let first := n == 1
     let w := (← d.values path "weight" 0 n 1)[0]!
@@ -71,7 +73,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         sums := sums.push sum
         added := added.push <| all fun k => if j < averaged then averaging w dt part[k]! departure[k]! first else 0
         sizes := sizes.push <| (Array.range levels).map fun k =>
-          if j < averaged then size k + float (departure[k]! / dt) else 0
+          -- In the first step nothing is added, exactly.
+          if j < averaged && !first then size k + float (departure[k]! / dt) else 0
       let active (k : ℕ) : Bool := const[6]! ≤ k + 1
       -- The check for supersaturation sees the state that all rates together lead to.
       let adjusted := (Array.range levels).map fun k =>
@@ -89,14 +92,19 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
           | 7 => (adjusted[k]!)[4]!.toRat
           | _ => 0
         let vapour (k : ℕ) := float ((before[3]!)[k]! / dt)
-        let quantity := if j < averaged then ["wind", "wind", "temperature", "vapour", "cloudy area", "ozone"][j]!
-          else ["liquid", "ice", "rain and snow", "rain and snow"][j - averaged]!
-        check rows path "SLTEND" s!"added rate: {quantity}" (← d.values path s!"ten{n}{v}" c 0 levels)
-          ((Array.range levels).map fun k => (added[j]!)[k]! + change k / dt) (limit := 1e-9) fun k =>
-            8 * u * (sizes[j]!)[k]! + if change k == 0 then 0 else match j with
-              | 2 => 600000 * u * vapour k
-              | 4 => 200 * u / toFloat dt
-              | _ => 200 * u * vapour k
+        let got ← d.values path s!"ten{n}{v}" c 0 levels
+        let want := (Array.range levels).map fun k => (added[j]!)[k]! + change k / dt
+        let estimate (k : ℕ) : Float :=
+          let check : Float := if change k == 0 then 0 else match j with
+            | 2 => 600000 * u * vapour k
+            | 4 => 200 * u / toFloat dt
+            | _ => 200 * u * vapour k
+          8 * u * (sizes[j]!)[k]! + check
+        rates := rates.modify j fun (x, y, z) => (x ++ got, y ++ want, z ++ (Array.range levels).map estimate)
+  for (what, j) in ["wind", "wind", "temperature", "vapour", "cloudy area", "ozone", "liquid", "ice", "rain and snow",
+      "rain and snow"].zipIdx do
+    let (got, want, estimates) := rates[j]!
+    check rows path "SLTEND" s!"added rate: {what}" got want (fun k => estimates[k]!) (limit := 1e-9)
   IO.println s!"The check for supersaturation acts at {acts[0]!}, {acts[1]!} and {acts[2]!} points of the three time \
     steps, of {levels * columns.length} each.\n"
 

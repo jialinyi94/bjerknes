@@ -73,8 +73,9 @@ program driver
   end do
 
   ! Time steps: 1 is the first of a forecast; 2 and 3 use the slow rates saved in the step before. Step 1 must not use
-  ! what is saved, so this is not zero. In 3 the air is moister, and the weight is not the default, 1/2, which would
-  ! hide that the two weights are exchanged.
+  ! what is saved, so this is not zero. In 3 the weight is not the default, 1/2, which would hide that the two weights
+  ! are exchanged. The air is moister, and the highest layers are cold enough for supersaturation: SLTEND must leave it
+  ! in the layers above NCLDTOP.
   saved = 1.0e-5_jprb
   do n = 1, 3
     write(tag, '(i1)') n
@@ -82,7 +83,10 @@ program driver
     m%yrml_phy_g%yrslphy%rslwx = merge(0.75_jprb, 0.5_jprb, n == 3)
     call put('weight', n, 0, m%yrml_phy_g%yrslphy%rslwx(1))
     call state_of_data(x)
-    if (n == 3) x(:,:,4) = 1.5_jprb * x(:,:,4)
+    if (n == 3) then
+      x(:,:,4) = 1.5_jprb * x(:,:,4)
+      x(:,:m%yrml_phy_ec%yrecldp%ncldtop+3,3) = 165.0_jprb
+    end if
     call rates_of_data
     ! What the dynamics gives for the end of the step.
     y = x + dt * dyn
@@ -136,8 +140,9 @@ contains
     call sltend(m, 1, nc, nc, nl, 3, x(:,:,3), x(:,:,4), x(:,:,5), xc, p, ph, dyn(:,:,1), dyn(:,:,2), dyn(:,:,3), &
       & dyn(:,:,4), dyn(:,:,6), dyn(:,:,5), dync, y(:,:,1), y(:,:,2), y(:,:,3), y(:,:,4), y(:,:,6), y(:,:,5), totc, &
       & change(:,:,1), change(:,:,2), change(:,:,3), change(:,:,4), change(:,:,6), change(:,:,5), outc, &
-      & departure(:,:,1), departure(:,:,2), departure(:,:,3), departure(:,:,4:6), vdf(:,:,1), vdf(:,:,2), vdf(:,:,3), vdf(:,:,4), &
-      & vdf(:,:,5), sat(:,:,3), sat(:,:,4), sat(:,:,5), satc, psave, gsave, extra, 1)
+      & departure(:,:,1), departure(:,:,2), departure(:,:,3), departure(:,:,4:6), vdf(:,:,1), &
+      & vdf(:,:,2), vdf(:,:,3), vdf(:,:,4), vdf(:,:,5), sat(:,:,3), sat(:,:,4), sat(:,:,5), satc, psave, gsave, &
+      & extra, 1)
     change(:,:,7:10) = outc(:,:,1:4)
   end subroutine sltend_arrays
 
@@ -151,7 +156,8 @@ contains
   end subroutine state_of_data
 
   ! All rates of the data together are shared out among the dynamics and four processes. Of the saturation adjustment
-  ! there are no rates of wind, ozone, rain and snow, and SLTEND does not see the turbulence of ozone, liquid and the like.
+  ! there are no rates of wind, ozone, rain and snow, and SLTEND does not see the turbulence of ozone,
+  ! liquid and the like.
   subroutine rates_of_data
     real(kind=jprb) :: cld(nc,nl,5)
     real(kind=jprb) :: r(nc,nl,nv)
