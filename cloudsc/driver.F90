@@ -16,7 +16,7 @@ program driver
   use yomdimv, only : tdimv
   use yomphy2, only : tphy2
   use spp_mod, only : tspp_config
-  use recorder, only : unit, tag, put
+  use recorder, only : unit, tag, put, made_up
   implicit none
   integer(kind=jpim), parameter :: nc = 100, nl = 137
   real(kind=jprb), parameter :: dt = 3600.0_jprb
@@ -64,7 +64,8 @@ program driver
   ! These are not in the data.
   zero = 0.0_jprb; pattern = 0.0_jprb; extra = 0.0_jprb; kctop = 1; kpbl = 0; eis = 5.0_jprb; gaw = 1.0e-5_jprb
   ! 1: the state and the rates in the data. 2: warmer and moister, with rain, and with more water from convection.
-  do n = 1, 2
+  ! 3: as 2, with little vapour and made-up exchanges before the limiter.
+  do n = 1, 3
     write(tag, '(i1)') n
     t = field('PT'); q = field('PQ'); a = field('PA')
     tt = field('TENDENCY_CML_T'); tq = field('TENDENCY_CML_Q'); ta = field('TENDENCY_CML_A')
@@ -72,11 +73,13 @@ program driver
     lude = field('PLUDE')
     snde = 0.0_jprb
     snde(:,:,2) = field('PSNDE')
-    if (n == 2) then
+    made_up = n == 3
+    if (n >= 2) then
       t = t + 10.0_jprb; q = 2.0_jprb * q; clv = 20.0_jprb * clv; lude = 20.0_jprb * lude
       clv(:,:,3) = 0.5_jprb * clv(:,:,4)
       snde(:,:,1) = snde(:,:,2)
     end if
+    if (n == 3) q = 0.01_jprb * q
     ! Water from convection is liquid above 0 C and ice below -23 C.
     warm = min(1.0_jprb, max(0.0_jprb, (t - rtt + 23.0_jprb) / 23.0_jprb))
     ludeli = 0.0_jprb

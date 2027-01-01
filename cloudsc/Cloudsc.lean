@@ -74,7 +74,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let d ← readData path
   let top := (← d.values path "const" 0 0 1)[0]!.floor.toNat
   let float (x : ℚ) := (toFloat x).abs
-  for n in [1, 2] do
+  IO.println "The assumptions of `cloudLimiter_ge` and `resetSmall_budget` hold at all points of states 1 and 2.\n"
+  for n in [1, 2, 3] do
     let mut limited := 0
     let mut changed := 0
     let mut ties := 0
@@ -98,7 +99,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         let fall ← vector "fall"
         let order := (← d.values path s!"order{n}" c (5 * k) 5).toList.map fun x => Fin.ofNat 5 (x.floor.toNat - 1)
         let fail (m : String) : IO Unit := throw (.userError s!"{path}: state {n}, column {c}, layer {k + 1}: {m}")
-        unless assumptions q fall A B do fail "the assumptions of the theorems do not hold"
+        if n ≤ 2 then unless assumptions q fall A B do fail "the assumptions of the theorems do not hold"
         -- The sum of the losses can be small although its terms are not. Then its relative error is large.
         let weight (A : Fin 5 → Fin 5 → ℚ) (j : Fin 5) : Float :=
           float (∑ b, |A j b|) / float (max (-∑ b, A j b) (max (q j) ε))
@@ -163,6 +164,6 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
       {limited}, the limiter changes the exchanges at {changed}, small amounts are removed at {reset}. Rounding changes \
       the order of two kinds at {ties}. After the limiter no amount is further below zero than \
       {short (float lowest)} kg/kg. The removal of small amounts changes the water budget of a layer by at most \
-      {short (float gap)} kg/kg. The assumptions of `cloudLimiter_ge` and `resetSmall_budget` hold at all points.\n"
+      {short (float gap)} kg/kg.\n"
 
 def main (args : List String) : IO UInt32 := compareAll compareFile args

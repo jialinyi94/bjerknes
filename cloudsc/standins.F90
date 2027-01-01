@@ -1,6 +1,6 @@
 ! Stand-ins for the modules and routines around CLOUDSC, besides those in cloud/standins.F90. Written for this project.
 ! They hold only the components that the routines read. Only `recorder` does anything: it writes arrays from inside
-! CLOUDSC.
+! CLOUDSC, and can put made-up exchanges there.
 
 module yommp0
   implicit none
@@ -60,6 +60,8 @@ module recorder
   implicit none
   integer :: unit
   character(len=1) :: tag
+  logical :: made_up = .false.
+  integer(kind=int64) :: seed = 1
 contains
   ! One number: name, row, column and the value in hexadecimal digits.
   subroutine put(name, k, c, x)
@@ -81,6 +83,30 @@ contains
       end do
     end do
   end subroutine record
+
+  ! If `made_up`, replace the exchanges between the five kinds of water by random ones, large enough that several kinds
+  ! cannot afford their losses. What one kind gains another loses, and what comes from outside is not negative.
+  subroutine make_up(a)
+    real(kind=jprb), intent(inout) :: a(:,:,:)
+    integer(kind=jpim) :: i, j, k
+    if (.not. made_up) return
+    do i = 1, size(a, 1)
+      do j = 1, size(a, 2)
+        a(i,j,j) = 1.0e-7_jprb * random()
+        do k = 1, j - 1
+          a(i,j,k) = 1.0e-5_jprb * (2.0_jprb * random() - 1.0_jprb)
+          a(i,k,j) = -a(i,j,k)
+        end do
+      end do
+    end do
+  end subroutine make_up
+
+  ! Between 0 and 1. The same numbers in every run.
+  function random() result(x)
+    real(kind=jprb) :: x
+    seed = mod(48271_int64 * seed, 2147483647_int64)
+    x = real(seed, jprb) / 2147483647.0_jprb
+  end function random
 end module recorder
 
 ! The namelist is empty, so the settings are the defaults.
