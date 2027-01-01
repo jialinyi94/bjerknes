@@ -85,6 +85,22 @@ def log (x : Fix) : Fix := Id.run do
   for _ in [0:60] do y := y + x / exp y - 1
   return y
 
+/-- The hyperbolic tangent. Beyond 60 it is 1 up to the precision of `Float`. -/
+def tanh (x : Fix) : Fix :=
+  if x.float > 60 then 1 else if x.float < -60 then -1 else
+    let e := exp x
+    let f := exp (-x)
+    (e - f) / (e + f)
+
+/-- The angle of the point `(x, y)`, from `-π` to `π`, by Newton's method from a value in double precision. -/
+def angle (y x : Fix) : Fix := Id.run do
+  let r := sqrt (x * x + y * y)
+  let mut t : Fix := ofRat ((ofBits (Float.atan2 y.float x.float).toBits).getD 0)
+  for _ in [0:3] do
+    let (c, s) := cosSin t
+    t := t + (y * c - x * s) / r
+  return t
+
 end Fix
 
 /-- Complex numbers. -/
