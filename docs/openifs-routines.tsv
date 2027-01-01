@@ -67,9 +67,9 @@ LAITRI	step	advection	arpifs/interpol/laitri.F90	515	32-point cubic interpolatio
 LAITRIQM3D	step	advection	arpifs/interpol/laitriqm3d.F90	295	32-point interpolation with a three-dimensional limiter	yes	yes	yes
 LAITRI_WENO	step	advection	arpifs/interpol/laitri_weno.F90	792	56-point interpolation with vertical WENO weights	yes	yes	yes
 LAIDDI	step	advection	arpifs/interpol/laiddi.F90	184	12-point horizontal interpolation (surface pressure)	yes	yes	yes
-QMFIXER	step	mass correction	arpifs/control/qmfixer.F90	601	Restores the global total of water vapour and cloud after advection	no	no	no
-PFIXER	step	mass correction	arpifs/control/pfixer.F90	220	Scales surface pressure so that its global mean does not change	no	no	no
-GPPWC	step	mass correction	arpifs/adiab/gppwc.F90	106	Vertical sum of a mixing ratio times layer mass	no	no	no
+QMFIXER	step	mass correction	arpifs/control/qmfixer.F90	601	Restores the global total of water vapour and cloud after advection	yes	yes	no
+PFIXER	step	mass correction	arpifs/control/pfixer.F90	220	Scales surface pressure so that its global mean does not change	yes	yes	no
+GPPWC	step	mass correction	arpifs/adiab/gppwc.F90	106	Vertical sum of a mixing ratio times layer mass	yes	yes	no
 LAMINMAXINT	step	mass correction	arpifs/interpol/laminmaxint.F90	138	Smallest and largest value around the departure point	yes	yes	yes
 SPCHOR	step	diffusion	arpifs/adiab/spchor.F90	1107	Implicit horizontal diffusion in spectral space	yes	yes	no
 SPFILT	step	diffusion	arpifs/adiab/spfilt.F90	73	Spectral filter of the pressure gradient term	yes	yes	no
