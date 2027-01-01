@@ -1,5 +1,6 @@
 module
 
+public import Bjerknes.Physics.PowerLaw
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -47,7 +48,7 @@ open Set Real
 noncomputable def left (r q : ℝ) : ℝ := q / (1 + r)
 
 /-- The exact solution at time `t` of `q' = - c * q ^ (p + 1)`, from `q`. -/
-noncomputable def exactLeft (p c q t : ℝ) : ℝ := (q ^ (-p) + p * c * t) ^ (-p⁻¹)
+noncomputable def exactLeft (p c q t : ℝ) : ℝ := powerLaw (-p) (-c) q t
 
 /-- `ZSNOWAUT` in 4.8: `z` is the time step divided by 1000 s, times a factor that decreases with cooling, and `l` is
 the critical amount `RLCRITSNOW`. `q` is the ice per kg of cloudy air, after growth and what falls in from above. -/
@@ -71,27 +72,25 @@ theorem aggregation_mem (hz : 0 ≤ z) : 0 ≤ aggregation z l q ∧ aggregation
   have h : exp (-(q / l) ^ 2) ≤ 1 := exp_le_one_iff.2 (neg_nonpos.2 (sq_nonneg _))
   exact ⟨mul_nonneg hz (by linarith), mul_le_of_le_one_right hz (by linarith [exp_pos (-(q / l) ^ 2)])⟩
 
+private theorem exactLeft_eq : exactLeft p c q t = (q ^ (-p) + p * c * t) ^ (-p⁻¹) := by
+  rw [exactLeft, powerLaw, neg_mul_neg, inv_neg]
+
 private theorem base_pos (hp : 0 < p) (hc : 0 ≤ c) (hq : 0 < q) (ht : 0 ≤ t) : 0 < q ^ (-p) + p * c * t :=
   add_pos_of_pos_of_nonneg (rpow_pos_of_pos hq _) (by positivity)
 
-theorem exactLeft_zero (hp : 0 < p) (hq : 0 < q) : exactLeft p c q 0 = q := by
-  rw [exactLeft, mul_zero, add_zero, ← rpow_mul hq.le, neg_mul_neg, mul_inv_cancel₀ hp.ne', rpow_one]
+theorem exactLeft_zero (hp : 0 < p) (hq : 0 < q) : exactLeft p c q 0 = q := powerLaw_zero (by linarith) hq.le
 
 /-- **`exactLeft` solves the equation.** -/
 theorem exactLeft_hasDerivAt (hp : 0 < p) (hc : 0 ≤ c) (hq : 0 < q) (ht : 0 ≤ t) :
     HasDerivAt (exactLeft p c q) (-(c * exactLeft p c q t ^ (p + 1))) t := by
-  have b := base_pos hp hc hq ht
-  have h : HasDerivAt (fun t => q ^ (-p) + p * c * t) (p * c) t := by
-    simpa using ((hasDerivAt_id t).const_mul (p * c)).const_add (q ^ (-p))
-  have e : -p⁻¹ * (p + 1) = -p⁻¹ - 1 := by field_simp; ring
-  refine (h.rpow_const (p := -p⁻¹) (Or.inl b.ne')).congr_deriv ?_
-  rw [exactLeft, ← rpow_mul b.le, e]
-  field_simp
+  have h := powerLaw_hasDerivAt (s := -p) (a := -c) (by linarith) (by simpa using base_pos hp hc hq ht)
+  rwa [sub_neg_eq_add, add_comm 1 p, neg_mul] at h
 
 /-- With the exact solution, more at the start leaves more. -/
 theorem exactLeft_le (hp : 0 < p) (hc : 0 ≤ c) (hq : 0 < q) (h : q ≤ q') (ht : 0 ≤ t) :
-    exactLeft p c q t ≤ exactLeft p c q' t :=
-  rpow_le_rpow_of_nonpos (base_pos hp hc (hq.trans_le h) ht)
+    exactLeft p c q t ≤ exactLeft p c q' t := by
+  rw [exactLeft_eq, exactLeft_eq]
+  exact rpow_le_rpow_of_nonpos (base_pos hp hc (hq.trans_le h) ht)
     (by gcongr ?_ + _; exact rpow_le_rpow_of_nonpos hq h (by linarith)) (by simpa using hp.le)
 
 /-- **The program never leaves more than the exact solution.** -/
@@ -109,7 +108,7 @@ theorem left_le_exactLeft (hp : 1 ≤ p) (hc : 0 ≤ c) (hq : 0 < q) (ht : 0 ≤
     linarith
   calc left (c * t * q ^ p) q = (left (c * t * q ^ p) q ^ (-p)) ^ (-p⁻¹) := by
         rw [← rpow_mul l0.le, neg_mul_neg, mul_inv_cancel₀ p0.ne', rpow_one]
-    _ ≤ exactLeft p c q t := rpow_le_rpow_of_nonpos b key (by simpa using p0.le)
+    _ ≤ exactLeft p c q t := exactLeft_eq ▸ rpow_le_rpow_of_nonpos b key (by simpa using p0.le)
 
 private theorem left_hasDerivAt (hc : 0 ≤ c) {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun x => left (c * x ^ p) x) ((1 - (p - 1) * (c * x ^ p)) / (1 + c * x ^ p) ^ 2) x := by
