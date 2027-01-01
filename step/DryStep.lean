@@ -20,8 +20,8 @@ first the terms of the equations at the grid points, then the departure points.
 
 Where the definitions of the library can be evaluated on fractions, we evaluate them. The transform to the grid,
 `levelCorrection`, and all formulas with a square root, an exponential or a trigonometric function are repeated here or
-in `Bjerknes/Numeric/FixedPoint.lean`, with 200 binary digits after the point. Intermediate results are rounded to 160
-binary digits after the point. The tolerance is not a proved bound for the rounding errors of the Fortran.
+in `Bjerknes/Numeric/FixedPoint.lean`, with 200 binary digits after the point. Intermediate results are rounded to as
+many. The tolerance is not a proved bound for the rounding errors of the Fortran.
 -/
 
 open Bjerknes.Numeric Bjerknes.Column Bjerknes.Dynamics Bjerknes.Advection
@@ -73,7 +73,7 @@ def gridField (b : ByteArray) (f level : Nat) : IO (Array ℚ) :=
 /-- Largest error allowed, relative to the largest value of the quantity. -/
 def tolerance : Float := 1e-13
 
-/-- Round to 160 binary digits after the point, so that fractions stay short. -/
+/-- Round to 200 binary digits after the point, so that fractions stay short. -/
 def shorten (x : ℚ) : ℚ := (Fix.ofRat x).raw / Fix.unit
 
 /-- A table whose entries are computed in parallel, 64 at a time. The size `n` must be a multiple of 64. -/
