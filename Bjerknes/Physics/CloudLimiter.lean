@@ -22,19 +22,26 @@ losses that they can afford. Then it takes them in this order, computes that par
 the kind by it, together with the gains of the others that they pay for.
 
 * `limitInOrder_total`: **this neither creates nor destroys water.**
-* `limitInOrder_eq`: the losses of each kind are multiplied by one number between 0 and 1.
+* `limitInOrder_eq`, `parts_mem`: the losses of each kind are multiplied by one number between 0 and 1.
 * `limitInOrder_ge`: no kind falls below zero by more than `ε` if some kind `v` can afford all its losses, and every
   chain in which one kind feeds a second and the second a third contains `v`.
 * `cloudLimiter_ge`: **so the limiter does its job with the default settings, if the losses of vapour are not more than
-  the vapour there is.** `coldPaths` and `warmPaths` list the exchanges that the program then computes.
+  the vapour there is.** `coldPaths` and `warmPaths` list the exchanges that the program then computes. We read them
+  from the code by hand; no program checks the lists.
 
 **In general it does not.** When a kind is reduced, those it feeds may have to be reduced more than expected. If such a
 kind feeds another one that was dealt with before, that one has lost a gain that it was counting on.
 `BjerknesTest/CloudLimiter.lean` has an example with four kinds.
 
-These are statements about exact arithmetic. That vapour can afford its losses is not proved. One of them, the
-condensation in a downdraught of convection, has no upper limit in the program. The program has 1e-14 for `ε`
-(`ZEPSEC`). After the implicit part it sets what is left below `ε` to zero and gives it to vapour.
+These are statements about exact arithmetic and about the amounts before the implicit part. That vapour can afford its
+losses is not proved, nor that it is not negative at the start, which `CLOUDSC` does not check. By default vapour has
+two losses. Deposition on snow is limited to what is above saturation. Condensation where the net mass flux of convection is
+downward has no limit in `CLOUDSC` itself. But the convection scheme (`cuflxn.F90`) keeps the downdraught below 98 % of
+the updraught, so this flux is not downward, except perhaps at the top of a downdraught, which `cumastrn.F90` changes
+afterwards.
+
+The program has 1e-14 for `ε` (`ZEPSEC`). After the implicit part it sets what is left below `ε` to zero and gives it to
+vapour.
 -/
 
 @[expose] public section
@@ -166,7 +173,8 @@ theorem foldl_mem (hε : 0 < ε) (l : List ι) {f : ι → K} (hf : ∀ i, 0 < f
 theorem parts_mem (hε : 0 < ε) (l : List ι) (i : ι) : 0 < parts ε q A l i ∧ parts ε q A l i ≤ 1 :=
   foldl_mem hε l (fun _ => by simp) i
 
-/-- **The limiter multiplies the losses of every kind by one number between 0 and 1.** -/
+/-- **The limiter multiplies the losses of every kind by one number**, if exchanges are equal and opposite and sources
+from outside are not negative. By `parts_mem` it lies between 0 and 1. -/
 theorem limitInOrder_eq (hε : 0 < ε) (l : List ι) : limitInOrder ε q A l = withParts A (parts ε q A l) := by
   have : ∀ (l : List ι) (f : ι → K), (∀ i, 0 < f i ∧ f i ≤ 1) →
       l.foldl (limitLosses ε q) (withParts A f) = withParts A (l.foldl (nextParts ε q A) f) := by
