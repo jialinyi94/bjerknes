@@ -60,3 +60,34 @@ The estimates of this table are chosen in the same way. For the precipitation th
 **What it shows.** On these cases the routine computes what the definitions say, up to rounding. We put 23 errors into the Lean program, such as another limit of the relative humidity, a wrong exponent for mid-level convection, or the pressure of the wrong level. The comparison rejected 21. One of the others, nothing handed over in the layer below the cloud base level, changes nothing, because no precipitation forms there. The last one, a scaling without the tolerance of 1e-15, is not tested by these columns.
 
 **What it does not show.** The draughts are random numbers, not the result of a computation, and the columns are not states of the atmosphere. In the program `0.6` in the area for deep convection is a single-precision number, also in a double-precision build; the comparison uses that number.
+
+## `CUADJTQ`
+
+- **Fortran:** `cuadjtq.F90` from the same commit, unmodified, double precision, same compiler.
+- **Lean:** [Adjust.lean](Adjust.lean) repeats the formulas of `Bjerknes/Physics/ConvectiveAdjustment.lean` with 200 binary digits after the point, because they contain the exponential function. Nothing proves that it repeats them correctly.
+- **Points:** for each of the seven values of `KCALL`, 400 made-up points between 190 K and 320 K and between 20 hPa and 1050 hPa, with a relative humidity over liquid up to 1.6. By default the convection scheme uses the values 1, 2, 3 and 6. The flag that leaves a point out is set for every seventh one; for `KCALL = 6` about half of the points count as shallow convection.
+
+796 of 2800 points must stay as they are. Of the others, 416 start with a mix of liquid and ice and 785 with ice only. At 134 the cap on the vapour pressure acts. At 989 the second step goes back.
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `CUADJTQ` | temperature, `KCALL = 0` | 400 | 1.75e-16 | 8.89e-15 | 2.75e-1 |
+| `CUADJTQ` | humidity, `KCALL = 0` | 400 | 9.25e-17 | 1.40e-15 | 1.73e-1 |
+| `CUADJTQ` | temperature, `KCALL = 1` | 400 | 1.73e-16 | 4.47e-15 | 2.99e-1 |
+| `CUADJTQ` | humidity, `KCALL = 1` | 400 | 6.60e-17 | 7.37e-16 | 1.46e-1 |
+| `CUADJTQ` | temperature, `KCALL = 2` | 400 | 1.86e-16 | 8.20e-15 | 2.70e-1 |
+| `CUADJTQ` | humidity, `KCALL = 2` | 400 | 1.03e-16 | 1.27e-15 | 1.93e-1 |
+| `CUADJTQ` | temperature, `KCALL = 3` | 400 | 2.01e-16 | 8.24e-15 | 2.92e-1 |
+| `CUADJTQ` | humidity, `KCALL = 3` | 400 | 9.62e-17 | 1.32e-15 | 1.84e-1 |
+| `CUADJTQ` | temperature, `KCALL = 4` | 400 | 1.65e-16 | 6.68e-15 | 2.87e-1 |
+| `CUADJTQ` | humidity, `KCALL = 4` | 400 | 1.26e-16 | 1.04e-15 | 2.43e-1 |
+| `CUADJTQ` | temperature, `KCALL = 5` | 400 | 1.84e-16 | 6.88e-15 | 2.63e-1 |
+| `CUADJTQ` | humidity, `KCALL = 5` | 400 | 6.95e-17 | 1.11e-15 | 1.43e-1 |
+| `CUADJTQ` | temperature, `KCALL = 6` | 400 | 1.66e-16 | 4.11e-15 | 2.79e-1 |
+| `CUADJTQ` | humidity, `KCALL = 6` | 400 | 9.43e-17 | 6.71e-16 | 1.77e-1 |
+
+Errors and estimates are divided by the largest value of the 400 points. The points that must stay as they are did so exactly.
+
+**What it shows.** On these points the routine computes what the formulas say, up to rounding, in each of the three cases: liquid, ice, and a mix. We put 11 errors into the Lean program, such as the temperature range of the cloud scheme for the mix, a single step, or no limit to condensation. The comparison rejected each of them.
+
+**What it does not show.** The points are not states of a draught. The formulas with `LPHYLIN` were not run.

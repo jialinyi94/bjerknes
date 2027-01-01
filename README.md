@@ -12,7 +12,7 @@ With its default settings, one time step of OpenIFS reaches 245 computational ro
 |---|---:|---:|---:|---:|
 | Step, dynamical core | 75 | 66 | 61 | 58 |
 | Setup operators | 28 | 19 | 18 | 8 |
-| Step, physics | 170 | 14 | 13 | 14 |
+| Step, physics | 170 | 15 | 14 | 15 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
 

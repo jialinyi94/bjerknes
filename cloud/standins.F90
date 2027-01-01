@@ -50,7 +50,7 @@ module yoephli
   type tephli
     logical :: lphylin = .false.
     ! Used only with lphylin.
-    real(kind=jprb) :: rlptrc = 0.0_jprb
+    real(kind=jprb) :: rlptrc = 0.0_jprb, rlpal1 = 0.0_jprb, rlpal2 = 0.0_jprb
   end type tephli
 end module yoephli
 

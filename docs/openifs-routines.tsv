@@ -191,7 +191,7 @@ CUBASEN	step	convection	arpifs/phys_ec/cubasen.F90	714	Cloud base and first asce
 CUASCN	step	convection	arpifs/phys_ec/cuascn.F90	842	Ascent in updraughts	no	no	no
 CUBASMCN	step	convection	arpifs/phys_ec/cubasmcn.F90	159	Mid-level convection base	no	no	no
 CUENTR	step	convection	arpifs/phys_ec/cuentr.F90	166	Entrainment and detrainment	no	no	no
-CUADJTQ	step	convection	arpifs/phys_ec/cuadjtq.F90	555	Saturation adjustment	no	no	no
+CUADJTQ	step	convection	arpifs/phys_ec/cuadjtq.F90	555	Saturation adjustment	yes	yes	yes
 CUDLFSN	step	convection	arpifs/phys_ec/cudlfsn.F90	285	Level of free sinking	no	no	no
 CUDDRAFN	step	convection	arpifs/phys_ec/cuddrafn.F90	286	Downdraught	no	no	no
 CUFLXN	step	convection	arpifs/phys_ec/cuflxn.F90	490	Final fluxes and precipitation	yes	yes	yes
