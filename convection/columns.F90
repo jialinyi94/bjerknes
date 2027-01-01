@@ -34,3 +34,9 @@ contains
   end subroutine put2
 
 end module columns
+
+! OpenIFS calls this to stop.
+subroutine abor1(cdtext)
+  character(len=*) :: cdtext
+  error stop cdtext
+end subroutine abor1
