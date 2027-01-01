@@ -51,6 +51,6 @@ made up: the rate is high. -/
 example : let e : ℚ := evaporation 1 100 2 (4 / 5 * 1) (1 / 2)
       + evaporation 1 100 2 (9 / 10) (outside (1 / 10 ^ 14) 0 (9 / 10) (1 / 2))
     9 / 10 - (2 - 1) * e < 1 / 2 + e ∧ 1 - (2 - 1) * e < 1 / 2 + e := by
-  norm_num [evaporation, outside]
+  norm_num [evaporation, outside, environment]
 
 end BjerknesTest.PrecipitationEvaporation

@@ -57,8 +57,12 @@ def shrunk (c a f : K) : K := c - max 0 ((c - a) * f)
 per evaporated amount that comes from the cooling. -/
 def evaporation (c b k s q : K) : K := c * b * (s - q) / (1 + b * k)
 
-/-- `ZQE` for snow: the humidity outside the cloud, if there is saturation `s` inside. -/
-def outside (ε a s q : K) : K := max 0 (min ((q - a * s) / max ε (1 - a)) s)
+/-- `ZQE` in 3.4: the humidity outside the cloud, if there is saturation `s` inside. `q` is the mean humidity, `a` the
+cloud cover, and `ε` is 1e-14. -/
+def environment (ε a s q : K) : K := (q - a * s) / max ε (1 - a)
+
+/-- `ZQE` for snow: the same, kept between 0 and `s`. -/
+def outside (ε a s q : K) : K := max 0 (min (environment ε a s q) s)
 
 section Cover
 
@@ -153,7 +157,7 @@ theorem snow_subsaturated {ε a e : K} (hc : 0 ≤ c) (hc' : c ≤ 1 - a) (hε :
     have : (q - a * s) / (1 - a) ≤ s := by
       rw [div_le_iff₀ u]
       linarith
-    rw [outside, max_eq_right hε, min_eq_left this]
+    rw [outside, environment, max_eq_right hε, min_eq_left this]
     exact le_max_right _ _
   rw [div_le_iff₀ u] at l
   nlinarith [mul_le_mul_of_nonneg_right hc' (sub_nonneg.2 o)]
