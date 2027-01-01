@@ -4,6 +4,7 @@ public import Bjerknes.Column.LayerCoefficients
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
@@ -14,6 +15,8 @@ CY48R1.1). They take the horizontal gradients of surface pressure, temperature a
 geopotential and return the gradient of geopotential along a model level, and the pressure gradient
 force.
 
+* `hasDerivAt_surfacePressure`: `GP_SPV` returns surface pressure and its exact gradient from the
+  logarithm of surface pressure, which is the spectral variable.
 * `hasDerivAt_levelDelta`: `GPGRXYB` returns the exact derivative of `LNPR`.
 * `hasDerivAt_operatorGeopotential`: `GPGRGEO` returns the exact derivative of the discrete
   geopotential that `GPGEO` computes, for any integral matrix, so it adds no error beyond that of the
@@ -27,7 +30,8 @@ the previous step, which is not modelled here, so the force in the wind equation
 `pressureGradient`. The non-hydrostatic terms are left out.
 
 The program passes the product `R T` and its gradient. By default (`LSPRT`) these are `RD` times
-virtual temperature and its gradient, so `R` is `RD` and `T` the virtual temperature.
+virtual temperature and its gradient, so `R` is `RD` and `T` the virtual temperature (see
+`Bjerknes.Column.MoistAir`).
 
 `x` is distance in one horizontal direction and `psx` the derivative of surface pressure. `dA`, `dB`
 are `VDELA`, `VDELB`; `A`, `B` are `VAF`, `VBF`. The theorems hold for any `A`, `B`; in the program
@@ -39,6 +43,10 @@ they are `integralOfDiff` of `dA`, `dB` (see `integral_thickness`).
 namespace Bjerknes.Column
 
 open Finset
+
+/-- Surface pressure from its logarithm (`GP_SPV`). The fields of the previous time step, which
+`GP_SPV` does not compute by default, are left out. -/
+noncomputable def surfacePressure (l : ℝ) : ℝ := Real.exp l
 
 /-- `COEFD` in `GPGRXYB`; times the gradient of surface pressure it is the gradient of `LNPR`. -/
 noncomputable def deltaCoefficient (dB B dp p : ℕ → ℝ) (i : ℕ) : ℝ :=
@@ -58,6 +66,13 @@ noncomputable def pressureGradient (R : ℝ) (T B p phix : ℕ → ℝ) (psx : �
   phix k + R * T k * levelRtgr B p k * psx
 
 variable {n : ℕ} {M : ℕ → ℕ → ℝ} {r A B dA dB : ℕ → ℝ} {ps : ℝ → ℝ} {psx x : ℝ}
+
+/-- `GP_SPV` returns the gradient of the logarithm times surface pressure, which is exact. Surface
+pressure is always positive. -/
+theorem hasDerivAt_surfacePressure {l : ℝ → ℝ} {lx : ℝ} (h : HasDerivAt l lx x) :
+    HasDerivAt (fun y => surfacePressure (l y)) (lx * surfacePressure (l x)) x ∧
+      0 < surfacePressure (l x) :=
+  ⟨h.exp.congr_deriv (mul_comm _ _), Real.exp_pos _⟩
 
 /-- The derivative of `LNPR = DELP / PRESF` when only surface pressure varies. -/
 theorem hasDerivAt_levelDelta (hps : HasDerivAt ps psx x) (i : ℕ)
