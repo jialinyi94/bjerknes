@@ -51,10 +51,12 @@ public import Bjerknes.Physics.CloudSolver
 public import Bjerknes.Physics.Coupling
 public import Bjerknes.Physics.HumidityBorrowing
 public import Bjerknes.Physics.MeltingFreezing
+public import Bjerknes.Physics.PowerLaw
 public import Bjerknes.Physics.PrecipitationEvaporation
 public import Bjerknes.Physics.Saturation
 public import Bjerknes.Physics.SaturationAdjustment
 public import Bjerknes.Physics.SupersaturationCheck
+public import Bjerknes.Physics.VapourGrowth
 public import Bjerknes.Spectral.Belousov
 public import Bjerknes.Spectral.CosineSeries
 public import Bjerknes.Spectral.Epsilon
