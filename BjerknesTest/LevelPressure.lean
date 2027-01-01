@@ -1,14 +1,14 @@
 module
 
-import Bjerknes.Column.PressureOrder
+import Bjerknes.Column.LevelPressure
 
 /-!
-# Example: two layers of 500 hPa have ordered level pressures
+# Example: two layers of 500 hPa have level pressures inside the column
 -/
 
 open Bjerknes.Column
 
-namespace BjerknesTest.PressureOrder
+namespace BjerknesTest.LevelPressure
 
 /-- All hypotheses are met, and both conditions hold for equal layers. -/
 example : 0 < twoLevelPressure (fun _ => 50000) 0 ∧
@@ -17,4 +17,4 @@ example : 0 < twoLevelPressure (fun _ => 50000) 0 ∧
   ⟨twoLevel_pressure_pos_iff.2 (by norm_num), twoLevel_pressure_lt (by norm_num) (by norm_num),
     twoLevel_pressure_lt_surface_iff.2 (by norm_num)⟩
 
-end BjerknesTest.PressureOrder
+end BjerknesTest.LevelPressure
