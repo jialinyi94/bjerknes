@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch some routines of the cloud scheme of OpenIFS at a pinned commit, and a state of a real model from
+# Fetch some routines of the cloud scheme of OpenIFS at a pinned commit, and the state that comes with
 # ecmwf-ifs/dwarf-p-cloudsc. Check both, and compile the routines unmodified with our driver, in double and in single
 # precision. Usage: build.sh OUTPUT_DIR
 # Needs curl, sha256sum and gfortran (set FC to use another compiler name).

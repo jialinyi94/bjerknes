@@ -68,7 +68,7 @@ def supersaturationCheck (c : Layer) (ε q a T : Fix) (warmAll : Bool) : Array F
   return #[addHeat, -condensed, newCloud, condensed * part, condensed * (1 - part)]
 
 def levels : ℕ := 137
-def columns : List ℕ := (List.range 20).map (5 * · + 1)
+def columns : List ℕ := (List.range 100).map (· + 1)
 
 def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit := do
   let d ← readData path
@@ -76,15 +76,16 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let fix (i : ℕ) := Fix.ofRat const[i]!
   let (r, e₀, Lv, Ls, s, dt, qmin) := (fix 0, fix 1, fix 2, fix 3, fix 4, const[6]!, const[7]!)
   let float (x : ℚ) := (toFloat x).abs
-  let mut acts := #[0, 0, 0]
+  let mut acts := #[0, 0, 0, 0]
   for c in columns do
     let get (name : String) := d.values path name c 0 levels
     let p ← get "p"
-    let t ← get "t"
-    for (name, w, what) in [("qs", (23 : Fix), "humidity"), ("qscu", 38, "humidity, convection")] do
+    for (name, temperature, w, what) in [("qs", "t", (23 : Fix), "humidity"), ("qswarm", "twarm", 23, "humidity"),
+        ("qscu", "t", 38, "humidity, convection")] do
+      let t ← get temperature
       let want := (Array.range levels).map fun k => (satur w r e₀ (.ofRat p[k]!) (.ofRat t[k]!)).toRat
       check rows path "SATUR" what (← get name) want fun k => 300 * u * float want[k]!
-    for n in [1, 2, 3] do
+    for n in [1, 2, 3, 4] do
       let tc ← get s!"tc{n}"
       let qc ← get s!"qc{n}"
       let ac ← get s!"ac{n}"
@@ -102,28 +103,30 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
             | _ => float qc[k]!
           -- Where the exact result is zero, so must be that of the program.
           check rows path "CLOUD_SUPERSATCHECK" what (← get s!"{name}{n}{m}") (want.map fun x => x[i]!.toRat)
-            (fun k => if (want[k]!)[i]!.raw == 0 then 0 else 1000 * u * scale k) (limit := 1e-10)
+            (fun k => if (want[k]!)[i]!.raw == 0 then 0 else 100 * u * scale k) (limit := 1e-9)
     let q ← get "q"
-    let e ← get "e"
     let dp ← get "dp"
     let fn (x : Array ℚ) (k : ℕ) : ℚ := x[k]!
-    let fixed := (Array.range levels).map (repaired qmin dt (fn q) (fn dp) (fn e))
-    let want := (Array.range levels).map fun k => fixed[k]! - e[k]!
-    let size := (Array.range levels).foldl (fun m k => max m (float (q[k]! / dt))) 0
-    check rows path "QNEGAT" "change of the rate" (← get "repair") want fun k => 10 * (k.toFloat + 10) * u * size
-    -- `repairFlux`, one layer after the other.
-    let mut flux := #[]
-    let mut sum : ℚ := 0
-    let mut passed := #[]
-    let mut all : Float := 0
-    for k in [0:levels] do
-      sum := sum - want[k]! * dp[k]! / const[5]!
-      flux := flux.push sum
-      all := all + (float want[k]! + size * 1e-3) * float (dp[k]! / const[5]!)
-      passed := passed.push all
-    check rows path "QNEGAT" "flux" (← get "flux") flux (fun k => 10 * (k.toFloat + 10) * u * passed[k]!)
-      (limit := 1e-10)
-  IO.println s!"The check for supersaturation acts at {acts[0]!} points of the state from the model, \
-    {acts[1]!} of the warmer and moister one, and {acts[2]!} of the moister one, of {levels * columns.length} each.\n"
+    for n in [1, 2] do
+      let e ← get s!"e{n}"
+      let fixed := (Array.range levels).map (repaired qmin dt (fn q) (fn dp) (fn e))
+      let want := (Array.range levels).map fun k => fixed[k]! - e[k]!
+      let size := (Array.range levels).foldl (fun m k => max m (float (q[k]! / dt))) 0
+      check rows path "QNEGAT" "change of the rate" (← get s!"repair{n}") want fun k => 10 * (k.toFloat + 10) * u * size
+      -- `repairFlux`, one layer after the other.
+      let mut flux := #[]
+      let mut sum : ℚ := 0
+      let mut passed := #[]
+      let mut all : Float := 0
+      for k in [0:levels] do
+        sum := sum - want[k]! * dp[k]! / const[5]!
+        flux := flux.push sum
+        all := all + (float want[k]! + size * 1e-3) * float (dp[k]! / const[5]!)
+        passed := passed.push all
+      check rows path "QNEGAT" "flux" (← get s!"flux{n}") flux (fun k => 10 * (k.toFloat + 10) * u * passed[k]!)
+        (limit := 1e-10)
+  IO.println s!"The check for supersaturation acts at {acts[0]!} points of the state in the data, \
+    {acts[1]!} of the warmer and moister one, {acts[2]!} of the moister one, and {acts[3]!} of the one for the limits, of \
+    {levels * columns.length} each.\n"
 
 def main (args : List String) : IO UInt32 := compareAll compareFile args

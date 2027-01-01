@@ -1,7 +1,7 @@
-! Call some routines of the cloud scheme of OpenIFS on a state of a real model. Written for this project.
-! Usage: driver DATA_DIR OUTPUT_DIR [STRIDE]. DATA_DIR holds the files of data.sha256, which belong to
-! ecmwf-ifs/dwarf-p-cloudsc: 100 columns with 137 levels in binary64. With STRIDE the program writes columns
-! 1, 1 + STRIDE, ... as text for Cloud.lean. It always writes the results of CLOUD_SATADJ for all columns.
+! Call some routines of the cloud scheme of OpenIFS on a state of the atmosphere. Written for this project.
+! Usage: driver DATA_DIR OUTPUT_DIR [compare]. DATA_DIR holds the files of data.sha256, which belong to
+! ecmwf-ifs/dwarf-p-cloudsc: 100 columns with 137 levels in binary64. With "compare" the program writes
+! text for Cloud.lean. It always writes the results of CLOUD_SATADJ.
 program driver
   use, intrinsic :: iso_fortran_env, only : int64, real64
   use parkind1, only : jpim, jprb
@@ -40,15 +40,13 @@ program driver
   real(kind=jprb), dimension(nc,nl) :: t, q, a, p, tt, qt, at, sw, lw, mu, md, w, zero, qs
   real(kind=jprb), dimension(nc,nl) :: ot, oq, oa, ol, oi, tc, qc, ac, cl, ci
   real(kind=jprb) :: ph(nc,nl+1), flux(nc,0:nl), none4(nc,nl,4), extra(nc,nl,1), pattern(nc,1)
-  integer(kind=jpim) :: ktype(nc), stride, k, c, n, m, u
+  integer(kind=jpim) :: ktype(nc), k, c, n, m, u
   character(len=512) :: dir, out, arg
   character(len=1) :: tag
 
   call get_command_argument(1, dir)
   call get_command_argument(2, out)
   call get_command_argument(3, arg)
-  stride = 0
-  if (len_trim(arg) > 0) read(arg, *) stride
   t = field('PT'); q = field('PQ'); a = field('PA'); p = field('PAP')
   tt = field('TENDENCY_TMP_T'); qt = field('TENDENCY_TMP_Q'); at = field('TENDENCY_TMP_A')
   sw = field('PHRSW'); lw = field('PHRLW'); mu = field('PMFU'); md = field('PMFD'); w = field('PVERVEL')
@@ -68,7 +66,7 @@ program driver
     if (p(1,k) > 100.0_jprb) cld%ncldtop = k
   end do
 
-  if (stride > 0) then
+  if (arg == 'compare') then
     open(newunit=u, file=trim(out)//'/cloud.out', action='write', status='replace')
     call put('const', 0, 0, retv); call put('const', 1, 0, r2es); call put('const', 2, 0, ralvdcp)
     call put('const', 3, 0, ralsdcp); call put('const', 4, 0, cld%rssicefactor); call put('const', 5, 0, rg)
@@ -79,13 +77,16 @@ program driver
     call satur(1, nc, nc, 1, nl, .false., p, t, qs, 1)
     call put2('qscu', qs)
     ! 1: the state after all processes before the cloud scheme. 2: the same much warmer and moister. 3: only moister.
-    ac = a + dt * at
-    do n = 1, 3
+    ! 4: made up, for the limits in the routine.
+    do n = 1, 4
+      ac = a + dt * at
       tc = t + dt * tt; qc = q + dt * qt
       if (n == 2) then
         tc = tc + 20.0_jprb; qc = 5.0_jprb * qc
       else if (n == 3) then
         qc = 1.5_jprb * qc
+      else if (n == 4) then
+        call limits
       end if
       write(tag, '(i1)') n
       call put2('tc'//tag, tc); call put2('qc'//tag, qc); call put2('ac'//tag, ac)
@@ -99,16 +100,29 @@ program driver
         call put2('dL'//trim(arg), ol); call put2('dI'//trim(arg), oi)
       end do
     end do
-    ! Humidity is made negative in every third layer.
-    do k = 1, nl
-      do c = 1, nc
-        qt(c,k) = merge(-1.5_jprb * q(c,k) / dt, 0.0_jprb, mod(c / max(stride, 1) + k, 3) == 0)
+    call satur(1, nc, nc, 1, nl, .false., p, t + 20.0_jprb, qs, 2)
+    call put2('twarm', t + 20.0_jprb); call put2('qswarm', qs)
+    ! 1: humidity becomes negative in every third layer. 2: in three layers of every seven, while the layer below them
+    ! stays above the minimum until it gives water to them; in half of the columns in all of the lowest 20 layers.
+    call put2('q', q); call put2('dp', ph(:,2:) - ph(:,:nl))
+    do n = 1, 2
+      do k = 1, nl
+        do c = 1, nc
+          qt(c,k) = 0.0_jprb
+          if (n == 1) then
+            if (mod(c + k, 3) == 0) qt(c,k) = -1.5_jprb * q(c,k) / dt
+          else if (mod(c + k, 7) < 3 .or. (k > nl - 20 .and. mod(c, 2) == 0)) then
+            qt(c,k) = -1.1_jprb * q(c,k) / dt
+          else if (mod(c + k, 7) == 3) then
+            qt(c,k) = -0.95_jprb * q(c,k) / dt
+          end if
+        end do
       end do
+      flux = 0.0_jprb
+      call qnegat(cnd, 1, nc, nc, nl, dt, q, oq, ph, flux, qt)
+      write(tag, '(i1)') n
+      call put2('e'//tag, qt); call put2('repair'//tag, oq); call put2('flux'//tag, flux(:,1:))
     end do
-    flux = 0.0_jprb
-    call qnegat(cnd, 1, nc, nc, nl, dt, q, oq, ph, flux, qt)
-    call put2('q', q); call put2('e', qt); call put2('dp', ph(:,2:) - ph(:,:nl)); call put2('repair', oq)
-    call put2('flux', flux(:,1:))
     close(u)
     qt = field('TENDENCY_TMP_Q')
   end if
@@ -130,6 +144,45 @@ program driver
   close(u)
 
 contains
+
+  ! Six kinds of columns: colder than 160 K; cloudy area below 0; cloudy area above 1; a little colder than -38 C, so that
+  ! the condensation warms the air beyond it; pressure so low that the cap of the ratio of the pressures acts; humidity
+  ! above saturation by less and by more than ZEPSEC.
+  subroutine limits
+    integer(kind=jpim) :: i, j
+    do j = 1, nl
+      do i = 1, nc
+        select case (mod(i, 6))
+        case (0)
+          tc(i,j) = 150.0_jprb; ac(i,j) = 0.3_jprb; qc(i,j) = 1.0e-3_jprb
+        case (1)
+          tc(i,j) = tc(i,j) + 20.0_jprb; ac(i,j) = -0.1_jprb; qc(i,j) = 5.0_jprb * qc(i,j)
+        case (2)
+          tc(i,j) = tc(i,j) + 20.0_jprb; ac(i,j) = 1.2_jprb; qc(i,j) = 5.0_jprb * qc(i,j)
+        case (3)
+          tc(i,j) = 235.0_jprb; ac(i,j) = 0.2_jprb
+        case (4)
+          tc(i,j) = 265.0_jprb; ac(i,j) = 0.5_jprb
+        case (5)
+          tc(i,j) = 230.0_jprb; ac(i,j) = 1.0_jprb
+        end select
+      end do
+    end do
+    call satur(1, nc, nc, 1, nl, .false., p, tc, qs, 2)
+    do j = 1, nl
+      do i = 1, nc
+        select case (mod(i, 6))
+        case (3)
+          qc(i,j) = 3.0_jprb * qs(i,j)
+        case (4)
+          qc(i,j) = 1.2_jprb * qs(i,j)
+        case (5)
+          qc(i,j) = 0.5_jprb * qs(i,j)
+          if (p(i,j) > 5.0e4_jprb) qc(i,j) = qs(i,j) + merge(5.0e-15_jprb, 5.0e-8_jprb, mod(j, 2) == 0)
+        end select
+      end do
+    end do
+  end subroutine limits
 
   subroutine get(name, x, n)
     character(len=*), intent(in) :: name
@@ -159,7 +212,7 @@ contains
     character(len=*), intent(in) :: name
     real(kind=jprb), intent(in) :: x(nc,nl)
     integer(kind=jpim) :: k, c
-    do c = 1, nc, stride
+    do c = 1, nc
       do k = 1, nl
         call put(name, k - 1, c, x(c,k))
       end do
