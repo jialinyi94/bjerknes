@@ -14,7 +14,7 @@ program driver
   implicit none
 
   interface
-    subroutine spcimpfinit(ydgeometry, yddyn, ydrip, km, ksta, kend, pspvor, pspaux)
+    subroutine spcimpfinit(ydgeometry, ydrip, yddyn, km, ksta, kend, pspvor, pspaux)
       use parkind1, only : jpim, jprb
       use geometry_mod, only : geometry
       use yomdyn, only : tdyn
@@ -25,7 +25,7 @@ program driver
       integer(kind=jpim), intent(in) :: km, ksta, kend
       real(kind=jprb), intent(inout) :: pspvor(:,:), pspaux(:,:)
     end subroutine spcimpfinit
-    subroutine spcimpfsolve(ydgeometry, yddyn, ldnhdyn, ldnhx, ydrip, ldonem, psdivp, pspdivp)
+    subroutine spcimpfsolve(ydgeometry, ydrip, yddyn, ldnhdyn, ldnhx, ldonem, psdivp, pspdivp)
       use parkind1, only : jprb
       use geometry_mod, only : geometry
       use yomdyn, only : tdyn
@@ -37,7 +37,7 @@ program driver
       real(kind=jprb), intent(in) :: psdivp(:,:)
       real(kind=jprb), intent(out) :: pspdivp(:,:)
     end subroutine spcimpfsolve
-    subroutine spcimpfpost(ydgeometry, yddyn, ydrip, km, ksta, kend, pspdiv, pspvor)
+    subroutine spcimpfpost(ydgeometry, ydrip, yddyn, km, ksta, kend, pspdiv, pspvor)
       use parkind1, only : jpim, jprb
       use geometry_mod, only : geometry
       use yomdyn, only : tdyn
@@ -100,14 +100,14 @@ program driver
   call show_all('init_in', x)
   do m = 0, nsmax
     call range_of(m)
-    call spcimpfinit(g, d, r, m, first, last, x, y)
+    call spcimpfinit(g, r, d, m, first, last, x, y)
   end do
   call show_all('init_vor', x)
   call show_all('init_aux', y)
 
   call fill(x, 1.9_jprb)
   call show_all('solve_in', x)
-  call spcimpfsolve(g, d, .false., .false., r, .false., x, y)
+  call spcimpfsolve(g, r, d, .false., .false., .false., x, y)
   call show_all('solve_div', y)
 
   call fill(x, 2.3_jprb)
@@ -116,7 +116,7 @@ program driver
   call show_all('post_div', y)
   do m = 0, nsmax
     call range_of(m)
-    call spcimpfpost(g, d, r, m, first, last, y, x)
+    call spcimpfpost(g, r, d, m, first, last, y, x)
   end do
   call show_all('post_vor', x)
 
