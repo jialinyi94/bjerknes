@@ -15,15 +15,17 @@ With `n + 2` layers, whose full levels are `x 0 < ... < x (n + 1)`, the default 
 * output splines: cubic, zero at the top, with knots halfway between neighbouring full levels;
 * output points: the full levels and the surface.
 
-The B-splines of the program are replaced by powers and truncated powers, which span the same spaces.
-That they do is standard, and is not proved here; `operatorMatrix_eq_of_span_eq` shows that only the
-spaces matter.
+The B-splines of the program are replaced by powers and truncated powers. The results hold for every
+basis of the same spaces. That the B-splines are such a basis is standard, and is not proved here. The
+knots are written at their final places, not by the formula of the program.
 
-* `isUnit_fitMatrix`, `isUnit_massMatrix`: both inverted matrices are invertible.
+* `isUnit_fitMatrix_of_span_eq`, `isUnit_massMatrix_of_span_eq`: both inverted matrices are invertible.
+* `operatorMatrix_eq_layerOperator`: every basis of these spaces gives the same operator.
 * `layerOperator_spec`: so the matrix fits, integrates, projects and evaluates.
 * `layerOperator_const`: it is exact for constant data.
 * `isLevels_etaFull`: the default levels meet the only assumption, that levels increase.
-* `layerIntegral_exact_iff`: on the whole column it is exact only for a constant fit.
+* `layerIntegral_exact_iff`: with zero slope at both ends, as the program prescribes, it is exact on the
+  whole column only for a constant fit.
 -/
 
 @[expose] public section
@@ -256,9 +258,9 @@ private theorem eq_zero_of_coeff {c : Fin (n + 4) → ℝ} (h : ∀ k < n + 4, c
   funext i
   simpa [coeff] using h i i.2
 
-/-- **The mass matrix is invertible** for any number of layers. -/
-theorem isUnit_massMatrix (hx : IsLevels n x) : IsUnit (massMatrix (outputBasis n x)).det := by
-  refine isUnit_det_massMatrix (fun i => (contDiff_outputBasis i).continuous) fun c hc => ?_
+/-- Only zero coefficients give an output spline that is zero on the column. -/
+theorem combination_outputBasis_injective (hx : IsLevels n x) (c : Fin (n + 4) → ℝ)
+    (hc : ∀ s ∈ Icc (0 : ℝ) 1, combination (outputBasis n x) c s = 0) : c = 0 := by
   simp only [combination_outputBasis] at hc
   have hk (j : ℕ) (hj : j < n + 1) := hx.lt_succ j (by omega)
   obtain ⟨⟨-, a0, a1, a2⟩, hb⟩ := coefficients_eq_zero
@@ -280,6 +282,11 @@ theorem isUnit_massMatrix (hx : IsLevels n x) : IsUnit (massMatrix (outputBasis 
   | 1 => exact a1
   | 2 => exact a2
   | k + 3 => exact hb k (by omega)
+
+/-- **The mass matrix is invertible** for any number of layers. -/
+theorem isUnit_massMatrix (hx : IsLevels n x) : IsUnit (massMatrix (outputBasis n x)).det :=
+  isUnit_det_massMatrix (fun i => (contDiff_outputBasis i).continuous)
+    (combination_outputBasis_injective hx)
 
 theorem IsCubicOn.add {f g : ℝ → ℝ} {u v : ℝ} (hf : IsCubicOn f u v) (hg : IsCubicOn g u v) :
     IsCubicOn (fun s => f s + g s) u v := by
@@ -351,6 +358,51 @@ theorem isUnit_fitMatrix (hx : IsLevels n x) :
   | 2 => exact a2
   | 3 => exact a3
   | k + 4 => exact hb k (by omega)
+
+/-! ### Any other basis of the same spaces -/
+
+theorem linearIndependent_inputBasis (hx : IsLevels n x) :
+    LinearIndependent ℝ (inputBasis n x) := by
+  refine linearIndependent_of_combination fun c hc => ?_
+  refine mulVec_injective_iff_isUnit.2 ((isUnit_iff_isUnit_det _).2 (isUnit_fitMatrix hx)) ?_
+  funext i
+  have h := layerData_combination (x := x) i c
+  have h0 : layerData n x i (fun _ => 0) = 0 := by
+    unfold layerData
+    split_ifs <;> simp
+  rw [hc, show (0 : ℝ → ℝ) = fun _ => 0 from rfl, h0] at h
+  simpa [mulVec, dotProduct, fitMatrix, mul_comm] using h.symm
+
+theorem linearIndependent_outputBasis (hx : IsLevels n x) :
+    LinearIndependent ℝ (outputBasis n x) :=
+  linearIndependent_of_combination fun c hc =>
+    combination_outputBasis_injective hx c fun s _ => congrFun hc s
+
+/-- The fit matrix is invertible for every family of functions that spans the input splines. -/
+theorem isUnit_fitMatrix_of_span_eq (hx : IsLevels n x) {φ : Fin (n + 4) → ℝ → ℝ}
+    (h : Submodule.span ℝ (Set.range (inputBasis n x)) = Submodule.span ℝ (Set.range φ)) :
+    IsUnit (fitMatrix (layerData n x) φ).det := by
+  obtain ⟨P, hP, rfl⟩ := exists_changeBasis (linearIndependent_inputBasis hx) h
+  rw [fitMatrix_changeBasis layerData_combination, det_mul, det_transpose]
+  exact (isUnit_fitMatrix hx).mul hP
+
+/-- The mass matrix is invertible for every family of functions that spans the output splines. -/
+theorem isUnit_massMatrix_of_span_eq (hx : IsLevels n x) {ψ : Fin (n + 4) → ℝ → ℝ}
+    (h : Submodule.span ℝ (Set.range (outputBasis n x)) = Submodule.span ℝ (Set.range ψ)) :
+    IsUnit (massMatrix ψ).det := by
+  obtain ⟨Q, hQ, rfl⟩ := exists_changeBasis (linearIndependent_outputBasis hx) h
+  rw [massMatrix_changeBasis fun i => (contDiff_outputBasis i).continuous, det_mul, det_mul,
+    det_transpose]
+  exact (hQ.mul (isUnit_massMatrix hx)).mul hQ
+
+/-- **Every basis of the same spaces gives `layerOperator`.** -/
+theorem operatorMatrix_eq_layerOperator (hx : IsLevels n x) {φ ψ : Fin (n + 4) → ℝ → ℝ}
+    (hφ : Submodule.span ℝ (Set.range (inputBasis n x)) = Submodule.span ℝ (Set.range φ))
+    (hψ : Submodule.span ℝ (Set.range (outputBasis n x)) = Submodule.span ℝ (Set.range ψ)) :
+    operatorMatrix (layerData n x) φ ψ (outputPoint n x) = layerOperator n x :=
+  operatorMatrix_eq_of_span_eq layerData_combination (fun i => (contDiff_inputBasis i).continuous)
+    (fun i => (contDiff_outputBasis i).continuous) (linearIndependent_inputBasis hx)
+    (linearIndependent_outputBasis hx) hφ hψ
 
 /-- The spline fitted to the data `y`. -/
 noncomputable def layerFit (n : ℕ) (x : ℕ → ℝ) (y : Fin (n + 4) → ℝ) : ℝ → ℝ :=

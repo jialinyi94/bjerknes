@@ -248,8 +248,8 @@ SUVERT	setup	vertical	arpifs/setup/suvert.F90	332	Vertical coordinate coefficien
 SUVFE_ADJUST_AB	setup	vertical	arpifs/setup/suvert.F90	230	Adjusts layer coefficients to the finite-element integral	yes	yes	no
 SUNH_VERTFESPLINE	setup	vertical	arpifs/setup/sunh_vertfespline.F90	545	Builds all vertical operators	no	no	no
 SUVERTFEB	setup	vertical	arpifs/setup/suvertfeb.F90	460	Builds one integral or derivative matrix	yes	yes	no
-SUVFE_OPER_SETUP	setup	vertical	arpifs/setup/suvfe_oper_setup.F90	143	Chooses bases and boundary conditions of one operator	yes	no	no
-SUVFE_KNOT	setup	vertical	arpifs/setup/suvfe_knot.F90	285	Spline knots	yes	no	no
+SUVFE_OPER_SETUP	setup	vertical	arpifs/setup/suvfe_oper_setup.F90	143	Chooses bases and boundary conditions of one operator	no	no	no
+SUVFE_KNOT	setup	vertical	arpifs/setup/suvfe_knot.F90	285	Spline knots	no	no	no
 SUVFE_CPSPLINES	setup	vertical	arpifs/setup/suvfe_cpsplines.F90	263	B-spline basis as piecewise polynomials	no	no	no
 SUVFE_BASIS	setup	vertical	arpifs/setup/suvfe_basis.F90	117	Basis evaluation at the levels	no	no	no
 SUVFE_IMPLICITBC	setup	vertical	arpifs/setup/suvfe_implicitbc.F90	148	Boundary conditions built into the basis	no	no	no

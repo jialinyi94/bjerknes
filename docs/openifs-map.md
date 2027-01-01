@@ -59,8 +59,8 @@ Line counts include comments and declarations. Another 56 control routines (22,2
   - *What this does not say.* It concerns the vertical scheme in one column. It is not a statement about forecast quality, and finite elements were chosen for accuracy.
   - *What was known.* The finite-difference scheme was designed to conserve energy (Simmons and Burridge 1981; Part III, 2.2.1). Section 2.2.2 makes no such claim for finite elements. That the dynamics of the IFS do not conserve energy is known. [Rackow et al. (2025)](https://doi.org/10.5194/gmd-18-33-2025) measured the energy imbalance of the whole atmosphere model. They attribute most of it to water, and relate the remainder, below 1 W/m², to the non-conserving dynamics and the mass fixers. Integration by parts is also behind a related condition on the vertical operators of the non-hydrostatic model ("C1"), which finite-element operators do not satisfy without a special construction ([Subías 2016](https://arxiv.org/abs/1601.03446)). We did not find the condition above, or the failure of these identities, stated for the hydrostatic finite-element scheme. We could not read Untch and Hortal (2004), the comment on it by Staniforth and Wood (2005), or Vivoda et al. (2018), so they may say it.
   - *To try later.* Is there an integral matrix that satisfies the condition and is at least as accurate as the present one?
-- **Comparison.** Most routines take plain arrays and small derived types, so they can be compiled alone, as `GPHPRE` and `GPGEO` are now. **Done for the setup:** the matrix, the rescaled coefficients, full-level pressure and geopotential agree with an independent high-precision reconstruction to 2e-14 ([results](../vertical/results.md)). That reconstruction is not in Lean, except for two layers, so nothing counts as matched yet.
-- **Hardest. Done.** The program builds its matrix by inverting a fit matrix and a mass matrix in floating point. Both are invertible in exact arithmetic for any number of layers, from two on, and any increasing full levels, which the default levels are. So the matrix fits, integrates, projects and evaluates, and it is exact for constant data (`Bjerknes/Column/LayerOperator.lean`, `SplineFit.lean`, `SplineOperator.lean`). The Lean definition uses powers and truncated powers instead of the B-splines of the program. The matrix depends only on the spaces they span; that the spaces are the same is standard and not proved here. This says nothing about rounding in the inversion.
+- **Comparison.** Most routines take plain arrays and small derived types, so they can be compiled alone, as `GPHPRE` and `GPGEO` are now. **Done for the setup:** the matrix, the rescaled coefficients, full-level pressure and geopotential agree with an independent high-precision reconstruction to 2e-14 ([results](../vertical/results.md)). The same operator is now defined in Lean for any number of layers, but it has been evaluated there only for two, so nothing counts as matched yet.
+- **Hardest. Done.** The program builds its matrix by inverting a fit matrix and a mass matrix in floating point. Both are invertible in exact arithmetic, for two or more layers and any increasing full levels, in every basis of the spline spaces. The default levels are increasing. So the matrix fits, integrates, projects and evaluates, and it is exact for constant data (`Bjerknes/Column/LayerOperator.lean`, `SplineFit.lean`, `SplineOperator.lean`). The Lean definition uses powers and truncated powers, and every basis of the same spaces gives the same matrix. That the B-splines of the program are such a basis is standard and not proved here. This says nothing about rounding in the inversion.
 
 ### Spectral transform
 
@@ -132,7 +132,7 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
 | Step, dynamical core | 75 | 13 | 10 | 0 |
-| Setup operators | 28 | 6 | 4 | 0 |
+| Setup operators | 28 | 4 | 4 | 0 |
 | Step, physics | 170 | 0 | 0 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
@@ -141,7 +141,7 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 - **Properties proved:** the targets of section 3 that concern this routine are proved or refuted.
 - **Matched:** the unmodified Fortran routine agrees with the definition within a stated rounding estimate.
 
-Version 1 covers a branch that is not the default, so it does not count; the list marks it as `other branch`. `VERDISINT` counts as defined for the two integrals that the step uses. The setup routines that build its matrix count as defined for the matrix of these integrals, not for the derivative operators they can also build; those that only evaluate B-splines do not count. Every later pull request that changes a count updates this table, the list and the README.
+Version 1 covers a branch that is not the default, so it does not count; the list marks it as `other branch`. `VERDISINT` counts as defined for the two integrals that the step uses. `SUVERTFEB`, `SUVFE_MATRIX` and `SETGP2VFE` count for the matrix of these integrals in any basis, not for the derivative operators they can also build. The routines that place the knots, choose the boundary conditions or build the B-splines do not count: Lean has only their result, the spline spaces. `SUVERT` does not count either: only its default levels are written. Every later pull request that changes a count updates this table, the list and the README.
 
 ## 6. Documents
 
