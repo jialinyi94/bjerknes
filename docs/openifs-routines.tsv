@@ -257,12 +257,12 @@ SUVFE_MATRIX	setup	vertical	arpifs/setup/suvfe_matrix.F90	476	Mass and stiffness
 SETGP2VFE	setup	vertical	arpifs/module/suvfe_hlp.F90	120	Matrix from grid values to spline coefficients	yes	yes	no
 SULEG	setup	transform	contrib/ectrans/src/trans/internal/suleg_mod.F90	1190	Legendre polynomials and Gaussian weights	no	no	no
 PRE_SULEG	setup	transform	contrib/ectrans/src/trans/internal/pre_suleg_mod.F90	58	Coefficients for derivatives and the inverse Laplacian	yes	yes	no
-INI_POL	setup	transform	contrib/ectrans/src/trans/internal/tpm_pol.F90	72	Starting data for Legendre polynomials	no	no	no
+INI_POL	setup	transform	contrib/ectrans/src/trans/internal/tpm_pol.F90	72	Starting data for Legendre polynomials	yes	yes	no
 SUGAW	setup	transform	contrib/ectrans/src/trans/internal/sugaw_mod.F90	418	Gaussian latitudes and weights	no	no	no
 GAWL	setup	transform	contrib/ectrans/src/trans/internal/gawl_mod.F90	103	Newton iteration for one Gaussian latitude	no	no	no
 CPLEDN	setup	transform	contrib/ectrans/src/trans/internal/cpledn_mod.F90	121	Legendre polynomial and its derivative	yes	yes	no
 SUPOLF	setup	transform	contrib/ectrans/src/trans/internal/supolf_mod.F90	271	Associated Legendre functions, one wavenumber	other branch	other branch	no
-SUPOL	setup	transform	contrib/ectrans/src/trans/internal/supol_mod.F90	160	Associated Legendre functions, one latitude	no	no	no
+SUPOL	setup	transform	contrib/ectrans/src/trans/internal/supol_mod.F90	160	Associated Legendre functions, one latitude	yes	yes	no
 SUSI	setup	semi-implicit	arpifs/setup/susi.F90	276	Vertical matrix of the semi-implicit scheme, its eigenvalues and inverse	no	no	no
 SUBMAT	setup	semi-implicit	arpifs/setup/submat.F90	105	Builds that matrix from tau, nu and gamma	yes	no	yes
 SUHDIR	setup	diffusion	arpifs/setup/suhdir.F90	357	Diffusion strength	yes	yes	no
