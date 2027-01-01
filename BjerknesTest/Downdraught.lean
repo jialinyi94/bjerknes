@@ -5,7 +5,7 @@ import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Tactic.NormNum
 
 /-!
-# Examples for the descent of the downdraught
+# Examples for the start and the descent of the downdraught
 
 The numbers are made up. The mass flux at the upper level is 10, and a part of 0.1 enters and leaves.
 -/
@@ -44,5 +44,13 @@ example : min 5 8 ≤ blended (10 : ℚ) 2 1 5 8 ∧ blended (10 : ℚ) 2 1 5 8 
 example : surviving (-1 : ℚ) 2 0.1 11 = 11 ∧ surviving (-1 : ℚ) 1 0.1 11 = 0 := by norm_num [surviving]
 
 example : (0 : ℚ) < 2 - surviving (-1) 2 0.1 11 * 0.1 := rain_pos (by norm_num)
+
+/-- With the mass flux 3 and 0.1 to take up, the precipitation must be more than 3. -/
+example : Starts (-1 : ℚ) 4 3 0.1 ∧ ¬Starts (-1 : ℚ) 3 3 0.1 ∧ rainAfterStart (4 : ℚ) 3 0.1 = 3.85 := by
+  norm_num [Starts, rainAfterStart]
+
+example : 19 / 20 * 4 < rainAfterStart (4 : ℚ) 3 0.1 := rainAfterStart_gt (b := -1) (by norm_num [Starts])
+
+example : rainAfterStart (4 : ℚ) 3 0.1 ≤ 4 := rainAfterStart_le (by norm_num) (by norm_num)
 
 end BjerknesTest.Downdraught

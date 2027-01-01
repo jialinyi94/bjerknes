@@ -71,6 +71,8 @@ module yoecumf
     real(kind=jprb) :: rmfcfl = 3.0_jprb, rcucov = 0.05_jprb, rcpecons = 5.44e-4_jprb / rg, rcvrfactor = 5.09e-3_jprb, &
       & rtaumel = 5._jprb * 3.6e3_jprb * 0.66_jprb, rhebc = 0.92_jprb, entrdd = 3.0e-4_jprb, rmfcmin = 1.0e-8_jprb
     integer(kind=jpim) :: njkt3 = 0
+    logical :: lmfdd = .true.
+    real(kind=jprb) :: rmfdeps = 0.3_jprb
     real(kind=jprb) :: rmfsoltq = 1.0_jprb, rmfsoluv = 1.0_jprb, rmfsolrhs = 0.0_jprb, rmfadvw = 0.0_jprb, rmfadvwdd = 0.0_jprb
   end type tecumf
 end module yoecumf

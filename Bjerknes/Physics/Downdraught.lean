@@ -9,7 +9,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# The descent of the downdraught
+# The start and the descent of the downdraught
 
 `CUDDRAFN` (`arpifs/phys_ec/cuddrafn.F90`, CY48R1.1) follows the downdraught of the convection scheme from level to
 level. Here `m` is the mass that flows down per area and time; the program stores it with a minus sign.
@@ -27,9 +27,15 @@ level. Here `m` is the mass that flows down per area and time; the program store
 * `rain_pos`: **the downdraught never evaporates all the precipitation** that there is, because the program ends it
   before. Later, `CUFLXN` lets more evaporate.
 
+`CUDLFSN` (`cudlfsn.F90`) finds the level where the downdraught starts: the first one in the cloud, from the level
+with the smallest static energy of saturated air down, where an equal mixture of cloud air and of air around it, made
+saturated by rain, is heavier than the air around it and there is enough precipitation (`Starts`).
+
+* `rainAfterStart_gt`: **the start takes less than 5 % of the precipitation.**
+
 The program divides by at least `RMFCMIN` (1e-8 kg per m² and s), so `blended_mem` is about larger mass fluxes, and it
-keeps the temperature between 100 K and 400 K. The adjustment to saturation (`CUADJTQ`), the buoyancy and the kinetic
-energy are not treated. The arithmetic is exact.
+keeps the temperature between 100 K and 400 K. The adjustment to saturation (`CUADJTQ`), the buoyancy, the kinetic
+energy and the search for the level are not treated. The arithmetic is exact.
 -/
 
 @[expose] public section
@@ -117,5 +123,26 @@ theorem rain_pos [AddLeftStrictMono K] {b r q : K} (hr : 0 < r) : 0 < r - surviv
   split_ifs with h
   · simpa using hr
   · exact sub_pos.2 (not_le.1 fun h' => h (Or.inr h'))
+
+/-! ### Where the downdraught starts -/
+
+/-- Whether the downdraught may start at a level. `b` is the difference in virtual temperature between the mixture and
+the air around it, `r` the precipitation, `m` the mass flux, 30 % of that of the updraught at the cloud base, and `q`
+how much vapour the air around must take up to be saturated, `-ZCOND`. -/
+def Starts (b r m q : K) : Prop := b < 0 ∧ 10 * (m * q) < r
+
+/-- `PRFL` after the start. Half of the mixture is air from around the cloud. -/
+def rainAfterStart (r m q : K) : K := r - m * q / 2
+
+/-- **The start takes less than 5 % of the precipitation.** -/
+theorem rainAfterStart_gt {b r q : K} (h : Starts b r m q) : 19 / 20 * r < rainAfterStart r m q := by
+  have := h.2
+  unfold rainAfterStart
+  linarith
+
+theorem rainAfterStart_le {r q : K} (hm : 0 ≤ m) (hq : 0 ≤ q) : rainAfterStart r m q ≤ r := by
+  have := mul_nonneg hm hq
+  unfold rainAfterStart
+  linarith
 
 end Bjerknes.Physics
