@@ -6,13 +6,15 @@ A Lean 4 library of meteorology. It starts from basic atmospheric physics and wo
 
 ## Progress towards OpenIFS
 
-With its default settings, one time step of OpenIFS reaches 242 computational routines, and 28 setup routines build the matrices it uses ([map](docs/openifs-map.md), [list](docs/openifs-routines.tsv)).
+With its default settings, one time step of OpenIFS reaches 242 computational routines, and 28 setup routines build the matrices it uses. The wave model, which is off by default, adds 29 and 15 ([map](docs/openifs-map.md), [list](docs/openifs-routines.tsv)).
 
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
 | Step, dynamical core | 72 | 0 | 0 | 0 |
 | Setup operators | 28 | 0 | 0 | 0 |
 | Step, physics | 170 | 0 | 0 | 0 |
+| Waves, step | 29 | 0 | 0 | 0 |
+| Waves, setup | 15 | 0 | 0 | 0 |
 
 The work so far covers two of these routines, but in a branch that is not the default, so it does not count here.
 
