@@ -53,6 +53,7 @@ public import Bjerknes.Physics.HumidityBorrowing
 public import Bjerknes.Physics.MeltingFreezing
 public import Bjerknes.Physics.PowerLaw
 public import Bjerknes.Physics.PrecipitationEvaporation
+public import Bjerknes.Physics.RainFreezing
 public import Bjerknes.Physics.Saturation
 public import Bjerknes.Physics.SaturationAdjustment
 public import Bjerknes.Physics.SupersaturationCheck
