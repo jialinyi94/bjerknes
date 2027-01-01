@@ -63,9 +63,13 @@ end module yophnc
 
 module yoecumf
   use parkind1, only : jprb
+  use yomcst, only : rg
   implicit none
+  ! As in sucumf.F90. rtaumel has the factor 0.66 in the order of that file.
   type tecumf
-    logical :: lmfdsnow = .true., lmfenthcons = .false.
+    logical :: lmfdsnow = .true., lmfenthcons = .false., lmfwetb = .true., lmfglac = .true.
+    real(kind=jprb) :: rmfcfl = 3.0_jprb, rcucov = 0.05_jprb, rcpecons = 5.44e-4_jprb / rg, rcvrfactor = 5.09e-3_jprb, &
+      & rtaumel = 5._jprb * 3.6e3_jprb * 0.66_jprb, rhebc = 0.92_jprb
     real(kind=jprb) :: rmfsoltq = 1.0_jprb, rmfsolrhs = 0.0_jprb, rmfadvw = 0.0_jprb, rmfadvwdd = 0.0_jprb
   end type tecumf
 end module yoecumf

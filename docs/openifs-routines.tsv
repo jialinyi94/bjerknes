@@ -194,7 +194,7 @@ CUENTR	step	convection	arpifs/phys_ec/cuentr.F90	166	Entrainment and detrainment
 CUADJTQ	step	convection	arpifs/phys_ec/cuadjtq.F90	555	Saturation adjustment	no	no	no
 CUDLFSN	step	convection	arpifs/phys_ec/cudlfsn.F90	285	Level of free sinking	no	no	no
 CUDDRAFN	step	convection	arpifs/phys_ec/cuddrafn.F90	286	Downdraught	no	no	no
-CUFLXN	step	convection	arpifs/phys_ec/cuflxn.F90	490	Final fluxes and precipitation	no	no	no
+CUFLXN	step	convection	arpifs/phys_ec/cuflxn.F90	490	Final fluxes and precipitation	yes	yes	yes
 CUDTDQN	step	convection	arpifs/phys_ec/cudtdqn.F90	445	Tendencies of temperature and moisture	yes	yes	yes
 CUDUDV	step	convection	arpifs/phys_ec/cududv.F90	400	Tendencies of wind	no	no	no
 CUBIDIAG	step	convection	arpifs/phys_ec/cubidiag.F90	104	Solves bidiagonal systems	yes	yes	yes

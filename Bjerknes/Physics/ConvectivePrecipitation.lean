@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -40,12 +41,14 @@ computed there.
   ever gets there was not examined.
 
 The last two are about one process and an explicit step. The temperature and humidity at the end of the step come from
-the implicit solution (`ConvectionColumn`). The rate of evaporation is an empirical formula, and nothing here depends
-on it. What forms in the updraught and what the downdraught takes up are inputs. We read from the code that nothing
-forms and nothing is handed over from the cloud base down. The second loop takes the melting that the first has
-computed, from the snow before this evaporation, and where snow melts the program replaces the humidity at saturation
-by that of the cooled air; both are inputs here too. The conversion of the draughts to fluxes and their scaling
-(sections 1 and 1.5) are not treated, and neither is the heat of melting. The arithmetic is exact.
+the implicit solution (`ConvectionColumn`). The rate of evaporation (`evaporationRate`) and the wet-bulb temperature
+(`wetBulb`) are empirical formulas. They are written here as they stand in the program, and no theorem says that they
+are right. `wetBulb_le`: the second does not exceed the temperature below 34 °C at 850 hPa. What forms in the
+updraught and what the downdraught takes up are inputs. We read from the code that nothing forms and nothing is handed
+over from the cloud base down. The second loop takes the melting that the first has computed, from the snow before
+this evaporation, and where snow melts the program replaces the humidity at saturation by that of the cooled air; both
+are inputs here too. The conversion of the draughts to fluxes and their scaling (sections 1 and 1.5) are in
+`ConvectiveFluxes`. The heat of melting is not treated. The arithmetic is exact.
 -/
 
 @[expose] public section
@@ -60,6 +63,26 @@ variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 other makes up for it. The first component is rain, the second snow. -/
 def settle (p : K × K) : K × K :=
   if p.1 + p.2 < 0 then (0, 0) else if p.1 < 0 then (0, p.2 + p.1) else if p.2 < 0 then (p.1 + p.2, 0) else p
+
+/-- `ZTWETB`: an approximation of the wet-bulb temperature in K, from the temperature `T`, the pressure `p` in Pa, the
+humidity `q` and the humidity at saturation `qs`. -/
+def wetBulb (T p qs q : K) : K :=
+  T - max 0 (qs - q) * (1329.31 + 0.0074615 * (p - 85000) - 40.637 * (T - 275))
+
+theorem wetBulb_le {T p qs q : K} (h : 40.637 * (T - 275) ≤ 1329.31 + 0.0074615 * (p - 85000)) :
+    wetBulb T p qs q ≤ T :=
+  sub_le_self _ (mul_nonneg (le_max_left _ _) (sub_nonneg.2 h))
+
+/-- `ZDRFL1`: the rate at which precipitation `t` evaporates below the cloud, before the limits of `rainLoss`. It falls
+in the part `c` of the area. `p` and `pg` are the pressures at the upper boundary of the layer and at the ground, `dp`
+is the difference of pressure across the layer, and `g` is gravity. -/
+noncomputable def evaporationRate (g c qs q p pg t dp : ℝ) : ℝ :=
+  0.000544 / g * max 0 (qs - q) * c * (√(p / pg) / 0.00509 * (t / c)) ^ (0.5777 : ℝ) * dp
+
+theorem evaporationRate_nonneg {g c qs q p pg t dp : ℝ} (hg : 0 ≤ g) (hc : 0 ≤ c) (ht : 0 ≤ t) (hd : 0 ≤ dp) :
+    0 ≤ evaporationRate g c qs q p pg t dp := by
+  unfold evaporationRate
+  positivity
 
 /-- `ZSNMLT`: what melts of the falling snow `s` in a layer per time. `x` is the wet-bulb temperature in °C, and `f` is
 `ZCONS1A * (PAPH(JK+1) - PAPH(JK))`. -/
