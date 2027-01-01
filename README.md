@@ -37,7 +37,7 @@ vertical/run.sh WORK_DIR   # default branch, finite elements
 solver/run.sh WORK_DIR     # implicit Coriolis terms and pentadiagonal solver
 transform/run.sh WORK_DIR  # spectral transform library
 advection/run.sh WORK_DIR  # interpolation at departure points
-cloud/run.sh WORK_DIR      # saturation, supersaturation and negative humidity
+cloud/run.sh WORK_DIR      # saturation, its adjustment, supersaturation and negative humidity
 ```
 
 ## Name

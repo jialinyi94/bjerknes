@@ -10,7 +10,7 @@
 - **Cases for `CLOUD_SATADJ`:** the state in the data with its rates of change; the same with the rates of liquid and ice from the dynamics only; the same with made-up forcing by turbulence and convection, which the data do not contain, and five times the vertical velocity; and a made-up state for the limits in the routine. In the last one there is air colder than 160 K, air that the rates cool from above to below -38 °C, and cloudy area that the rates take above 1 and below 0.
 - **Repeat it:** `cloud/run.sh WORK_DIR`. CI does so when these files change.
 
-The check for supersaturation acts at 21 points of the state in the data, 1829 of the warmer and moister one, 3501 of the moister one, and 8178 of the one for the limits, of 13,700 each. All errors are within the rounding estimate.
+The check for supersaturation acts at 21 points of the state in the data, 1829 of the warmer and moister one, 3501 of the moister one, and 8178 of the one for the limits, of 13,700 each. `CLOUD_SATADJ` changes the vapour at 1660, 1514, 2215 and 12,300 points of its four states. In the 14 layers at the top it does nothing by design. All errors are within the rounding estimate.
 
 | Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
 |---|---|---|---|---|---|
@@ -29,10 +29,12 @@ The check for supersaturation acts at 21 points of the state in the data, 1829 o
 | `CLOUD_SATADJ` | liquid | 54800 | 1.89e-13 | 2.84e-7 | 1.30e-1 |
 | `CLOUD_SATADJ` | ice | 54800 | 5.40e-13 | 4.92e-7 | 1.89e-1 |
 
-Errors and estimates are divided by the largest value in the column, for `CLOUD_SATADJ` by the largest in all columns. Its estimates are large where new cloud forms in clear air close to saturation, because there a small rounding error changes the area of the new cloud much. The estimates are multiples of the rounding error, chosen to be safe; they are not proved. The run fails if an error exceeds its estimate. Where the definition of the check for supersaturation gives zero, the estimate is zero.
+Errors and estimates are divided by the largest value in the column, for `CLOUD_SATADJ` by the largest in all columns. Its estimates are large where new cloud forms although the humidity at saturation changes little: that change is a small difference of two nearly equal numbers, so its relative rounding error is large. The estimates are multiples of the rounding error, chosen to be safe; they are not proved. The run fails if an error exceeds its estimate. Where the definition of the check for supersaturation gives zero, the estimate is zero.
 
 **What it shows.** On these cases the four routines compute what the definitions in Lean say, up to rounding.
 
 **What it does not show.** Nothing proves that the program repeats the formulas of `Saturation.lean`, `SupersaturationCheck.lean` and `SaturationAdjustment.lean` correctly. In the unchanged state the check for supersaturation acts at 21 points only; most tests of it use changed or made-up states. `SATUR` was not run for the simplified physics (`LDPHYLIN`). The surrounding modules are stand-ins written for this project.
 
-The workflow also keeps the results of `CLOUD_SATADJ` in single precision. They are not compared with anything here.
+The definition of `CLOUD_SATADJ` takes the forcing (`ZDTFORCE`, `ZDQFORCE`) and the critical relative humidity (`ZRHC`) as given. The program computes them itself, as the routine does. The workflow also keeps the results of `CLOUD_SATADJ` in single precision. They are not compared with anything here.
+
+**A change proposed upstream.** The last lines of `CLOUD_SATADJ` remove negative liquid and ice. They add an amount to a rate of change without dividing by the time step, which the same lines in `CLOUDSC` do. The definition and this comparison follow the routine as it is. We have proposed a change ([ecmwf-ifs/openifs#36](https://github.com/ecmwf-ifs/openifs/pull/36)); ECMWF has not answered yet. With rates of liquid and ice from the dynamics only, these lines act on rounding errors alone. They then leave at most 3.3e-9 kg/kg in single precision, and with the change 4.5e-13 kg/kg ([test run](https://github.com/jialinyi94/bjerknes/actions/runs/53143523063)).

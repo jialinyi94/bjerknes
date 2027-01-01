@@ -8,8 +8,9 @@ import Bjerknes.Physics.HumidityBorrowing
 Usage: `lake env lean --run cloud/Cloud.lean FILE.out...`, for files written by `driver.F90`.
 
 `lowered`, `raise` and `repaired` hold for any field. Here they are evaluated with fractions, on exactly the numbers that
-`QNEGAT` read. The definitions in `Saturation.lean` and `SupersaturationCheck.lean` contain the exponential function.
-This program repeats their formulas with 200 binary digits after the point, under the same names.
+`QNEGAT` read. The definitions in `Saturation.lean`, `SupersaturationCheck.lean` and `SaturationAdjustment.lean`
+contain the exponential function. This program repeats their formulas with 200 binary digits after the point, under the
+same names.
 
 The estimates are multiples of the relative rounding error `u`, chosen to be safe. They are not proved.
 -/
@@ -223,7 +224,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
       let active (k : ℕ) : Bool := const[10]! ≤ k + 1
       let want := (Array.range levels).map fun k => if active k
         then saturationAdjustment ⟨r, e₀, .ofRat p[k]!, Lv, Ls, s⟩ (point k) (.ofRat dt) else Array.replicate 8 0
-      -- A small distance from saturation in clear air enlarges the rounding error of the new cloudy area.
+      -- Where the humidity at saturation changes little, the relative rounding error of this change is large, and with it
+      -- that of the area of new cloud.
       let gain (k : ℕ) : Float :=
         let change : Fix := (want[k]!)[5]!
         if (want[k]!)[7]!.raw == 0 then 1 else 1 + 2 * float q[k]! / change.float.abs
