@@ -110,6 +110,10 @@ For empirical formulas we give definitions and prove conservation, non-negativit
 | Cloud | Total water and energy conserved; no negative water; the implicit solve has one solution | `CLOUDSC` exists as a separate public program (`ecmwf-ifs/dwarf-p-cloudsc`) | One routine of 4,303 lines |
 | Surface | Water and energy budgets of soil, snow and lakes close; tile fractions sum to one | One component at a time | Many small schemes with their own corrections |
 
+**Cloud and humidity.** What is done so far:
+
+- **Negative humidity** (`QNEGAT`; `Bjerknes/Physics/HumidityBorrowing.lean`). **Proved:** afterwards no layer is below the minimum. The column gains exactly what the bottom layer needs, which the routine creates from nothing. This amount is the largest shortage of a block of layers that ends at the bottom. So water can be created although the layers above have plenty, but no repair that moves water only upwards creates less. The routine leaves temperature and the surface flux as they are. It runs at the end of the physics (`LEQNGT`). An option that is off by default, `LECLIPQT0`, also applies it once to the initial state, before the physics of the first step. Energy is not considered: water moves or appears without any change of temperature.
+
 ### Waves
 
 The wave model carries an energy spectrum over frequency and direction at every sea point. It moves the energy along, then adds sources and sinks.
@@ -137,7 +141,7 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 |---|---:|---:|---:|---:|
 | Step, dynamical core | 75 | 66 | 61 | 42 |
 | Setup operators | 28 | 19 | 18 | 7 |
-| Step, physics | 170 | 0 | 0 | 0 |
+| Step, physics | 170 | 1 | 1 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
 
@@ -150,4 +154,4 @@ Version 1 covers a branch that is not the default, so it does not count; where n
 ## 6. Documents
 
 - *IFS Documentation – Cy48r1, Part III: Dynamics and Numerical Procedures*, ECMWF, 2023, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cited above as "Part III" with the section number; its content is paraphrased. We checked sections 2.2.2, 2.2.4, 2.2.7, 2.2.11, 3.1.6 and 3.2.2 to 3.2.7 against this map. Where the documentation and the code differ, we follow the code and say so. It describes the operational setup, which is not always the default. Three differences found so far. The weight in the correction of water fields (3.2.6) lacks a factor, the value of the field itself, that the code has by default (`NOPTMFBC=3` in `sugfl1.F90`). Section 3.1.6 puts the Coriolis terms into the advected wind and names the implicit treatment only as an alternative, while the code's default is the implicit one (`LIMPF=.TRUE.`, `LADVF=.FALSE.` in `sudyn.F90`). Equations (3.64) and (3.65) take the share of the extrapolated vertical wind at the arrival point, while `LAVENT` computes it at every grid point before the wind is interpolated to the departure point. It leaves the construction of the new finite-element operators to Vivoda et al. (2018).
-- The part on physical processes is needed before step 7, and the part on waves before step 8. We have not read them.
+- We have not read the parts on physical processes and on waves. What section 3 says about the physics so far comes from the code alone. The first is needed for the rest of step 7, the second before step 8.
