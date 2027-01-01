@@ -23,6 +23,7 @@ public import Bjerknes.Column.VerticalOperator
 public import Bjerknes.Column.WindTendency
 public import Bjerknes.Dynamics.Diffusion
 public import Bjerknes.Dynamics.ImplicitCoriolis
+public import Bjerknes.Dynamics.LinearStep
 public import Bjerknes.Dynamics.Pentadiagonal
 public import Bjerknes.Dynamics.SemiImplicitMatrix
 public import Bjerknes.Dynamics.SpectralSolve

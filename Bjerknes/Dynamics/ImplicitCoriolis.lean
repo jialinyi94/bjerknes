@@ -136,6 +136,18 @@ theorem sum_coupling_symm (f : ℝ) (m N : ℕ) (x y : ℕ → ℂ) :
   simp only [coupling, couple, mul_add, sum_add_distrib]
   rw [shift y x, shift x y, add_comm]
 
+/-- The coupling moves energy between vorticity and divergence and adds none. -/
+theorem sum_coupling_cancel (f : ℝ) (m N : ℕ) (z d : ℕ → ℂ) :
+    ∑ n ∈ Icc (max m 1) N, energyWeight n * (conj (z n) * coupling f m N d n).re
+      = ∑ n ∈ Icc (max m 1) N, energyWeight n * (conj (d n) * coupling f m N z n).re := by
+  have hconj (x : ℕ → ℂ) (n : ℕ) :
+      coupling f m N (fun n => conj (x n)) n = conj (coupling f m N x n) := by
+    simp only [coupling, couple, map_add, apply_ite conj, map_mul, conj_ofReal, map_zero]
+  have := congrArg re (sum_coupling_symm f m N d fun n => conj (z n))
+  simp only [hconj, re_sum, re_ofReal_mul] at this
+  rw [this]
+  exact sum_congr rfl fun n _ => by simp [mul_re]
+
 variable {ι : Type*} [Fintype ι]
 
 /-- `B` applied to a complex vector. -/
@@ -170,16 +182,7 @@ theorem energy_le (hW : ∀ k, 0 ≤ W k) (hc : ∀ n, c n ≤ 0)
     (hB : ∀ x : ι → ℝ, 0 ≤ ∑ k, W k * x k * B.mulVec x k) (h : Solves f m N c B RZ RD Z D) :
     windEnergy m N W Z D ≤ windEnergy m N W RZ RD := by
   -- Multiply by the conjugate of the solution: the coupling cancels.
-  have cancel (k : ι) :
-      ∑ n ∈ Icc (max m 1) N, energyWeight n * (conj (Z n k) * coupling f m N (D · k) n).re
-        = ∑ n ∈ Icc (max m 1) N, energyWeight n * (conj (D n k) * coupling f m N (Z · k) n).re := by
-    have hconj (x : ℕ → ℂ) (n : ℕ) :
-        coupling f m N (fun n => conj (x n)) n = conj (coupling f m N x n) := by
-      simp only [coupling, couple, map_add, apply_ite conj, map_mul, conj_ofReal, map_zero]
-    have := congrArg re (sum_coupling_symm f m N (D · k) fun n => conj (Z n k))
-    simp only [hconj, re_sum, re_ofReal_mul] at this
-    rw [this]
-    exact sum_congr rfl fun n _ => by simp [mul_re]
+  have cancel (k : ι) := sum_coupling_cancel f m N (Z · k) (D · k)
   have vertical : ∑ k, W k * ∑ n ∈ Icc (max m 1) N,
       energyWeight n * (c n * (conj (D n k) * applyReal B (D n) k).re) ≤ 0 := by
     simp only [mul_sum]
