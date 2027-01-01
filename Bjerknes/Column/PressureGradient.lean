@@ -16,16 +16,22 @@ force.
 
 * `hasDerivAt_levelDelta`: `GPGRXYB` returns the exact derivative of `LNPR`.
 * `hasDerivAt_operatorGeopotential`: `GPGRGEO` returns the exact derivative of the discrete
-  geopotential that `GPGEO` computes, for any integral matrix. So the gradient adds no error of its
-  own to that of the vertical integral.
+  geopotential that `GPGEO` computes, for any integral matrix, so it adds no error beyond that of the
+  discrete geopotential. `hasDerivAt_halfGeopotential` is the same at half levels.
 * `pressureGradient_eq`: `GPGRP` returns the gradient of geopotential plus `R T` times the gradient
-  of the logarithm of pressure, both along the level.
+  of the logarithm of pressure, both along the level. The two terms need not cancel for air at rest
+  over a slope.
 
-The non-hydrostatic terms are left out, and so is the sum at half levels (`PHIHL`), which this branch
-of `GPGRP` does not read. The program takes `R T` and its gradient as one input; here `R` is
-constant, and in moist air `T` is the virtual temperature.
+By default (`LGRADSP`) the caller of `GPGRP` then subtracts a correction from the spectral filter of
+the previous step, which is not modelled here, so the force in the wind equation is not exactly minus
+`pressureGradient`. The non-hydrostatic terms are left out.
 
-`x` is distance in one horizontal direction; `B` is `VBF`, `psx` the derivative of surface pressure.
+The program passes the product `R T` and its gradient. By default (`LSPRT`) these are `RD` times
+virtual temperature and its gradient, so `R` is `RD` and `T` the virtual temperature.
+
+`x` is distance in one horizontal direction and `psx` the derivative of surface pressure. `dA`, `dB`
+are `VDELA`, `VDELB`; `A`, `B` are `VAF`, `VBF`. The theorems hold for any `A`, `B`; in the program
+they are `integralOfDiff` of `dA`, `dB` (see `integral_thickness`).
 -/
 
 @[expose] public section
@@ -43,7 +49,11 @@ temperature, `δx` that of `LNPR` (`LNPRL`), `phisx` that of surface geopotentia
 def geopotentialGradient (n : ℕ) (M : ℕ → ℕ → ℝ) (R phisx : ℝ) (r T Tx δ δx : ℕ → ℝ) (k : ℕ) : ℝ :=
   phisx + integralBelow n M (fun j => (δ j * (R * Tx j) + δx j * (R * T j)) * r j) k
 
-/-- Pressure gradient term at level `k` (`PSGRTL` in `GPGRP`); the force is minus this. -/
+/-- Gradient of geopotential at half level `k ≤ n` (`PHIHL` in `GPGRGEO`). -/
+def halfGeopotentialGradient (n : ℕ) (R phisx : ℝ) (T Tx δ δx : ℕ → ℝ) (k : ℕ) : ℝ :=
+  phisx + ∑ j ∈ Ico k n, (δ j * (R * Tx j) + δx j * (R * T j))
+
+/-- Pressure gradient term at level `k` (`PSGRTL` as `GPGRP` returns it). -/
 noncomputable def pressureGradient (R : ℝ) (T B p phix : ℕ → ℝ) (psx : ℝ) (k : ℕ) : ℝ :=
   phix k + R * T k * levelRtgr B p k * psx
 
@@ -78,6 +88,16 @@ theorem hasDerivAt_operatorGeopotential {R phisx : ℝ} {phis : ℝ → ℝ} {T 
     convert ((((hT j hj).const_mul R).mul (hδ j hj)).mul_const (r j)).const_mul (M l j) using 1
     ring
   exact hphis.add ((h n).sub (h k))
+
+/-- The same at half levels. -/
+theorem hasDerivAt_halfGeopotential {R phisx : ℝ} {phis : ℝ → ℝ} {T δ : ℕ → ℝ → ℝ}
+    {Tx δx : ℕ → ℝ} (hphis : HasDerivAt phis phisx x) (hT : ∀ j < n, HasDerivAt (T j) (Tx j) x)
+    (hδ : ∀ j < n, HasDerivAt (δ j) (δx j) x) (k : ℕ) :
+    HasDerivAt (fun y => halfGeopotential n R (phis y) (fun j => T j y) (fun j => δ j y) k)
+      (halfGeopotentialGradient n R phisx (fun j => T j x) Tx (fun j => δ j x) δx k) x := by
+  refine hphis.add (HasDerivAt.fun_sum fun j hj => ?_)
+  have hj := (mem_Ico.mp hj).2
+  exact (((hT j hj).const_mul R).mul (hδ j hj)).congr_deriv (by ring)
 
 /-- The derivative of the logarithm of level pressure when only surface pressure varies. -/
 theorem hasDerivAt_log_pressure (hps : HasDerivAt ps psx x) (k : ℕ)
