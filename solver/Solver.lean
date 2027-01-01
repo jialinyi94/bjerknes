@@ -37,6 +37,62 @@ def size (z : Complexℚ) : Float :=
   let (x, y) := (toFloat z.re, toFloat z.im)
   (x * x + y * y).sqrt
 
+section Once
+
+/- The definitions compute the same numbers many times. Here each is computed once, and the theorems say
+that the values are those of the definitions. -/
+
+variable {K : Type*} [Field K]
+
+def forwardWith (sub y p : ℕ → K) : ℕ → K
+  | 0 => y 0 / p 0
+  | j + 1 => (y (j + 1) - sub (j + 1) * forwardWith sub y p j) / p (j + 1)
+
+def backwardWith (sup p g : ℕ → K) (L : ℕ) : ℕ → K
+  | 0 => g L
+  | i + 1 => g (L - (i + 1)) - sup (L - (i + 1)) / p (L - (i + 1)) * backwardWith sup p g L i
+
+theorem forwardWith_eq (sub diag sup y : ℕ → K) :
+    forwardWith sub y (pivot sub diag sup) = forward sub diag sup y := by
+  funext j
+  induction j with
+  | zero => rfl
+  | succ j ih => rw [forwardWith, forward, ih]
+
+theorem backwardWith_eq (sub diag sup y : ℕ → K) (L : ℕ) :
+    backwardWith sup (pivot sub diag sup) (forward sub diag sup y) L = backward sub diag sup y L := by
+  funext i
+  induction i with
+  | zero => rfl
+  | succ i ih => rw [backwardWith, backward, ih]
+
+/-- Pivots, forward sweep and solution of a tridiagonal system with rows `0, ..., L`. -/
+def eliminate (sub diag sup y : ℕ → K) (L : ℕ) : Array K × Array K × Array K :=
+  let sub := lookup (table (L + 1) sub) sub
+  let diag := lookup (table (L + 1) diag) diag
+  let sup := lookup (table (L + 1) sup) sup
+  let p := table (L + 1) (pivot sub diag sup)
+  let pivots := lookup p (pivot sub diag sup)
+  let g := table (L + 1) (forwardWith sub y pivots)
+  (p, g, table (L + 1) fun j => backwardWith sup pivots (lookup g (forwardWith sub y pivots)) L (L - j))
+
+theorem eliminate_eq (sub diag sup y : ℕ → K) (L : ℕ) : eliminate sub diag sup y L =
+    (table (L + 1) (pivot sub diag sup), table (L + 1) (forward sub diag sup y),
+      table (L + 1) (elimination sub diag sup y L)) := by
+  simp only [eliminate, lookup_table, forwardWith_eq, backwardWith_eq]
+  rfl
+
+/-- `solveChains` is the elimination for the chain from `a` or from `a + 1`. -/
+theorem solveChains_eq (a N : ℕ) (rot minus plus cl y : ℕ → K) {i : ℕ} (hi : i < 2) (j : ℕ) :
+    solveChains a N rot minus plus cl y (a + i + 2 * j) =
+      elimination (fun j => chainSub rot minus (a + i + 2 * j))
+        (fun j => chainDiag a N rot minus plus cl (a + i + 2 * j))
+        (fun j => chainSup rot plus (a + i + 2 * j)) (fun j => y (a + i + 2 * j)) ((N - (a + i)) / 2) j := by
+  simp only [solveChains, show (a + i + 2 * j - a) % 2 = i by omega,
+    show (a + i + 2 * j - (a + i)) / 2 = j by omega]
+
+end Once
+
 def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit := do
   let d ← readData path
   let one (name : String) (row : ℕ := 0) : IO ℚ := return (← d.values path name 0 row 1)[0]!
@@ -84,17 +140,21 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
       let cl := fromTable fun n => real (if n ≤ N then h ^ 2 * lap[n]! * l else 0)
       let y := field (← read "solve_in")
       let mut estimate := Array.replicate (N + 1) 0.0
+      -- `solveChains` uses the first chain for even `n - a` and the second for odd `n - a`.
+      let mut want := Array.replicate (N + 1) (0 : Complexℚ)
       for b in [a, a + 1] do
         if b ≤ N then
           let L := (N - b) / 2
-          let sub := (table (L + 1) fun j => chainSub rot minus (b + 2 * j))
-          let sup := (table (L + 1) fun j => chainSup rot plus (b + 2 * j))
-          let diag := (table (L + 1) fun j => chainDiag a N rot minus plus cl (b + 2 * j))
-          let rhs (j : ℕ) := y (b + 2 * j)
-          let p := table (L + 1) fun j => size (pivot (sub[·]!) (diag[·]!) (sup[·]!) j)
-          let g := table (L + 1) fun j => size (forward (sub[·]!) (diag[·]!) (sup[·]!) rhs j)
-          let lower := sub.map size
-          let upper := sup.map size
+          let sub := fun j => chainSub rot minus (b + 2 * j)
+          let sup := fun j => chainSup rot plus (b + 2 * j)
+          let diag := fun j => chainDiag a N rot minus plus cl (b + 2 * j)
+          let rhs := fun j => y (b + 2 * j)
+          let (p, g, z) := eliminate sub diag sup rhs L
+          for j in [0:L + 1] do want := want.set! (b + 2 * j) z[j]!
+          let p := p.map size
+          let g := g.map size
+          let lower := table (L + 1) (size <| sub ·)
+          let upper := table (L + 1) (size <| sup ·)
           -- Errors of the pivots and of the forward sweep. A coefficient has an error of 50 `u`.
           let mut ep := #[]
           let mut eg := #[]
@@ -120,10 +180,10 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
             let j := L - 1 - i
             let w := upper[j]! / p[j]!
             ex := eg[j]! + w * (ex + x * (ep[j]! / p[j]! + 65 * u)) + 5 * u * (g[j]! + w * x)
-            x := size (elimination (sub[·]!) (diag[·]!) (sup[·]!) rhs L j)
+            x := size z[j]!
             estimate := estimate.set! (b + 2 * j) ex
       compare "SPCIMPFSOLVE" "`PSPDIVP`, with `SIMPLICO`" (← read "solve_div")
-        (range (solveChains a N rot minus plus cl y)) (estimate[·]!)
+        (range (want[·]!)) (estimate[·]!)
 
       -- SPCIMPFPOST
       let v := field (← read "post_in")
