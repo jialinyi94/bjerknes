@@ -144,6 +144,7 @@ program driver
     call cloud_satadj(cld, phli, cumf, phy, spp, 1, nc, nc, nl, ktype, dt, p, ph, t, q, a, real(l8, jprb), &
       & real(i8, jprb), tt, qt, at, cl, ci, sw, lw, tv, qv, mu, md, detrained, w, pattern, ot, oq, oa, ol, oi, extra, 1)
     write(b) real(ot, real64), real(oq, real64), real(oa, real64), real(ol, real64), real(oi, real64)
+    write(b) real(cl, real64), real(ci, real64)
     if (compare) then
       write(tag, '(i1)') n
       call put2('sl'//tag, cl); call put2('si'//tag, ci); call put2('w'//tag, w); call put2('tv'//tag, tv)
