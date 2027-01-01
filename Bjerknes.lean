@@ -43,9 +43,11 @@ public import Bjerknes.Numeric.Comparison
 public import Bjerknes.Numeric.FixedPoint
 public import Bjerknes.Numeric.LogBounds
 public import Bjerknes.Physics.CloudLimiter
-public import Bjerknes.Physics.Coupling
 public import Bjerknes.Physics.CloudSolver
+public import Bjerknes.Physics.Coupling
 public import Bjerknes.Physics.HumidityBorrowing
+public import Bjerknes.Physics.Saturation
+public import Bjerknes.Physics.SupersaturationCheck
 public import Bjerknes.Spectral.Belousov
 public import Bjerknes.Spectral.CosineSeries
 public import Bjerknes.Spectral.Epsilon

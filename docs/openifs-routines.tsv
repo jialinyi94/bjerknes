@@ -74,7 +74,7 @@ LAMINMAXINT	step	mass correction	arpifs/interpol/laminmaxint.F90	138	Smallest an
 SPCHOR	step	diffusion	arpifs/adiab/spchor.F90	1107	Implicit horizontal diffusion in spectral space	yes	yes	yes
 SPFILT	step	diffusion	arpifs/adiab/spfilt.F90	73	Spectral filter of the pressure gradient term	yes	yes	yes
 FSPGLH	step	diffusion	arpifs/adiab/fspglh.F90	123	Rayleigh friction on the zonal-mean wind, applied in Fourier space	yes	yes	no
-SLTEND	step	coupling	arpifs/phys_ec/sltend.F90	467	Averages physics tendencies along the trajectory and updates the profile	no	no	no
+SLTEND	step	coupling	arpifs/phys_ec/sltend.F90	467	Averages physics tendencies along the trajectory and updates the profile	yes	yes	no
 GPADDSLPHY	step	coupling	arpifs/adiab/gpaddslphy.F90	108	Adds physics tendencies to the advected terms	yes	yes	no
 GPMKTEND	step	coupling	arpifs/adiab/gpmktend.F90	111	Converts new values to tendencies	yes	yes	no
 STATE_COPY	step	coupling	arpifs/phys_ec/state_copy.F90	34	Copies a model state	no	no	no
@@ -199,9 +199,9 @@ CUDTDQN	step	convection	arpifs/phys_ec/cudtdqn.F90	445	Tendencies of temperature
 CUDUDV	step	convection	arpifs/phys_ec/cududv.F90	400	Tendencies of wind	no	no	no
 CUBIDIAG	step	convection	arpifs/phys_ec/cubidiag.F90	104	Solves bidiagonal systems	no	no	no
 CUCCDIA	step	convection	arpifs/phys_ec/cuccdia.F90	138	Diagnosed convective cloud	no	no	no
-SATUR	step	cloud	arpifs/phys_ec/satur.F90	134	Saturation specific humidity	no	no	no
+SATUR	step	cloud	arpifs/phys_ec/satur.F90	134	Saturation specific humidity	yes	yes	no
 CLOUD_SATADJ	step	cloud	arpifs/phys_ec/cloud_satadj.F90	1064	Saturation adjustment of cloud	no	no	no
-CLOUD_SUPERSATCHECK	step	cloud	arpifs/phys_ec/cloud_supersatcheck.F90	213	Limits supersaturation	no	no	no
+CLOUD_SUPERSATCHECK	step	cloud	arpifs/phys_ec/cloud_supersatcheck.F90	213	Limits supersaturation	yes	yes	no
 QSATMIXADJ	step	cloud	arpifs/phys_ec/cloud_satadj.F90	70	Mixed-phase saturation adjustment	no	no	no
 CLOUDSC	step	cloud	arpifs/phys_ec/cloudsc.F90	4303	Cloud and precipitation microphysics	no	no	no
 METHOX	step	cloud	arpifs/phys_ec/methox.F90	123	Water vapour from methane oxidation	no	no	no
