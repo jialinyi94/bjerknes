@@ -8,6 +8,7 @@ bash convection/build.sh "$work/build"
 "$work/build/double/driver" "$work/convection.out"
 "$work/build/double/fluxes" "$work/fluxes.out"
 "$work/build/double/adjust" "$work/adjust.out"
+"$work/build/double/start" "$work/start.out"
 "$work/build/double/descent" "$work/descent.out"
 lake build Bjerknes.Physics.{ConvectionTendency,ConvectiveMomentum,ConvectiveFluxes,ConvectivePrecipitation} \
   Bjerknes.Numeric.Comparison Bjerknes.Numeric.CloudFormulas
@@ -17,6 +18,8 @@ lake build Bjerknes.Physics.{ConvectionTendency,ConvectiveMomentum,ConvectiveFlu
   lake env lean --run convection/Fluxes.lean "$work/fluxes.out"
   echo
   lake env lean --run convection/Adjust.lean "$work/adjust.out"
+  echo
+  lake env lean --run convection/Start.lean "$work/start.out"
   echo
   lake env lean --run convection/Descent.lean "$work/descent.out"
 } | tee "$work/results.md"
