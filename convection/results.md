@@ -94,6 +94,50 @@ Errors and estimates are divided by the largest value of the 400 points. The poi
 
 **What it does not show.** The points are not states of a draught, so how often supersaturation is left in the model is not known. The formulas with `LPHYLIN` were not run.
 
+## `CUASCN` with `CUADJTQ`, `CUBASMCN` and `CUENTR`
+
+- **Fortran:** `cuascn.F90`, which calls `cuadjtq.F90`, `cubasmcn.F90` and `cuentr.F90`, from the same commit, unmodified, double precision, same compiler.
+- **Lean:** [Ascent.lean](Ascent.lean) repeats the formulas of `Bjerknes/Physics/Updraught.lean`, `Bjerknes/Physics/ConvectiveRain.lean` and `Bjerknes/Physics/ConvectiveAdjustment.lean` with 200 binary digits after the point. Nothing proves that it repeats them correctly.
+- **Columns:** 40 made-up columns with 60 levels, time step 1800 s. About half begin as deep convection and a quarter as shallow convection; in the others mid-level convection may begin. Some are dry, in some the updraught runs into warmer air, and one cloud begins high up.
+- **Level by level:** each level is computed from the numbers that the Fortran has at the level below. So rounding errors do not grow on the way up in this comparison, and it says nothing about how they grow in the model.
+
+707 levels of ascents. At 139 the limit for the mass flux acts, and at 127 the draught slows down because it is heavier than the air around it. At 24 levels it has the most cloud water that the program allows. 29 ascents end for lack of speed, and 7 because nothing condenses. Mid-level convection is tried 38 times and ends at once 32 times.
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `CUASCN` | temperature | 2400 | 2.07e-14 | 8.88e-11 | 3.16e-1 |
+| `CUASCN` | humidity | 2400 | 2.01e-13 | 9.34e-10 | 1.01e-1 |
+| `CUASCN` | cloud water | 2400 | 5.37e-12 | 3.79e-8 | 6.57e-2 |
+| `CUASCN` | precipitation in the air | 2400 | 1.29e-12 | 2.14e-9 | 1.45e-1 |
+| `CUASCN` | mass flux | 2400 | 2.14e-12 | 2.39e-9 | 4.00e-1 |
+| `CUASCN` | freezing | 2400 | 2.20e-14 | 1.94e-12 | 7.44e-1 |
+| `CUASCN` | flux of dry static energy | 2400 | 2.16e-12 | 2.42e-9 | 3.20e-1 |
+| `CUASCN` | flux of vapour | 2400 | 1.42e-12 | 1.58e-9 | 4.42e-1 |
+| `CUASCN` | flux of cloud water | 2400 | 1.54e-12 | 1.73e-9 | 4.48e-1 |
+| `CUASCN` | cloud water that leaves | 2400 | 3.91e-12 | 4.35e-9 | 3.36e-1 |
+| `CUASCN` | of it liquid | 2400 | 3.91e-12 | 4.35e-9 | 1.68e-1 |
+| `CUASCN` | of it ice | 2400 | 2.29e-14 | 3.21e-12 | 1.00e-1 |
+| `CUASCN` | new precipitation | 2400 | 3.90e-12 | 4.54e-9 | 2.29e-2 |
+| `CUASCN` | air that enters less air that leaves | 2400 | 8.01e-13 | 1.23e-8 | 1.37e-1 |
+| `CUASCN` | air that leaves | 2400 | 3.34e-12 | 3.72e-9 | 1.59e-1 |
+| `CUASCN` | kinetic energy | 2400 | 3.55e-13 | 1.31e-10 | 2.30e-1 |
+| `CUASCN` | temperature around | 2400 | 9.50e-17 | 4.24e-16 | 2.38e-1 |
+| `CUASCN` | humidity around | 2400 | 5.02e-17 | 2.49e-16 | 2.49e-1 |
+| `CUASCN` | mean speed | 40 | 2.12e-16 | 1.97e-14 | 2.17e-2 |
+| `CUASCN` | mass flux at the base | 40 | 5.12e-17 | 8.88e-16 | 1.02e-1 |
+
+Errors and estimates are divided by the largest value in the column. Where the updraught begins and ends, and the type of convection, must agree in each column. Estimates may be up to 1e-7 here: where an updraught has nearly stopped, the square root of its kinetic energy makes rounding errors larger.
+
+**What it shows.** On these columns the four routines together compute what the formulas say, up to rounding. We put 55 errors into the Lean program, such as another limit for the mass flux, the weight of the precipitation left out of the buoyancy, or the kinetic energy of the wrong level. The comparison rejected 49.
+
+**What it does not show.** The other six errors change limits:
+
+- Cloud water becomes precipitation above 0.3 g/kg. A limit of 0.35 is rejected, but one of 0.2 is not.
+- The limit of 2 kg per m² and s for the mass flux at the start of mid-level convection acts, but the limit for the layer is smaller.
+- Four limits never act: at most 75 % of the air leaves, at most 40 % enters at the start of mid-level convection, the kinetic energy is at least -1000, and the temperature is between 100 K and 400 K.
+
+The Lean program stops if an ascent passes a level below the one where the air departs, because air departs at the cloud base or below it. The columns are not states of the atmosphere.
+
 ## `CUDLFSN` with `CUADJTQ`
 
 - **Fortran:** `cudlfsn.F90`, which calls `cuadjtq.F90`, from the same commit, unmodified, double precision, same compiler.
