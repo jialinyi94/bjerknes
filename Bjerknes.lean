@@ -44,6 +44,7 @@ public import Bjerknes.Numeric.Comparison
 public import Bjerknes.Numeric.FixedPoint
 public import Bjerknes.Numeric.LogBounds
 public import Bjerknes.Physics.CloudColumn
+public import Bjerknes.Physics.CloudConversion
 public import Bjerknes.Physics.CloudErosion
 public import Bjerknes.Physics.CloudLimiter
 public import Bjerknes.Physics.CloudSolver
