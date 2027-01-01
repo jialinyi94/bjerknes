@@ -1,10 +1,12 @@
 module
 
-import Bjerknes.Dynamics.SpectralSolve
+public import Bjerknes.Dynamics.SpectralSolve
 
 /-!
 # Example: the whole semi-implicit solve for two layers
 -/
+
+@[expose] public section
 
 open Bjerknes.Dynamics Finset
 
@@ -28,6 +30,21 @@ theorem matrix_eq : column.matrix = !![19 / 18, 4 / 9; 4 / 9, 7 / 18] := by
   norm_num [column, Reference.matrix, siMatrix, siOperator, siGeopotential, siTemperature, siPressure,
     Bjerknes.Column.integralBelow, Bjerknes.Column.integralAbove, sum_range_succ]
 
+theorem eigenvectors : column.matrix * !![2, 1; 1, -2]
+    = !![2, 1; 1, -2] * Matrix.diagonal ![23 / 18, 1 / 6] := by
+  rw [matrix_eq]
+  ext i j
+  fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply, Fin.sum_univ_two, Matrix.diagonal]
+
+theorem inverse : !![2, 1; 1, -2] * !![2 / 5, 1 / 5; 1 / 5, -2 / 5] = (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply, Fin.sum_univ_two]
+
+theorem form_nonneg (x : Fin 2 → ℝ) : 0 ≤ ∑ k, (1 : ℝ) * x k * column.matrix.mulVec x k := by
+  rw [matrix_eq]
+  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  nlinarith [sq_nonneg (x 0 + x 1), sq_nonneg (x 0), sq_nonneg (x 1)]
+
 /-- All hypotheses of `step_solves` hold at once. The matrices are `SIMO` and `SIMI`; the eigenvalues are
 `23/18` and `1/6`. -/
 example (f h : ℝ) (m N : ℕ) (RZ RD : ℕ → Fin 2 → ℂ) (RT : ℕ → ℕ → ℂ) (Rq : ℕ → ℂ) :
@@ -37,17 +54,6 @@ example (f h : ℝ) (m N : ℕ) (RZ RD : ℕ → Fin 2 → ℂ) (RT : ℕ → �
     SolvesStep column f h lap m N RZ RD RT Rq (postVorticity f m N (initVorticity f m RZ) D) D
       (fun n k => RT n k - h * column.temperature (D n) k) fun n => Rq n - h * column.pressure (D n) :=
   step_solves (W := fun _ => 1) (fun n => neg_nonpos.2 (by positivity)) (fun _ => one_pos)
-    (fun x => by
-      rw [matrix_eq]
-      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-      nlinarith [sq_nonneg (x 0 + x 1), sq_nonneg (x 0), sq_nonneg (x 1)])
-    (by
-      ext i j
-      fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply, Fin.sum_univ_two])
-    (by
-      rw [matrix_eq]
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-      norm_num [Matrix.mul_apply, Fin.sum_univ_two, Matrix.diagonal])
+    form_nonneg inverse eigenvectors
 
 end BjerknesTest.SpectralSolve
