@@ -181,7 +181,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         let p := fun k : Fin 6 => plane f (lev - 1 + k)
         let vs := fun (k : Fin 3) (i : Fin 3) => (tables[k.val]!)[i.val]!
         let c' := fun k : Fin 3 => c[k.val]!
-        let value := full56 limit qv w c' power vs p
+        let value := full56 (100 / 2 ^ 52) limit qv w c' power vs p
         -- The values on the six levels, for the estimate.
         let zs := #[bilinear w (p 0), horizontal unlimited w (p 1), horizontal limit w (p 2), horizontal limit w (p 3),
           horizontal unlimited w (p 4), bilinear w (p 5)]
