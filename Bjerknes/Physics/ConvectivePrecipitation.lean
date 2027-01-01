@@ -32,18 +32,20 @@ computed there.
   divided by 11880 s, and `x` is the wet-bulb temperature in °C. With a step of 900 s this holds up to 24 °C, with
   1800 s up to 11 °C, and with 3600 s up to 4.6 °C only. Above, the formula can melt more, if enough snow falls.
 * `rainLoss_subsaturated`: below the cloud, evaporation into the air around alone never brings a layer above the
-  relative humidity at which it stops (0.7 to 0.92), if `3 * c ≤ 1`, where `c` is the part of the area where it rains.
-  This always holds for deep convection, where `c` is 0.03. For the other types `c` grows with the mean relative
-  humidity at the base and the top of the cloud, and it holds up to 94 %. Above, the limit allows more
-  (`BjerknesTest`); whether the empirical rate ever gets there was not examined.
+  relative humidity `r` at which it stops (0.7 to 0.92), if `3 * c * (1 + r * k) ≤ 1`, to first order in the change of
+  temperature. Here `c` is the part of the area where it rains, and `k` says how much the humidity at saturation falls
+  with the cooling. For deep convection `c` is 0.03, and we find that it holds up to 32 °C. For the other types `c`
+  grows with the mean relative humidity at the base and the top of the cloud; at 27 °C and 950 hPa, with `r = 0.92`,
+  it holds only up to a mean of about 82 %. Beyond, the limit allows more (`BjerknesTest`); whether the empirical rate
+  ever gets there was not examined.
 
 The last two are about one process and an explicit step. The temperature and humidity at the end of the step come from
 the implicit solution (`ConvectionColumn`). The rate of evaporation is an empirical formula, and nothing here depends
-on it except that it is not negative. What forms in the updraught and what the downdraught takes up are inputs. We
-read from the code that nothing is handed over from the cloud base down, and that only in mid-level convection
-precipitation can form there, in the first layer. The second loop leaves that out, and then it stays in the vapour.
-The conversion of the draughts to fluxes and their scaling (sections 1 and 1.5) are not treated, and neither is the
-heat of melting. The arithmetic is exact.
+on it. What forms in the updraught and what the downdraught takes up are inputs. We read from the code that nothing
+forms and nothing is handed over from the cloud base down. The second loop takes the melting that the first has
+computed, from the snow before this evaporation, and where snow melts the program replaces the humidity at saturation
+by that of the cooled air; both are inputs here too. The conversion of the draughts to fluxes and their scaling
+(sections 1 and 1.5) are not treated, and neither is the heat of melting. The arithmetic is exact.
 -/
 
 @[expose] public section
@@ -76,7 +78,8 @@ def inCloud (α d u m : K) (p : K × K) : K × K :=
 the limit that comes from the humidity. -/
 def rainLoss (e b t : K) : K := -min 0 (max (max (t - e) (t - b)) 0 - t)
 
-/-- A layer of the second loop, from the cloud base down. `v` is `PDMFDP`, and `δ` is 1e-12. -/
+/-- A layer of the second loop, from the cloud base down. `v` is `PDMFDP`, `m` is the melting from the first loop, and
+`δ` is 1e-12. -/
 def belowCloud (δ α e b v m : K) (p : K × K) : K × K :=
   if p.1 + p.2 ≤ δ then (0, 0) else
     settle (p.1 + α * v + m - rainLoss e b (p.1 + p.2) * p.1 / (p.1 + p.2),
@@ -88,7 +91,7 @@ def convectivePrecipitation (n : ℕ) (cloud below : ℕ → K × K → K × K) 
   | 0 => (0, 0)
   | k + 1 => (if k < n then cloud k else below k) (convectivePrecipitation n cloud below k)
 
-variable {p : K × K} {α d u m f s x y h γ w e b t v δ q r c C : K}
+variable {p : K × K} {α d u m f s x y h γ w e b t v δ q r c C k : K}
 
 /-- Neither rain nor snow is negative afterwards. -/
 theorem settle_nonneg (p : K × K) : 0 ≤ (settle p).1 ∧ 0 ≤ (settle p).2 := by
@@ -177,18 +180,31 @@ theorem rainLoss_eq (he : 0 ≤ e) (hb : 0 ≤ b) (ht : 0 ≤ t) : rainLoss e b 
   simp only [rainLoss, min_def, max_def]
   split_ifs <;> linarith
 
+theorem rainLoss_nonneg (e b t : K) : 0 ≤ rainLoss e b t := neg_nonneg.2 (min_le_left _ _)
+
+theorem rainLoss_le (hb : 0 ≤ b) : rainLoss e b t ≤ b :=
+  neg_le.1 (le_min (by linarith) (by linarith [le_max_right (t - e) (t - b), le_max_left (max (t - e) (t - b)) 0]))
+
 /-- **Rain alone never brings a layer below the cloud above the relative humidity `r` at which its evaporation stops**,
-if `C * c ≤ 1`. `C` is `RMFCFL`, by default 3, and `c` is the part of the area where it rains. -/
-theorem rainLoss_subsaturated (hw : 0 < w) (hc : 0 ≤ c) (hC : 0 ≤ C) (hcC : C * c ≤ 1) (he : 0 ≤ e) (ht : 0 ≤ t) :
-    q + w * rainLoss e (c * max 0 (r * s - q) * (C / w)) t ≤ max q (r * s) := by
+if `C * c * (1 + r * k) ≤ 1`. `C` is `RMFCFL`, by default 3, `c` is the part of the area where it rains, and `k` is the
+decrease of the humidity at saturation `s` per evaporated amount that comes from the cooling. -/
+theorem rainLoss_subsaturated (hw : 0 < w) (hc : 0 ≤ c) (hC : 0 ≤ C) (hrk : 0 ≤ r * k) (hcC : C * c * (1 + r * k) ≤ 1) :
+    let x := w * rainLoss e (c * max 0 (r * s - q) * (C / w)) t
+    q + x ≤ max q (r * (s - k * x)) := by
+  intro x
   have h0 : 0 ≤ max 0 (r * s - q) := le_max_left _ _
-  rw [rainLoss_eq he (by positivity) ht]
-  calc q + w * min (min e (c * max 0 (r * s - q) * (C / w))) t
-      ≤ q + w * (c * max 0 (r * s - q) * (C / w)) := by
-        gcongr; exact (min_le_left _ _).trans (min_le_right _ _)
-    _ = q + C * c * max 0 (r * s - q) := by field_simp
-    _ ≤ q + 1 * max 0 (r * s - q) := by gcongr
-    _ = max q (r * s) := by rw [one_mul, ← max_add_add_left, add_zero, add_sub_cancel]
+  have hx : x ≤ C * c * max 0 (r * s - q) :=
+    (mul_le_mul_of_nonneg_left (rainLoss_le (by positivity)) hw.le).trans_eq (by field_simp)
+  rcases le_total (r * s - q) 0 with h | h
+  · rw [max_eq_left h, mul_zero] at hx
+    exact le_max_of_le_left (by linarith)
+  · rw [max_eq_right h] at hx
+    refine le_max_of_le_right ?_
+    have : x * (1 + r * k) ≤ 1 * (r * s - q) := calc
+      _ ≤ C * c * (r * s - q) * (1 + r * k) := by gcongr
+      _ = C * c * (1 + r * k) * (r * s - q) := by ring
+      _ ≤ _ := by gcongr
+    linarith
 
 omit [IsStrictOrderedRing K] in
 /-- **The water of a layer below the cloud adds up**, as long as more falls into it than `δ`. -/
@@ -202,12 +218,12 @@ theorem belowCloud_add (hδ : 0 ≤ δ) (hp : δ < p.1 + p.2) :
   ring
 
 /-- Precipitation does not grow below the cloud. -/
-theorem belowCloud_le (hδ : 0 ≤ δ) (he : 0 ≤ e) (hb : 0 ≤ b) (hv : v ≤ 0) (hp : 0 ≤ p.1 + p.2) :
+theorem belowCloud_le (hδ : 0 ≤ δ) (hv : v ≤ 0) (hp : 0 ≤ p.1 + p.2) :
     (belowCloud δ α e b v m p).1 + (belowCloud δ α e b v m p).2 ≤ p.1 + p.2 := by
   rcases le_or_gt (p.1 + p.2) δ with h | h
   · rw [belowCloud, ite_eq_left h]; simpa using hp
-  · rw [belowCloud_add hδ h, rainLoss_eq he hb hp]
-    exact max_le (by linarith [le_min (le_min he hb) hp]) hp
+  · rw [belowCloud_add hδ h]
+    exact max_le (by linarith [rainLoss_nonneg e b (p.1 + p.2)]) hp
 
 theorem belowCloud_nonneg (δ α e b v m : K) (p : K × K) :
     0 ≤ (belowCloud δ α e b v m p).1 ∧ 0 ≤ (belowCloud δ α e b v m p).2 := by
@@ -236,7 +252,7 @@ theorem convectivePrecipitation_nonneg (n : ℕ) (δ : K) (A D U M A' E B V M' :
 /-- **What reaches the ground and what the updraught hands to the cloud scheme are together not more than what forms.**
 `k` is any level at or below the cloud base `n`. -/
 theorem convectivePrecipitation_le (hδ : 0 ≤ δ) (hA : ∀ k < n, 0 ≤ A k ∧ A k ≤ 1) (hM : ∀ k < n, 0 ≤ M k)
-    (hE : ∀ k, 0 ≤ E k) (hB : ∀ k, 0 ≤ B k) (hV : ∀ k, V k ≤ 0) {k : ℕ} (hk : n ≤ k) :
+    (hV : ∀ k ≥ n, V k ≤ 0) {k : ℕ} (hk : n ≤ k) :
     let p := convectivePrecipitation n (fun k => inCloud (A k) (D k) (U k) (M k))
       (fun k => belowCloud δ (A' k) (E k) (B k) (V k) (M' k)) k
     p.1 + p.2 + ∑ j ∈ range n, ((handed (A j) (D j) (U j) (M j)).1 + (handed (A j) (D j) (U j) (M j)).2) ≤
@@ -267,7 +283,7 @@ theorem convectivePrecipitation_le (hδ : 0 ≤ δ) (hA : ∀ k < n, 0 ≤ A k �
     dsimp only [p] at hp ⊢
     rw [convectivePrecipitation, ite_eq_right (by omega)]
     refine add_le_add_left ?_ _
-    exact belowCloud_le hδ (hE k) (hB k) (hV k) (add_nonneg hp.1 hp.2)
+    exact belowCloud_le hδ (hV k hk) (add_nonneg hp.1 hp.2)
 
 end Column
 

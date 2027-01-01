@@ -39,8 +39,7 @@ example : (example₁ 3).1 + (example₁ 3).2 +
       ∑ j ∈ range 2, max (2 * ((j : ℚ) + 1)) 0 :=
   convectivePrecipitation_le (K := ℚ) (n := 2) (A := fun _ => 1) (D := fun _ => 1) (U := fun k => 2 * (k + 1))
     (M := fun _ => 0) (A' := fun _ => 1) (E := fun _ => 2) (B := fun _ => 4) (V := fun _ => -1) (M' := fun _ => 0)
-    le_rfl (fun _ _ => by norm_num) (fun _ _ => le_rfl) (fun _ => by norm_num) (fun _ => by norm_num)
-    (fun _ => by norm_num) (by norm_num)
+    le_rfl (fun _ _ => by norm_num) (fun _ _ => le_rfl) (fun _ _ => by norm_num) (by norm_num)
 
 /-- At 2 °C, with a step of half the melting time, melting alone stops at 0 °C. -/
 example : 0 ≤ (2 : ℚ) - 1 * snowMelt (1 / 2) 100 2 / 1 :=
@@ -50,14 +49,15 @@ example : 0 ≤ (2 : ℚ) - 1 * snowMelt (1 / 2) 100 2 / 1 :=
 example : (2 : ℚ) - 1 * snowMelt 1 100 2 / 1 = -2 := by
   norm_num [snowMelt]
 
-/-- Rain on a third of the area brings the air to the humidity at which evaporation stops, here 1. -/
-example : (0 : ℚ) + 1 * rainLoss 10 (1 / 3 * max 0 (1 * 1 - 0) * (3 / 1)) 10 = 1 := by
+/-- Rain on a sixth of the area brings the air to 1/2, and the humidity at saturation from 1 down to that. -/
+example : rainLoss 10 (1 / 6 * max 0 (1 * 1 - 0) * (3 / 1)) 10 = (1 / 2 : ℚ) := by
   norm_num [rainLoss]
-example : (0 : ℚ) + 1 * rainLoss 10 (1 / 3 * max 0 (1 * 1 - 0) * (3 / 1)) 10 ≤ max 0 (1 * 1) :=
-  rainLoss_subsaturated one_pos (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+example : let x := (1 : ℚ) * rainLoss 10 (1 / 6 * max 0 (1 * 1 - 0) * (3 / 1)) 10
+    0 + x ≤ max 0 (1 * (1 - 1 * x)) :=
+  rainLoss_subsaturated one_pos (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 
-/-- **On 45 % of the area, the value for saturated air, the limit allows more.** -/
-example : (0 : ℚ) + 1 * rainLoss 10 (9 / 20 * max 0 (1 * 1 - 0) * (3 / 1)) 10 = 27 / 20 := by
+/-- **On a third of the area it brings the air to 1, while saturation falls to 0.** -/
+example : rainLoss 10 (1 / 3 * max 0 (1 * 1 - 0) * (3 / 1)) 10 = (1 : ℚ) := by
   norm_num [rainLoss]
 
 end BjerknesTest.ConvectivePrecipitation
