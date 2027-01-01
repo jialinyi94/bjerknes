@@ -2,7 +2,8 @@
 
 A restart file holds the spectral coefficients as big-endian doubles, in this order: a 4-byte marker,
 vorticity, divergence and temperature (each with the level running fastest), then log surface pressure.
-Grid-point fields of the step before follow; they are not read here.
+Not read here: the spectral height of the ground, the vorticity and divergence of the filtered pressure gradient,
+and then grid-point fields, including those of the step before and its departure points.
 We recompute the root mean squares that the log prints to 15 digits.
 """
 import math
