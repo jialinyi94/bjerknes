@@ -43,6 +43,7 @@ public import Bjerknes.Numeric.CloudFormulas
 public import Bjerknes.Numeric.Comparison
 public import Bjerknes.Numeric.FixedPoint
 public import Bjerknes.Numeric.LogBounds
+public import Bjerknes.Numeric.RunningError
 public import Bjerknes.Physics.CloudColumn
 public import Bjerknes.Physics.CloudConversion
 public import Bjerknes.Physics.CloudCover
@@ -59,6 +60,7 @@ public import Bjerknes.Physics.ConvectiveRain
 public import Bjerknes.Physics.Coupling
 public import Bjerknes.Physics.DetrainmentCorrection
 public import Bjerknes.Physics.Downdraught
+public import Bjerknes.Physics.HalfLevels
 public import Bjerknes.Physics.HumidityBorrowing
 public import Bjerknes.Physics.MeltingFreezing
 public import Bjerknes.Physics.PowerLaw
