@@ -18,6 +18,9 @@ number of rows. (`SUGAW` in `contrib/ectrans/src/trans/internal/`, CY48R1.1.)
   sine of latitude of degree below `2 N`. `latitudeWeight_eq` gives the weight in the form of the program.
 * `sum_legendre_mul`: so the Legendre functions of one order are **orthonormal on the grid** if the sum of the two
   degrees is below `2 N`. The transform to spectral space rests on this.
+
+The theorems hold for every `N`. The program needs an even `N`: `SETUP_TRANS` stops otherwise, and `SUGAW` itself
+does not set the row on the equator.
 -/
 
 @[expose] public section
@@ -122,10 +125,14 @@ theorem legendre_eq_zero_iff {x : ℝ} : legendre 0 N x = 0 ↔ ∃ j, x = latit
   rw [hl, ← hx]
   simp [eq_comm]
 
-/-- `PW` of `SUGAW` and `RW`. -/
+/-- `PW` of `SUGAW` and `RW`. The weights sum to 1, not to 2 as in most tables. -/
 noncomputable def latitudeWeight (N : ℕ) (j : Fin N) : ℝ := gaussWeight (shiftedEpsilon 0) N (latitude N j)
 
 theorem latitudeWeight_pos (j : Fin N) : 0 < latitudeWeight N j := gaussWeight_pos j.pos _
+
+theorem latitudeWeight_rev (j : Fin N) : latitudeWeight N j.rev = latitudeWeight N j := by
+  have h (n : ℕ) : ((-1 : ℝ) ^ n) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+  simp only [latitudeWeight, gaussWeight, latitude_rev, eval_neg_recPoly, mul_pow, h, one_mul]
 
 /-- **The weight of the program.** `ZDLLDN` is the derivative of the normalised Legendre polynomial with respect to
 the angle `θ` from the pole. -/

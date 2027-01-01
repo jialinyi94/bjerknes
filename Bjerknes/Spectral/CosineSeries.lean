@@ -2,7 +2,6 @@ module
 
 public import Bjerknes.Spectral.GaussianLatitudes
 public import Bjerknes.Spectral.LegendreProgram
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # How the program computes Gaussian latitudes
@@ -13,11 +12,12 @@ evaluates the Legendre polynomial as a sum of cosines whose coefficients come fr
 
 * `cosineValue_eq`: **the sum is the normalised Legendre polynomial** at `cos θ`. The series is classical.
 * `hasDerivAt_cosineValue`: the other sum is its derivative.
-* `newtonStep_eq_self_iff`: a step changes nothing exactly at the Gaussian latitudes.
+* `newtonStep_eq_self_iff`: a step is possible and changes nothing exactly at the Gaussian latitudes.
 * `latitudeWeight_eq_cosine`: the weight of the program is that of Gaussian quadrature.
 
-Not proved: that the iteration converges from the first guess of the program. The program stops with an error if it needs more than 20
-steps.
+Not proved: that the iteration converges from the first guess of the program, and to the right row. The program
+stops when a step is below a small tolerance, and with an error after more than 20 calls of `CPLEDN`. The last call
+only computes the weight.
 -/
 
 @[expose] public section
@@ -26,7 +26,7 @@ namespace Bjerknes.Spectral
 
 open Finset
 
-/-- `1 · 3 ⋯ (2 k - 1) / (2 · 4 ⋯ 2 k)`. -/
+/-- `1 · 3 ⋯ (2 k - 1) / (2 · 4 ⋯ 2 k)`, which is `k.centralBinom / 4 ^ k`. -/
 noncomputable def halfBinomial : ℕ → ℝ
   | 0 => 1
   | k + 1 => halfBinomial k * ((2 * k + 1) / (2 * k + 2))
@@ -106,11 +106,6 @@ theorem bonnet_cos (n : ℕ) (θ : ℝ) : bonnet (Real.cos θ) n
       have := cosineSum_step n θ
       field_simp
       linear_combination -this
-
-theorem halfBinomial_pos (k : ℕ) : 0 < halfBinomial k := by
-  induction k with
-  | zero => exact one_pos
-  | succ k ih => exact mul_pos ih (by positivity)
 
 /-- `ZFN(n, n - 2 k)` of `SULEG`. -/
 noncomputable def cosineCoefficient (n : ℕ) : ℕ → ℝ
@@ -208,14 +203,27 @@ theorem hasDerivAt_cosineValue (n : ℕ) (θ : ℝ) : HasDerivAt (cosineValue n)
 /-- One step of Newton's method in `CPLEDN`. -/
 noncomputable def newtonStep (N : ℕ) (θ : ℝ) : ℝ := θ - cosineValue N θ / cosineDerivative N θ
 
-/-- **If the iteration stops, it stops at a Gaussian latitude.** That it converges is not proved. -/
-theorem newtonStep_eq_self_iff {N : ℕ} {θ : ℝ} (h : cosineDerivative N θ ≠ 0) :
-    newtonStep N θ = θ ↔ ∃ j, Real.cos θ = latitude N j := by
-  rw [newtonStep, sub_eq_self, div_eq_zero_iff, or_iff_left h, cosineValue_eq, legendre_eq_zero_iff]
-
 /-- **The weight of `CPLEDN`.** -/
 theorem latitudeWeight_eq_cosine {N : ℕ} (j : Fin N) {θ : ℝ} (hθ : Real.cos θ = latitude N j) :
     latitudeWeight N j = (2 * N + 1) / cosineDerivative N θ ^ 2 := by
   rw [latitudeWeight_eq j hθ, ← funext (cosineValue_eq N), (hasDerivAt_cosineValue N θ).deriv]
+
+theorem cosineDerivative_ne_zero {N : ℕ} (j : Fin N) {θ : ℝ} (hθ : Real.cos θ = latitude N j) :
+    cosineDerivative N θ ≠ 0 := by
+  intro h
+  have := latitudeWeight_pos j
+  rw [latitudeWeight_eq_cosine j hθ, h] at this
+  simp at this
+
+/-- **A Newton step is possible and changes nothing exactly at the Gaussian latitudes.** -/
+theorem newtonStep_eq_self_iff {N : ℕ} {θ : ℝ} :
+    (cosineDerivative N θ ≠ 0 ∧ newtonStep N θ = θ) ↔ ∃ j, Real.cos θ = latitude N j := by
+  rw [← legendre_eq_zero_iff, ← cosineValue_eq]
+  constructor
+  · rintro ⟨h, h'⟩
+    rwa [newtonStep, sub_eq_self, div_eq_zero_iff, or_iff_left h] at h'
+  · intro h
+    obtain ⟨j, hj⟩ := legendre_eq_zero_iff.1 ((cosineValue_eq N θ).symm.trans h)
+    exact ⟨cosineDerivative_ne_zero j hj, by rw [newtonStep, h, zero_div, sub_zero]⟩
 
 end Bjerknes.Spectral

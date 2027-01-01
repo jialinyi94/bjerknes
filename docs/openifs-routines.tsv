@@ -258,7 +258,7 @@ SETGP2VFE	setup	vertical	arpifs/module/suvfe_hlp.F90	120	Matrix from grid values
 SULEG	setup	transform	contrib/ectrans/src/trans/internal/suleg_mod.F90	1190	Legendre polynomials and Gaussian weights	no	no	no
 PRE_SULEG	setup	transform	contrib/ectrans/src/trans/internal/pre_suleg_mod.F90	58	Coefficients for derivatives and the inverse Laplacian	no	no	no
 INI_POL	setup	transform	contrib/ectrans/src/trans/internal/tpm_pol.F90	72	Starting data for Legendre polynomials	no	no	no
-SUGAW	setup	transform	contrib/ectrans/src/trans/internal/sugaw_mod.F90	418	Gaussian latitudes and weights	yes	yes	no
+SUGAW	setup	transform	contrib/ectrans/src/trans/internal/sugaw_mod.F90	418	Gaussian latitudes and weights	no	no	no
 GAWL	setup	transform	contrib/ectrans/src/trans/internal/gawl_mod.F90	103	Newton iteration for one Gaussian latitude	no	no	no
 CPLEDN	setup	transform	contrib/ectrans/src/trans/internal/cpledn_mod.F90	121	Legendre polynomial and its derivative	yes	yes	no
 SUPOLF	setup	transform	contrib/ectrans/src/trans/internal/supolf_mod.F90	271	Associated Legendre functions, one wavenumber	yes	yes	no

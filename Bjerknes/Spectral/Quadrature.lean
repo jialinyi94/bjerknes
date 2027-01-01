@@ -4,7 +4,6 @@ public import Bjerknes.Spectral.Recurrence
 public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.Analysis.Matrix.Spectrum
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 
 /-!
