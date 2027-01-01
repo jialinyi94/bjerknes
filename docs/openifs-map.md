@@ -15,19 +15,20 @@ Source: `ecmwf-ifs/openifs`, branch `openifs-lts/CY48R1.1`, commit `91bac08fda7c
 Three limits of this definition:
 
 - **The wave model is the one exception to the defaults.** It is off by default (`LWCOU=.FALSE.`, `su0phy.F90`) and the test does not switch it on, but ECMWF's operational forecasts use it. We include it as if it were on, in both directions: `LWCOU=.TRUE.` alone only sends the wind to the waves, and `LWCOU2W=.TRUE.` is needed for the waves to change the surface roughness. The wave model also needs a settings file that OpenIFS does not ship. We take the settings that ECMWF publishes with the separate wave code (`ecmwf-ifs/ecwam`, `ecwam_run_model.sh` and its O48 test): `IPHYS=1`, `IPROPAGS=2`, `ISNONLIN=0`, `LLGCBZ0=T`.
-- **The list comes from reading the source, not from a run.** A script followed the calls from `STEPO` and evaluated the conditions around them; unclear conditions were settled by hand. It may contain mistakes. A run with the model's own profiler would settle them, but the test needs input data from ECMWF.
+- **The dynamical core is checked against a run; the physics and the waves are not.** The list comes from a script that followed the calls in the source from `STEPO`, with unclear conditions settled by hand. We then compared it with the routines that the dry step of section 4 calls, as counted by the model's own profiler. That added five routines we had missed and removed two that are not called. Most routines of the spectral transform are invisible to the profiler, so for those the run shows only that the two routines that call them (`LTINV`, `LTDIR`) ran. Physics and waves were off, so their lists may still contain mistakes of the same kind.
 - **Small inline functions are not counted**, for example the saturation vapour pressure formulas. They are defined along with their block.
 
 ## 2. What the default step reaches
 
 | Block | Routines in the step | Lines | Setup routines | Lines |
 |---|---:|---:|---:|---:|
-| Vertical: finite elements, pressure, vertical motion, pressure gradient | 15 | 3,174 | 11 | 3,119 |
+| Vertical: finite elements, pressure, vertical motion, pressure gradient | 13 | 3,024 | 11 | 3,119 |
 | Spectral transform | 23 | 3,059 | 8 | 2,393 |
-| Semi-implicit solve | 7 | 1,449 | 2 | 381 |
+| Semi-implicit solve | 8 | 1,634 | 2 | 381 |
 | Semi-Lagrangian advection | 24 | 11,707 | 3 | 1,029 |
+| Mass correction after advection | 4 | 1,065 | | |
 | Horizontal diffusion, filter, friction near the top | 3 | 1,303 | 4 | 1,303 |
-| **Dynamical core** | **72** | **20,692** | **28** | **8,225** |
+| **Dynamical core** | **75** | **21,792** | **28** | **8,225** |
 | Coupling of physics to dynamics | 6 | 855 | | |
 | Radiation | 91 | 20,147 | | |
 | Turbulence | 9 | 4,488 | | |
@@ -37,15 +38,15 @@ Three limits of this definition:
 | Land, snow, lakes, sea ice, ocean surface | 38 | 15,492 | | |
 | **Physics** | **170** | **55,617** | | |
 | **Waves** | **29** | **5,207** | **15** | **3,072** |
-| **Total** | **271** | **81,516** | **43** | **11,297** |
+| **Total** | **274** | **82,616** | **43** | **11,297** |
 
-Line counts include comments and declarations. Another 55 control routines (22,081 lines) are reached but not counted; this does not include those of the wave model.
+Line counts include comments and declarations. Another 56 control routines (22,237 lines) are reached but not counted; this does not include those of the wave model.
 
 **Version 1 is not on this path.** It covers the finite-difference branch of `GPHPRE` and `GPGEO`. The default is finite elements (`LVERTFE=.TRUE.`, with the newer spline operators, `LVFE_ECMWF=.FALSE.`), where even the layer quantity `delta` has a different formula: Δp/p at the full level instead of a logarithm. Version 1's definitions and continuous theorems can be reused; its discrete theorems do not carry over automatically.
 
 **Options not reached, and not planned:** non-hydrostatic dynamics, Eulerian advection, predictor-corrector steps, stretched grids and limited-area versions, fast Legendre transforms (only above wavenumber 1280), atmospheric chemistry and prognostic aerosol, stochastic physics, the ocean model, urban surfaces, the older and simplified physics schemes, and other radiation solvers.
 
-**Mass fixers are off by default but used in operations.** According to the documentation (Part III, 3.2.6), operational forecasts correct the total mass of air, and ensemble forecasts also correct water vapour and cloud. We keep to the defaults for now. They would make a good later addition: that the corrected field has exactly the required mass is a clean theorem.
+**Mass corrections are on by default.** Advection does not conserve mass, so the code corrects the totals after it, as the documentation describes (Part III, 3.2.6). `LTRCMFBC` and `LTRCMFIX_PS` are true (`sugfl1.F90`), and with `LECMWF=.TRUE.` the correction applies to water vapour, cloud water, cloud ice, rain and snow (`sudefo_gflattr.F90`). Surface pressure is corrected in the same call. A comment in `pfixer.F90` says this depends on `LGPMASCOR`, which is off, but the code does not test it. An older, separate correction of the total mass of air (`LMASCOR`, `LGPMASCOR`) is off.
 
 ## 3. Block by block
 
@@ -71,13 +72,19 @@ Line counts include comments and declarations. Another 55 control routines (22,0
 
 ### Semi-Lagrangian advection
 
-- **Targets.** Interpolation weights sum to one and reproduce cubic polynomials. With the limiter, no new maximum or minimum appears, so non-negative water stays non-negative. The departure point is found in Cartesian coordinates by a fixed number of iterations, starting from the result of the previous step (Part III, 3.2.3). The iteration converges when the time step times the wind gradient is small enough; bound the remaining error, and the effect of moving the point back onto the sphere. In the stratosphere the vertical part switches smoothly between a first-order and a second-order formula (3.2.4); show that the result always lies between the two. The vertical filter on temperature (3.2.5) keeps constants and creates no new extremes before interpolation. Advection does **not** conserve mass exactly (3.2.6); show this with an example.
+- **Targets.** Interpolation weights sum to one and reproduce cubic polynomials. With the limiter, no new maximum or minimum appears, so non-negative water stays non-negative. The departure point is found in Cartesian coordinates by a fixed number of iterations, starting from the result of the previous step (Part III, 3.2.3). The iteration converges when the time step times the wind gradient is small enough; bound the remaining error, and the effect of moving the point back onto the sphere. In the stratosphere the vertical part switches smoothly between a first-order and a second-order formula (3.2.4); show that the result always lies between the two. The vertical filter on temperature (3.2.5) keeps constants and creates no new extremes before interpolation. Advection does **not** conserve mass exactly (3.2.6); show this with an example. The next block corrects the totals.
 - **Comparison.** The weight and interpolation routines take plain arrays and can be tested alone. The trajectory needs more of the model's data types.
 - **Hardest.** Departure points on the sphere, and the largest routines of the dynamical core (`LARCINB`, `LAPINEB`, `LASCAW`).
 
+### Mass correction
+
+- **Targets.** After `PFIXER` the global mean of surface pressure equals the mean before the step, exactly in real arithmetic, and pressure stays positive. `QMFIXER` adds a correction to each water field, larger where interpolation is less certain. Without its limiter the global total is restored exactly, provided at least one weight is non-zero; the limiter keeps values within the range around the departure point and can break this. Prove the first, give an example of the second, and bound what is lost. The documentation then lists a final rescaling that restores the total again (3.2.6, step 6); in the code it is off by default (`LTRCMFQM=.FALSE.`), and turning it on can push values slightly outside the range. The correction of surface pressure is applied at grid points; find out whether the spectral transform that follows keeps it.
+- **Comparison.** `PFIXER` and `QMFIXER` need the grid and its parallel sum. `GPPWC` and `LAMINMAXINT` take plain arrays.
+- **Hardest.** Nothing deep.
+
 ### Horizontal diffusion, filter and friction
 
-- **Targets.** Every wave is multiplied by a factor between 0 and 1. The spectral diffusion, including the extra damping near the top, leaves the zonal mean alone (Part III, 2.2.11; the code agrees, `LM0DAMP=.FALSE.`). With 91 levels or fewer a separate friction does slow the zonal-mean wind. Temperature needs care: its diffusion includes a surface pressure term.
+- **Targets.** Every wave is multiplied by a factor between 0 and 1. The spectral diffusion, including the extra damping near the top, leaves the zonal mean alone (Part III, 2.2.11; the code agrees, `LM0DAMP=.FALSE.`). With 91 levels or fewer a separate friction does slow the zonal-mean wind, but only if the model top lies above 9.9 hPa. With the 19 levels of our dry step it is off, so `FSPGLH` does not run there. Temperature needs care: its diffusion includes a surface pressure term.
 - **Comparison.** `SPFILT`, `FSPGLH` and the unstretched branch of `SPCHOR`, on random coefficients.
 - **Hardest.** Nothing deep; the setup of the coefficients has many special cases.
 
@@ -106,10 +113,10 @@ The wave model carries an energy spectrum over frequency and direction at every 
 ## 4. Order
 
 1. **Check the end point first. Done.** OpenIFS builds in the public workflow (10 to 15 minutes) and runs one dry step of 3600 s at T21 with 19 levels, without any ECMWF data: [`step/`](../step). The start is a baroclinic wave that the code makes from formulas (`N3DINI=2`, `NTESTCASE=41`). The model's restart file gives the state after the step in full precision, which is what step 6 needs on the OpenIFS side. Physics, radiation and waves are off, so this says nothing about what those blocks need.
-2. **Vertical** (26 routines with setup). It is closest to version 1, and the semi-implicit solve needs it.
-3. **Semi-implicit solve** (9) **and diffusion** (7). Both are linear algebra once the spectral coefficients are given.
+2. **Vertical** (24 routines with setup). It is closest to version 1, and the semi-implicit solve needs it.
+3. **Semi-implicit solve** (10) **and diffusion** (7). Both are linear algebra once the spectral coefficients are given.
 4. **Spectral transform** (31). Mostly separate mathematics, so it can move earlier.
-5. **Semi-Lagrangian advection** (27). The largest block, with the fewest conservation properties.
+5. **Semi-Lagrangian advection** (27) **and mass correction** (4). The largest block, with the fewest conservation properties.
 6. **One dry step.** All of the above composed in Lean, and compared with one step of OpenIFS on the same input.
 7. **Physics**, starting with coupling and cloud, then turbulence, convection, surface, gravity-wave drag and radiation.
 8. **Waves.** They meet the rest of the model only at the ocean surface and in turbulence, so they come after those blocks.
@@ -120,7 +127,7 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
-| Step, dynamical core | 72 | 0 | 0 | 0 |
+| Step, dynamical core | 75 | 0 | 0 | 0 |
 | Setup operators | 28 | 0 | 0 | 0 |
 | Step, physics | 170 | 0 | 0 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
@@ -134,5 +141,5 @@ All entries are 0 because version 1 covers a branch that is not the default; the
 
 ## 6. Documents
 
-- *IFS Documentation – Cy48r1, Part III: Dynamics and Numerical Procedures*, ECMWF, 2023, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cited above as "Part III" with the section number; its content is paraphrased. We checked sections 2.2.2, 2.2.4, 2.2.7, 2.2.11, 3.1.6 and 3.2.3 to 3.2.7 against this map. Where the documentation and the code differ, we follow the code and say so. It describes the operational setup, which is not always the default. One difference found so far: section 3.1.6 puts the Coriolis terms into the advected wind and names the implicit treatment only as an alternative, while the code's default is the implicit one (`LIMPF=.TRUE.`, `LADVF=.FALSE.` in `sudyn.F90`). It leaves the construction of the new finite-element operators to Vivoda et al. (2018).
+- *IFS Documentation – Cy48r1, Part III: Dynamics and Numerical Procedures*, ECMWF, 2023, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cited above as "Part III" with the section number; its content is paraphrased. We checked sections 2.2.2, 2.2.4, 2.2.7, 2.2.11, 3.1.6 and 3.2.3 to 3.2.7 against this map. Where the documentation and the code differ, we follow the code and say so. It describes the operational setup, which is not always the default. Two differences found so far. Section 3.2.6 ends the correction of water fields with a rescaling that the code leaves off by default. Section 3.1.6 puts the Coriolis terms into the advected wind and names the implicit treatment only as an alternative, while the code's default is the implicit one (`LIMPF=.TRUE.`, `LADVF=.FALSE.` in `sudyn.F90`). It leaves the construction of the new finite-element operators to Vivoda et al. (2018).
 - The part on physical processes is needed before step 7, and the part on waves before step 8. We have not read them.
