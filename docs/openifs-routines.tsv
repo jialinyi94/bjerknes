@@ -6,9 +6,9 @@ GPRCP	step	vertical	arpifs/adiab/gprcp.F90	351	Gas constant and heat capacity of
 GPRT	step	vertical	arpifs/adiab/gprt.F90	104	RT and its horizontal gradient	no	no	no
 CTVTOT	step	vertical	arpifs/adiab/ctvtot.F90	100	Temperature from virtual temperature	no	no	no
 GPCTY	step	vertical	arpifs/adiab/gpcty.F90	318	Vertical velocities and divergence integral (continuity equation)	no	no	no
-VERDISINT	step	vertical	arpifs/utility/verdisint.F90	478	Applies a vertical integral or derivative operator	no	no	no
-VERINT	step	vertical	arpifs/utility/verint.F90	210	Vertical integral as a matrix product	no	no	no
-GPGEO	step	vertical	arpifs/adiab/gpgeo.F90	159	Geopotential on half and full levels	other branch	other branch	other branch
+VERDISINT	step	vertical	arpifs/utility/verdisint.F90	478	Applies a vertical integral or derivative operator	yes	no	no
+VERINT	step	vertical	arpifs/utility/verint.F90	210	Vertical integral as a matrix product	yes	no	no
+GPGEO	step	vertical	arpifs/adiab/gpgeo.F90	159	Geopotential on half and full levels	yes	yes	other branch
 GPGRGEO	step	vertical	arpifs/adiab/gpgrgeo.F90	318	Horizontal gradient of geopotential	no	no	no
 GPGRP	step	vertical	arpifs/adiab/gpgrp.F90	181	Pressure gradient force	no	no	no
 GP_TNDLAGADIAB_UV	step	vertical	arpifs/adiab/gp_tndlagadiab_uv.F90	173	Explicit wind tendency: pressure gradient and Coriolis	no	no	no
