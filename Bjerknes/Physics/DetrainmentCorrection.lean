@@ -68,6 +68,7 @@ variable [IsStrictOrderedRing K]
 theorem missing_pos (hz : 0 < z) (hd : 0 < d) (h : humidityEstimate q s z d < 0) : 0 < missing q s z d :=
   lt_min (div_pos (neg_pos.2 h) hz) hd
 
+omit [IsStrictOrderedRing K] in
 theorem missing_le : missing q s z d ≤ d := min_le_right _ _
 
 /-- With `missing_pos` and `missing_le` this holds for the amount that the program adds. -/
