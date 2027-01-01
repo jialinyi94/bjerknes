@@ -74,12 +74,12 @@ LAMINMAXINT	step	mass correction	arpifs/interpol/laminmaxint.F90	138	Smallest an
 SPCHOR	step	diffusion	arpifs/adiab/spchor.F90	1107	Implicit horizontal diffusion in spectral space	yes	yes	yes
 SPFILT	step	diffusion	arpifs/adiab/spfilt.F90	73	Spectral filter of the pressure gradient term	yes	yes	yes
 FSPGLH	step	diffusion	arpifs/adiab/fspglh.F90	123	Rayleigh friction on the zonal-mean wind, applied in Fourier space	yes	yes	no
-SLTEND	step	coupling	arpifs/phys_ec/sltend.F90	467	Averages physics tendencies along the trajectory and updates the profile	yes	yes	no
-GPADDSLPHY	step	coupling	arpifs/adiab/gpaddslphy.F90	108	Adds physics tendencies to the advected terms	yes	yes	no
-GPMKTEND	step	coupling	arpifs/adiab/gpmktend.F90	111	Converts new values to tendencies	yes	yes	no
+SLTEND	step	coupling	arpifs/phys_ec/sltend.F90	467	Averages physics tendencies along the trajectory and updates the profile	yes	yes	yes
+GPADDSLPHY	step	coupling	arpifs/adiab/gpaddslphy.F90	108	Adds physics tendencies to the advected terms	yes	yes	yes
+GPMKTEND	step	coupling	arpifs/adiab/gpmktend.F90	111	Converts new values to tendencies	yes	yes	yes
 STATE_COPY	step	coupling	arpifs/phys_ec/state_copy.F90	34	Copies a model state	no	no	no
-STATE_UPDATE	step	coupling	arpifs/phys_ec/state_update.F90	54	State plus tendency times time step	yes	yes	no
-STATE_INCREMENT	step	coupling	arpifs/phys_ec/state_increment.F90	81	Adds one process's tendency to the total	yes	yes	no
+STATE_UPDATE	step	coupling	arpifs/phys_ec/state_update.F90	54	State plus tendency times time step	yes	yes	yes
+STATE_INCREMENT	step	coupling	arpifs/phys_ec/state_increment.F90	81	Adds one process's tendency to the total	yes	yes	yes
 RADPAR	step	radiation	arpifs/phys_radi/radpar.F90	550	Prepares column input for radiation	no	no	no
 CCLOUD	step	radiation	arpifs/phys_ec/ccloud.F90	472	Cloud cover and liquid water path for radiation	no	no	no
 UPDCAL	step	radiation	arpifs/climate/updcal.F90	109	Advances the calendar date	no	no	no

@@ -39,6 +39,7 @@ public import Bjerknes.Dynamics.SemiImplicitMatrix
 public import Bjerknes.Dynamics.SpectralSolve
 public import Bjerknes.Numeric.Binary64
 public import Bjerknes.Numeric.Bounds
+public import Bjerknes.Numeric.CloudFormulas
 public import Bjerknes.Numeric.Comparison
 public import Bjerknes.Numeric.FixedPoint
 public import Bjerknes.Numeric.LogBounds

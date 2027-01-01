@@ -48,6 +48,7 @@ module yoecldp
   use parkind1, only : jpim, jprb
   use yomcst, only : rtt
   implicit none
+  integer(kind=jpim), parameter :: nclv = 5, ncldql = 1, ncldqi = 2, ncldqr = 3, ncldqs = 4, ncldqv = 5
   type tecldp
     integer(kind=jpim) :: ncldtop = 2, nssopt = 1
     logical :: lcldbudc = .false., lcldbudl = .false., lcldbudi = .false., lcldbudt = .false., &
