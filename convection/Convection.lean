@@ -1,15 +1,17 @@
 import Bjerknes.Numeric.CloudFormulas
 import Bjerknes.Numeric.Comparison
 import Bjerknes.Physics.ConvectionTendency
+import Bjerknes.Physics.ConvectiveMomentum
 
 /-!
 # Compare the tendencies of the convection scheme in OpenIFS with their definitions
 
 Usage: `lake env lean --run convection/Convection.lean FILE.out...`, for files written by `driver.F90`.
 
-The definitions in `ConvectionColumn.lean` and `ConvectionTendency.lean` hold for any field. Here they are evaluated
-with fractions, on exactly the numbers that the routines read. Only the latent heat is given separately: the program
-takes a mean between those of condensation and of sublimation, weighted by `liquidPart` from `CloudFormulas.lean`.
+The definitions in `ConvectionColumn.lean`, `ConvectionTendency.lean` and `ConvectiveMomentum.lean` hold for any field.
+Here they are evaluated with fractions, on exactly the numbers that the routines read. Only the latent heat is given
+separately: the program takes a mean between those of condensation and of sublimation, weighted by `liquidPart` from
+`CloudFormulas.lean`.
 
 The estimates follow the rounding errors through the layers, as multiples of the relative rounding error `u`. They are
 chosen to be safe, and are not proved.
@@ -94,6 +96,20 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         check rows path "CUDTDQN" s!"rate of change of {quantity}" got (rates.zipWith (· + ·) before) bound
         if quantity == "temperature" then
           check rows path "CUDTDQN" "`PENTH`, the part of convection" (← get "enth") rates bound
+    for (name, old, windUp, windDown) in [("tenu", "ue", "uu", "ud"), ("tenv", "ve", "vu", "vd")] do
+      let (old, windUp, windDown) := (← get old, ← get windUp, ← get windDown)
+      let (got, before) := (← get name, ← get (name ++ "0"))
+      let w : DraughtWind ℚ := {
+        mass := s.mass, up := at' mfu, down := at' mfd, windUp := at' windUp, windDown := at' windDown, old := at' old }
+      let level (k : ℕ) : Float := float (w.up k * w.windUp k) + float (w.down k * w.windDown k)
+      let errs := errors w.column dt (fun k => float (w.old k) + float (dt / w.mass k) * (level k + level (k + 1))) n
+      let rates := (Array.range layers).map fun k => if k < first then 0 else w.tendency dt (k - first)
+      unless (List.range first).all fun k => got[k]! == before[k]! do
+        throw (.userError s!"{path}: the wind changes outside of convection in column {c}")
+      if n != 0 then
+        check rows path "CUDUDV" s!"rate of change of the wind, {if name == "tenu" then "`PTENU`" else "`PTENV`"}" got
+          (rates.zipWith (· + ·) before) fun k => if k < first then 0 else
+            errs[k - first]! / toFloat dt + 4 * u * (float rates[k]! + float before[k]!)
   IO.println s!"The net mass flux is downward at {downward} levels.\n"
 
 def main (args : List String) : IO UInt32 := compareAll compareFile args

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 bash convection/build.sh "$work/build"
 "$work/build/double/driver" "$work/convection.out"
 "$work/build/double/fluxes" "$work/fluxes.out"
-lake build Bjerknes.Physics.{ConvectionTendency,ConvectiveFluxes,ConvectivePrecipitation} \
+lake build Bjerknes.Physics.{ConvectionTendency,ConvectiveMomentum,ConvectiveFluxes,ConvectivePrecipitation} \
   Bjerknes.Numeric.Comparison Bjerknes.Numeric.CloudFormulas
 {
   lake env lean --run convection/Convection.lean "$work/convection.out"

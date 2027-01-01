@@ -70,7 +70,7 @@ module yoecumf
     logical :: lmfdsnow = .true., lmfenthcons = .false., lmfwetb = .true., lmfglac = .true.
     real(kind=jprb) :: rmfcfl = 3.0_jprb, rcucov = 0.05_jprb, rcpecons = 5.44e-4_jprb / rg, rcvrfactor = 5.09e-3_jprb, &
       & rtaumel = 5._jprb * 3.6e3_jprb * 0.66_jprb, rhebc = 0.92_jprb
-    real(kind=jprb) :: rmfsoltq = 1.0_jprb, rmfsolrhs = 0.0_jprb, rmfadvw = 0.0_jprb, rmfadvwdd = 0.0_jprb
+    real(kind=jprb) :: rmfsoltq = 1.0_jprb, rmfsoluv = 1.0_jprb, rmfsolrhs = 0.0_jprb, rmfadvw = 0.0_jprb, rmfadvwdd = 0.0_jprb
   end type tecumf
 end module yoecumf
 
@@ -93,8 +93,8 @@ module spp_gen_mod
   use parkind1, only : jpim, jprb
   implicit none
   type spp_pert
-    integer(kind=jpim) :: mp = 1
-    real(kind=jprb) :: mu(2) = 0.0_jprb, xmag(2) = 0.0_jprb
+    integer(kind=jpim) :: mp = 1, nrf = 1
+    real(kind=jprb) :: sdev = 0.0_jprb, mu(2) = 0.0_jprb, xmag(2) = 0.0_jprb
   end type spp_pert
   type spp_model
     integer(kind=jpim) :: nrftotal = 1
@@ -109,7 +109,7 @@ module spp_mod
   implicit none
   type spp_pointers
     integer(kind=jpim) :: qsatvervel = 1, ramid = 2, rcldiff = 0, rclcrit = 0, rlcritsnow = 0, rainevap = 0, &
-      & snowsublim = 0, cloudinhom = 0
+      & snowsublim = 0, cloudinhom = 0, cududv = 0, cududvs = 0
   end type spp_pointers
   type tspp_config
     logical :: lspp = .false., lramidlimit1 = .false.

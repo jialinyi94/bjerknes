@@ -1,4 +1,4 @@
-! Call CUDTDQN, which calls CUBIDIAG, on made-up columns. Written for this project. Usage: driver OUTPUT_FILE.
+! Call CUDTDQN and CUDUDV, which both call CUBIDIAG, on made-up columns. Written for this project. Usage: driver OUTPUT_FILE.
 !
 ! The fluxes of the draughts are random numbers of realistic size. They do not come from a computation of draughts, and
 ! they do not fit together. So a term that is missing or has the wrong sign shows. Double precision only.
@@ -9,19 +9,22 @@ program driver
   use yophnc, only : tphnc
   use yoecumf, only : tecumf
   use yoephy, only : tephy
+  use spp_mod, only : tspp_config
   use columns, only : nc, nl, u, rand, put, put2
   implicit none
   type(tephli) :: phli
   type(tphnc) :: phnc
   type(tecumf) :: cumf
   type(tephy) :: phy
+  type(tspp_config) :: spp
   integer(kind=jpim) :: i, k, ktype(nc), ktop(nc), kbase(nc), kdown(nc)
   logical :: active(nc), down(nc), shallow(nc)
   real(kind=jprb) :: dt, s, mu, md, tu, td
   real(kind=jprb), dimension(nc,nl) :: p, geo, t, q, th, qh, qs, glac, plude, mfu, mfd, mfus, mfds, mfuq, mfdq, mful, &
-    & dmfup, melt, tent, tenq, tent0, tenq0, enth
+    & dmfup, melt, tent, tenq, tent0, tenq0, enth, ue, ve, uu, vu, ud, vd, tenu, tenv, tenu0, tenv0
   real(kind=jprb), dimension(nc,nl,2) :: pludeli, snde
   real(kind=jprb), dimension(nc,nl+1) :: ph, geoh, flxr, flxs
+  real(kind=jprb) :: pattern(nc,1)
   character(len=512) :: path
 
   call get_command_argument(1, path)
@@ -92,5 +95,22 @@ program driver
     & melt, flxr, flxs, tent, tenq, enth)
   call put2('tent0', tent0); call put2('tenq0', tenq0)
   call put2('tent', tent); call put2('tenq', tenq); call put2('enth', enth)
+
+  ! The wind. CUDUDV also reads a second pair of mass fluxes, which it must ignore with RMFADVW = 0; they differ here so
+  ! that a use of them would show.
+  do i = 1, nc
+    do k = 1, nl
+      ue(i,k) = 60.0_jprb * (rand() - 0.5_jprb); ve(i,k) = 40.0_jprb * (rand() - 0.5_jprb)
+      uu(i,k) = 60.0_jprb * (rand() - 0.5_jprb); vu(i,k) = 40.0_jprb * (rand() - 0.5_jprb)
+      ud(i,k) = 60.0_jprb * (rand() - 0.5_jprb); vd(i,k) = 40.0_jprb * (rand() - 0.5_jprb)
+      tenu(i,k) = 1.0e-4_jprb * (rand() - 0.5_jprb); tenv(i,k) = 1.0e-4_jprb * (rand() - 0.5_jprb)
+    end do
+  end do
+  tenu0 = tenu; tenv0 = tenv; pattern = 0.0_jprb
+  call cududv(cumf, spp, 1, nc, nc, nl, 2, ktype, kbase, ktop, active, dt, ph, p, ue, ve, mfu, mfd, 0.5_jprb*mfu, 2*mfd, uu, ud, &
+    & vu, vd, pattern, tenu, tenv)
+  call put2('ue', ue); call put2('ve', ve); call put2('uu', uu); call put2('vu', vu); call put2('ud', ud)
+  call put2('vd', vd); call put2('tenu0', tenu0); call put2('tenv0', tenv0); call put2('tenu', tenu)
+  call put2('tenv', tenv)
   close(u)
 end program driver
