@@ -105,6 +105,8 @@ def first_layers(record):
 
 
 base = sys.argv[1]
+print("Correct means the integral over the two size distributions, divided by the air density. The intercepts are taken per m3 of air, "
+      "as sucldp.F90 gives them for snow.")
 failed = []
 numerical, checked = 0.0, 0
 
@@ -117,8 +119,8 @@ def check(ok, *what):
 for version in ("main", "48r1.1"):
     for precision, tolerance in ("double", 1e-12), ("single", 3e-5):
         print(f"\n## {version}, {precision} precision\n")
-        print("| Time step, s | State | Points where snow / ice collects rain | Air density, kg/m3 | Present code / integral "
-              "| Present code / integral / density^2 - 1, largest | With the change / integral - 1, largest "
+        print("| Time step, s | State | Points where snow / ice collects rain | Air density, kg/m3 | Present code / correct "
+              "| Present code / correct / density^2 - 1, largest | With the change / correct - 1, largest "
               "| Values compared where nothing is collected at or above the point; not bitwise equal "
               "| Rain at the surface, present / with the change, kg/m2 per day | Snow at the surface | "
               "Largest change of the temperature tendency, K per day |")
@@ -136,6 +138,8 @@ for version in ("main", "48r1.1"):
                 for k in old_r[case]:
                     for col in range(COLUMNS):
                         for kind in points:
+                            check((old_r[case][k][kind][col] == 0) == (new_r[case][k][kind][col] == 0), version, precision, step,
+                                  title, "collected in one build only", k, col)
                             for r, is_old in (old_r[case][k], True), (new_r[case][k], False):
                                 if r[kind][col] == 0:
                                     continue
@@ -178,13 +182,14 @@ for version in ("main", "48r1.1"):
                       f"| {surface[1][0]:.4g} / {surface[1][1]:.4g} | {warm:.3g} |")
                 if version == "main" and precision == "double" and case > 0:
                     share = {}
-                    for k, r in old_r[case].items():
+                    for k in old_r[case]:
                         for col in range(COLUMNS):
+                            r, x = old_r[case][k], new_r[case][k]
                             if r["by_snow"][col] != 0:
-                                both = r["by_snow"][col] + r["by_ice"][col]
-                                have = r["rain"][col] * r["cover"][col]
                                 key = (1 - col % 2, int(r["rho"][col] * 5))
-                                share.setdefault(key, []).append((both / have, both / have / r["rho"][col] ** 2))
+                                share.setdefault(key, []).append(tuple(
+                                    (y["by_snow"][col] + y["by_ice"][col]) / (y["rain"][col] * y["cover"][col]) for y in (r, x))
+                                    + (r["cover"][col],))
                     if case == 1:
                         tables = []
                     tables.append((step, title, share))
@@ -193,15 +198,17 @@ for version in ("main", "48r1.1"):
                 everything.extend(tables)
 
 print("\n## Collected rain as a share of the rain in the layer (main, double precision)\n")
-print("At each point the share before the program limits it, but at most 1; then the mean over the points. The last column counts "
-      "the points where either share is below 1, so that the limit does not hide the error.\n")
-print("| Time step, s | State | Rain and snow put in, g/kg | Air density, kg/m3 | Points | Present code | Correct | Not hidden |")
-print("|---:|---|---:|---:|---:|---:|---:|---:|")
+print("At each point the share before the program limits it, but at most 1; then the mean over the points. The amounts put in are "
+      "means over the grid box. The last column counts the points where either share is below 1, so that the limit does not hide "
+      "the error.\n")
+print("| Time step, s | State | Rain and snow put in, g/kg | Air density, kg/m3 | Points | Cover of rain and snow, median "
+      "| Present code | With the change | Not hidden |")
+print("|---:|---|---:|---:|---:|---:|---:|---:|---:|")
 for step, title, share in shares:
     for (low, b), x in sorted(share.items(), key=lambda e: (-e[0][0], e[0][1])):
-        now, right = (sum(min(1.0, y[i]) for y in x) / len(x) for i in (0, 1))
-        print(f"| {step} | {title} | {0.01 if low else 0.1} | {b / 5:.1f} to {(b + 1) / 5:.1f} | {len(x)} | {now:.2f} "
-              f"| {right:.2f} | {sum(min(y) < 1 for y in x)} |")
+        now, then = (sum(min(1.0, y[i]) for y in x) / len(x) for i in (0, 1))
+        print(f"| {step} | {title} | {0.01 if low else 0.1} | {b / 5:.1f} to {(b + 1) / 5:.1f} | {len(x)} "
+              f"| {sorted(y[2] for y in x)[len(x) // 2]:.2f} | {now:.2f} | {then:.2f} | {sum(min(y[:2]) < 1 for y in x)} |")
 print(f"\nThe formula for the integral against Simpson's rule at {checked} of the points: largest relative difference {numerical:.1e}.")
 check(checked > 0 and numerical < 1e-5, "Simpson", checked, numerical)
 if failed:
