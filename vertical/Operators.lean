@@ -1,7 +1,6 @@
 import Bjerknes.Column.LayerCoefficients
 import Bjerknes.Dynamics.SemiImplicitMatrix
-import Bjerknes.Numeric.Binary64
-import Bjerknes.Numeric.Bounds
+import Bjerknes.Numeric.Comparison
 
 /-!
 # Compare the vertical operators of OpenIFS with their definitions
@@ -22,38 +21,6 @@ pass or fail.
 
 open Bjerknes.Column Bjerknes.Dynamics Bjerknes.Numeric
 
-/-- Half the distance from 1 to the next binary64 number: the largest relative rounding error. -/
-def u : Float := 1.1102230246251565e-16
-
-/-- Estimates above this share of the largest value would let a wrong definition pass. -/
-def estimateLimit : Float := 1e-11
-
-structure Row where
-  routine : String
-  quantity : String
-  count : Nat := 0
-  /-- Largest error and largest estimate, relative to the largest value in the column. -/
-  error : Float := 0
-  estimate : Float := 0
-  /-- Largest ratio of an error to its estimate. -/
-  ratio : Float := 0
-
-abbrev Data := Std.HashMap (String × Nat × Nat) ℚ
-
-def read (path : System.FilePath) : IO Data := do
-  let mut out : Data := {}
-  for line in ← IO.FS.lines path do
-    let fail {β : Type} : IO β := throw (.userError s!"{path}: unexpected line: {line}")
-    match (line.split ' ').toStringList with
-    | [name, k, c, h] =>
-      let some k := k.toNat? | fail
-      let some c := c.toNat? | fail
-      let some v := parseHex h | fail
-      if out.contains (name, k, c) then fail
-      out := out.insert (name, k, c) v
-    | _ => fail
-  return out
-
 /-- Column of `SIB` for the divergence `D`, with the temperature change computed once. -/
 def siColumn (n : ℕ) (M : ℕ → ℕ → ℚ) (R κ Tr pr : ℚ) (r dp p D : ℕ → ℚ) : Array ℚ :=
   let T := table n (siTemperature n M κ Tr r dp p D)
@@ -68,40 +35,16 @@ theorem siColumn_eq (n : ℕ) (M : ℕ → ℕ → ℚ) (R κ Tr pr : ℚ) (r dp
   rfl
 
 def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit := do
-  let d ← read path
+  let d ← readData path
   let fail {β : Type} (m : String) : IO β := throw (.userError s!"{path}: {m}")
   let mut n := 0
   while d.contains ("rdetah", n + 1, 0) do n := n + 1
   if n == 0 then fail "no layers"
-  -- `count` values of a quantity, from Fortran index `first` on.
-  let values (name : String) (c first count : ℕ) : IO (Array ℚ) :=
-    (Array.range count).mapM fun i => match d[(name, first + i, c)]? with
-      | some v => pure v
-      | none => fail s!"missing: {name} {first + i} {c}"
+  let values := d.values path
+  let check := check rows path
   let one (name : String) (c : ℕ) : IO ℚ := return (← values name c 1 1)[0]!
   let fn (a : Array ℚ) (i : ℕ) : ℚ := a[i]!
   let abs (x : ℚ) : Float := (toFloat x).abs
-  let check (routine quantity : String) (got want : Array ℚ) (estimate : ℕ → Float) : IO Unit := do
-    unless got.size == want.size do fail s!"{quantity}: wrong number of values"
-    let size := (want.map abs).foldl max 0
-    let mut w : Row := { routine, quantity }
-    for i in [0:want.size] do
-      let error := abs (got[i]! - want[i]!)
-      let e := estimate i
-      unless error ≤ e do
-        fail s!"{routine}, {quantity} {i}: error {short error}, estimate {short e}"
-      unless e ≤ estimateLimit * size do
-        fail s!"{routine}, {quantity} {i}: estimate {short e} is too large to test {short size}"
-      -- Where the estimate is zero, so is the error.
-      let ratio := if e == 0 then 0 else error / e
-      w := { w with
-        count := w.count + 1, error := max w.error (error / size)
-        estimate := max w.estimate (e / size), ratio := max w.ratio ratio }
-    rows.modify fun a => match a.findIdx? fun v => v.routine == routine && v.quantity == quantity with
-      | none => a.push w
-      | some j => a.modify j fun v => { v with
-          count := v.count + w.count, error := max v.error w.error
-          estimate := max v.estimate w.estimate, ratio := max v.ratio w.ratio }
 
   -- Columns 1 and `n + 2` of the Fortran matrix belong to the two ends.
   let columns ← (Array.range n).mapM fun j => values "matrix" (j + 1) 1 (n + 1)
@@ -216,16 +159,4 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
     check "SUBMAT" "`SIB`" (← values "si_b" (j + 1) 1 n) (siColumn n M R κ Tr pr r dp p D)
       fun k => (2 * N + 12) * u * (s k + s n + q)
 
-def main (args : List String) : IO UInt32 := do
-  if args.isEmpty then
-    IO.eprintln "no files given"
-    return 1
-  let rows ← IO.mkRef #[]
-  for a in args do compareFile rows a
-  IO.println s!"{args.length} files, all errors within the rounding estimate.\n"
-  IO.println "| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |"
-  IO.println "|---|---|---|---|---|---|"
-  for w in ← rows.get do
-    IO.println s!"| `{w.routine}` | {w.quantity} | {w.count} | {short w.error} | {short w.estimate} | \
-      {short w.ratio} |"
-  return 0
+def main : List String → IO UInt32 := compareAll compareFile
