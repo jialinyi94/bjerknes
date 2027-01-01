@@ -16,14 +16,15 @@ temperature of a column, with the defaults `RMFSOLTQ = 1`, `RMFSOLRHS = 0` and `
 …, n - 1` from the one above the top of the cloud (`KCTOP - 1`) down to the ground, and level `k` is the upper
 boundary of layer `k`.
 
-Draughts carry water up or down, and the air around them sinks or rises to make up for it. At level `k` the program
-takes the humidity of this air from the layer above, after the step. So each layer has one equation, in which only the
-layer above also occurs, and the program solves them from the top down (`new`).
+Draughts carry water up or down, and the air around them sinks or rises to make up for it. For the humidity of this
+air at level `k`, the program takes that of the layer above after the step, plus the difference between the level and
+that layer before it. The difference is a part of `carried`. So each layer has one equation, in which only the layer
+above also occurs, and the program solves them from the top down (`new`).
 * `new_eq`: **the solution changes each layer by what crosses its two boundaries, less what leaves the vapour in it.**
 * `column_new`: **so the column loses exactly what leaves the vapour in its layers.** The implicit solution loses
   nothing.
-* `column_precip`: **this is the cloud water and snow that the draughts hand over, and the precipitation at the
-  ground.**
+* `column_precip`: **this is the cloud water, rain and snow that the draughts hand over, and the convective
+  precipitation at the ground.** That the cloud scheme receives the same amount is not treated.
 * `new_nonneg`: **if the net mass flux is nowhere downward and no right-hand side is negative, no new value is
   negative.** With a downward net flux this can fail, see the examples. `CUFLXN` scales the downdraught to at most 98
   % of the updraught, apart from a tiny tolerance. `CUMASTRN` can change it once more at its top, and that the
@@ -31,8 +32,9 @@ layer above also occurs, and the program solves them from the top down (`new`).
 
 That the right-hand sides are not negative is assumed, not proved. The temperature has equations of the same form:
 with `cp * T` for the humidity, static energy for the carried water, and the heating, negative, for the loss. The
-program adds `1e-35` to each divisor, which is left out here. In the lowest layer it subtracts only the precipitation;
-we read from the code that the draughts hand over nothing there. How the draughts are computed is not treated.
+program adds `1e-35` to each divisor, and sets precipitation up to `1e-12` kg per m² and s to zero; both are left out
+here. In the lowest layer it subtracts only the precipitation; we read from the code that the draughts hand over
+nothing there. How the draughts are computed is not treated.
 -/
 
 @[expose] public section
@@ -49,12 +51,12 @@ structure ConvectionColumn (K : Type*) where
   mass : ℕ → K
   /-- Net upward mass flux of the draughts at a level, `PMFU + PMFD`. -/
   flux : ℕ → K
-  /-- The upward flux of `q` at a level without the part `flux k * new (k - 1)`: `ZMFUQ + ZMFDQ + PMFUL`, as they are after
-  section 2.0 of `CUDTDQN`. -/
+  /-- The upward flux of `q` at a level without the part `flux k * new (k - 1)`: `ZMFUQ + ZMFDQ + PMFUL`, as they are
+  after section 2.0 of `CUDTDQN`. -/
   carried : ℕ → K
   /-- What leaves `q` in a layer per area and time, `PLUDE + PDMFUP + PSNDE(1) + PSNDE(2)`. -/
   loss : ℕ → K
-  /-- The value before the step, `PQEN`. -/
+  /-- The value before convection, `PQEN`. -/
   old : ℕ → K
 
 namespace ConvectionColumn
@@ -72,7 +74,7 @@ def new : ℕ → K
   | 0 => c.rhs dt 0 / c.diag dt 0
   | k + 1 => (c.rhs dt (k + 1) + dt / c.mass (k + 1) * c.flux (k + 1) * new k) / c.diag dt (k + 1)
 
-/-- The upward flux of `q` at a level, with the value after the step in the air around the draughts. -/
+/-- The upward flux of `q` at a level, with the part that depends on the values after the step. -/
 def total : ℕ → K
   | 0 => c.carried 0
   | k + 1 => c.carried (k + 1) - c.flux (k + 1) * c.new dt k
@@ -83,9 +85,7 @@ variable {c dt}
 theorem new_eq {k : ℕ} (hm : c.mass k ≠ 0) (hd : c.diag dt k ≠ 0) :
     c.mass k * (c.new dt k - c.old k) = dt * (c.total dt (k + 1) - c.total dt k - c.loss k) := by
   have key : c.new dt k * c.diag dt k = c.rhs dt k + dt / c.mass k * (c.carried k - c.total dt k) := by
-    cases k with
-    | zero => rw [new, div_mul_cancel₀ _ hd, total]; ring
-    | succ k => rw [new, div_mul_cancel₀ _ hd, total]; ring
+    cases k <;> rw [new, div_mul_cancel₀ _ hd, total] <;> ring
   rw [diag, rhs] at key
   rw [total]
   field_simp at key
@@ -102,7 +102,8 @@ theorem column_new {n : ℕ} (hm : ∀ k < n, c.mass k ≠ 0) (hd : ∀ k < n, c
   ring
 
 /-- **The column loses what the draughts hand over and what falls on the ground.** `given` is
-`PLUDE + PSNDE(1) + PSNDE(2)`, and `rain` is the precipitation at a level, `PMFLXR + PMFLXS`. Its differences are `PDMFUP`. -/
+`PLUDE + PSNDE(1) + PSNDE(2)`, and `rain` is the convective precipitation at a level,
+`PMFLXR + PMFLXS`. Its differences are `PDMFUP`. -/
 theorem column_precip {n : ℕ} {given rain : ℕ → K} (hm : ∀ k < n, c.mass k ≠ 0) (hd : ∀ k < n, c.diag dt k ≠ 0)
     (htop : c.carried 0 = 0) (hground : c.carried n = 0) (hflux : c.flux n = 0) (hrain : rain 0 = 0)
     (hloss : ∀ k < n, c.loss k = given k + (rain (k + 1) - rain k)) :

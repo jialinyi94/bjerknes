@@ -30,7 +30,6 @@ example : moist.new 1 0 = 1 ∧ moist.new 1 1 = 2 := by
 example : ∑ k ∈ range 2, moist.mass k * (moist.new 1 k - moist.old k) = -(1 * ∑ k ∈ range 2, moist.loss k) := by
   refine ConvectionColumn.column_new (fun k _ => by norm_num [moist]) (fun k hk => ?_) (by norm_num [moist])
     (by norm_num [moist]) (by norm_num [moist])
-  have := mem_range.1 (mem_range.2 hk)
   interval_cases k <;> norm_num [ConvectionColumn.diag, moist]
 /-- Of the 1/2 that leaves the vapour, 1/4 goes to the cloud and 1/4 falls on the ground. -/
 example : ∑ k ∈ range 2, moist.mass k * (moist.new 1 k - moist.old k) = -(1 * (1 / 4 + 1 / 4)) := by
