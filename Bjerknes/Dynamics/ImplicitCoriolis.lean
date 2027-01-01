@@ -20,13 +20,13 @@ zonal wavenumber `m` and truncation `N` the equations are, in every layer,
 
 * `sum_coupling_symm`: with the weights `1 / (n (n + 1))` of kinetic energy, the coupling is symmetric.
   It enters the two equations with opposite signs, so it does no work.
-* `energy_le`: so the solution has no more energy than the right-hand side.
+* `energy_le`: so the solution has no more wind energy than the right-hand side.
 * `existsUnique_solution`: and the system has exactly one solution.
 * `solves_iff`: the program is right to remove the vorticity first, solve for the divergence alone and
   then compute the vorticity.
 
-The theorems need only that `B` has a form that is not negative. They do not need its eigenvalues, and
-they hold for every time step.
+The theorems need positive layer weights, `c n ≤ 0`, and that the form of `B` in these weights is not
+negative. They do not need the eigenvalues of `B`, and they hold for every time step.
 
 ## Conventions
 
@@ -145,8 +145,9 @@ theorem re_form_nonneg {W : ι → ℝ} {B : Matrix ι ι ℝ}
 
 variable {f : ℝ} {m N : ℕ} {c : ℕ → ℝ} {B : Matrix ι ι ℝ} {W : ι → ℝ} {RZ RD Z D : ℕ → ι → ℂ}
 
-/-- **The implicit step does not add energy**: the solution has at most the energy of the right-hand
-side. -/
+/-- **The solve does not add wind energy**: the solution has at most the wind energy of the right-hand
+side. The right-hand side already contains the pressure gradient of the known temperature, so this does
+not bound the wind by the wind before the step. -/
 theorem energy_le (hW : ∀ k, 0 ≤ W k) (hc : ∀ n, c n ≤ 0)
     (hB : ∀ x : ι → ℝ, 0 ≤ ∑ k, W k * x k * B.mulVec x k) (h : Solves f m N c B RZ RD Z D) :
     windEnergy m N W Z D ≤ windEnergy m N W RZ RD := by
