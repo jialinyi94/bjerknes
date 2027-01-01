@@ -8,16 +8,19 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 `SUVERTFEB` (`arpifs/setup/`, CY48R1.1) builds the integral operator as a product of four matrices:
 evaluation of the output basis, inverse of the mass matrix, load matrix, inverse of the fit matrix.
-This file writes that product for any basis functions.
+This file writes that product for any continuous basis functions, with the default settings listed in
+`Bjerknes.Column.TwoLevels`. Functions are on the whole line; a spline is continued beyond the column
+by its end polynomials.
 
 * `operatorMatrix_mulVec`: if the two inverted matrices are invertible, the product fits the data,
   integrates the fit from the top, projects the integral and evaluates the result. This links the
   matrix to `IsProjection`, which `Bjerknes.Column.OperatorExactness` is about.
 * `isUnit_det_massMatrix`: the mass matrix is invertible when the output basis is linearly independent
   on the column.
-* `operatorMatrix_const`: constant data are integrated exactly.
-* `operatorMatrix_changeBasis`: another basis of the same spaces gives the same matrix. So B-splines
-  can be replaced by functions that are easier to handle.
+* `operatorMatrix_const`: constant data are integrated exactly, if both matrices are invertible, the
+  input functions span the constants and the output functions span `η`.
+* `operatorMatrix_eq_of_span_eq`: for the same data and output points, another basis of the same spaces
+  gives the same matrix. So B-splines can be replaced by functions that are easier to handle.
 
 Which spaces OpenIFS uses, and whether its fit matrix is invertible, is not part of this file. The
 program inverts both matrices in floating point.
@@ -189,7 +192,7 @@ theorem operatorMatrix_mulVec (hl : ∀ i c, l i (combination φ c) = ∑ j, c j
       of_apply, mul_comm]
 
 /-- **Constant data.** If the input basis contains the constants and the output basis contains `η`, the
-matrix turns the data of the constant `a` into `a` times the height `p k`, exactly. -/
+matrix turns the data of the constant `a` into `a` times the coordinate `p k`, exactly. -/
 theorem operatorMatrix_const (hl : ∀ i c, l i (combination φ c) = ∑ j, c j * l i (φ j))
     (hφ : ∀ i, Continuous (φ i)) (hψ : ∀ i, Continuous (ψ i)) (hG : IsUnit (fitMatrix l φ).det)
     (hA : IsUnit (massMatrix ψ).det) {c₁ : ι → ℝ} (h1 : combination φ c₁ = fun _ => 1)
@@ -216,7 +219,7 @@ theorem operatorMatrix_const (hl : ∀ i c, l i (combination φ c) = ∑ j, c j 
   rw [this]
   simp [mul_comm]
 
-/-- **The matrix depends only on the spaces.** `P` and `Q` express new bases in the old ones. -/
+/-- A change of basis by invertible matrices `P`, `Q` does not change the operator. -/
 theorem operatorMatrix_changeBasis (hl : ∀ i c, l i (combination φ c) = ∑ j, c j * l i (φ j))
     (hφ : ∀ i, Continuous (φ i)) (hψ : ∀ i, Continuous (ψ i)) {P Q : ι → ι → ℝ}
     (hP : IsUnit (of P).det) (hQ : IsUnit (of Q).det) :
@@ -270,5 +273,43 @@ theorem operatorMatrix_changeBasis (hl : ∀ i c, l i (combination φ c) = ∑ j
   simp only [operatorMatrix, e1, e2, e3, e4, Matrix.mul_inv_rev, Matrix.mul_assoc]
   rw [nonsing_inv_mul_cancel_left _ _ hQ, mul_nonsing_inv_cancel_left _ _ hQt,
     mul_nonsing_inv_cancel_left _ _ hPt]
+
+/-- Two bases of the same space differ by an invertible matrix. -/
+theorem exists_changeBasis {φ' : ι → ℝ → ℝ} (h : LinearIndependent ℝ φ)
+    (hs : Submodule.span ℝ (Set.range φ) = Submodule.span ℝ (Set.range φ')) :
+    ∃ P : ι → ι → ℝ, IsUnit (of P).det ∧ φ' = fun i => combination φ (P i) := by
+  have hm : ∀ i, ∃ c : ι → ℝ, ∑ j, c j • φ j = φ' i := fun i =>
+    (Submodule.mem_span_range_iff_exists_fun ℝ).1 (hs ▸ Submodule.subset_span ⟨i, rfl⟩)
+  have hm' : ∀ i, ∃ c : ι → ℝ, ∑ j, c j • φ' j = φ i := fun i =>
+    (Submodule.mem_span_range_iff_exists_fun ℝ).1 (hs ▸ Submodule.subset_span ⟨i, rfl⟩)
+  choose P hP using hm
+  choose R hR using hm'
+  refine ⟨P, ?_, ?_⟩
+  · have h1 : of R * of P = 1 := by
+      ext i k
+      have e : ∑ k, (of R * of P) i k • φ k = ∑ k, (1 : Matrix ι ι ℝ) i k • φ k := by
+        simp only [Matrix.mul_apply, of_apply, sum_smul, mul_smul, Matrix.one_apply, ite_smul,
+          one_smul, zero_smul, sum_ite_eq, mem_univ, ite_true]
+        rw [sum_comm]
+        simp only [← smul_sum, hP, hR]
+      exact sub_eq_zero.1 (Fintype.linearIndependent_iff.1 h
+        (fun k => (of R * of P) i k - (1 : Matrix ι ι ℝ) i k)
+        (by simp only [sub_smul, sum_sub_distrib, e, sub_self]) k)
+    exact (isUnit_iff_isUnit_det _).1 (IsUnit.of_mul_eq_one_right _ h1)
+  · funext i s
+    rw [← hP i]
+    simp [combination]
+
+/-- **The matrix depends on the basis functions only through the spaces they span.** -/
+theorem operatorMatrix_eq_of_span_eq {φ' ψ' : ι → ℝ → ℝ}
+    (hl : ∀ i c, l i (combination φ c) = ∑ j, c j * l i (φ j))
+    (hφ : ∀ i, Continuous (φ i)) (hψ : ∀ i, Continuous (ψ i)) (iφ : LinearIndependent ℝ φ)
+    (iψ : LinearIndependent ℝ ψ)
+    (sφ : Submodule.span ℝ (Set.range φ) = Submodule.span ℝ (Set.range φ'))
+    (sψ : Submodule.span ℝ (Set.range ψ) = Submodule.span ℝ (Set.range ψ')) :
+    operatorMatrix l φ' ψ' p = operatorMatrix l φ ψ p := by
+  obtain ⟨P, hP, rfl⟩ := exists_changeBasis iφ sφ
+  obtain ⟨Q, hQ, rfl⟩ := exists_changeBasis iψ sψ
+  exact operatorMatrix_changeBasis hl hφ hψ hP hQ
 
 end Bjerknes.Column

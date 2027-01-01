@@ -48,4 +48,23 @@ example : (operatorMatrix value one eta point *ᵥ fun _ => 3) 0 = 3 / 2 ∧
   simp only [value, mul_one] at h0 h1
   exact ⟨h0.trans (by norm_num [point]), h1.trans (by norm_num [point])⟩
 
+/-- Twice the basis functions span the same spaces and give the same matrix. -/
+example : operatorMatrix value (fun i s => 2 * one i s) (fun i s => 2 * eta i s) point
+    = operatorMatrix value one eta point := by
+  have ind {f : Fin 1 → ℝ → ℝ} (h : f 0 1 ≠ 0) : LinearIndependent ℝ f :=
+    Fintype.linearIndependent_iff.2 fun c hc i => by
+      have := congrFun hc 1
+      rw [Subsingleton.elim i 0]
+      simpa [h] using this
+  have span (f : Fin 1 → ℝ → ℝ) : Submodule.span ℝ (Set.range f)
+      = Submodule.span ℝ (Set.range fun i s => 2 * f i s) := by
+    have : (fun i s => 2 * f i s) = (2 : ℝ) • f := by
+      funext i s
+      simp
+    rw [this, Set.range_unique, Set.range_unique]
+    exact (Submodule.span_singleton_smul_eq (by norm_num) _).symm
+  exact operatorMatrix_eq_of_span_eq value_combination (fun _ => by unfold one; fun_prop)
+    (fun _ => by unfold eta; fun_prop) (ind (by norm_num [one])) (ind (by norm_num [eta])) (span _)
+    (span _)
+
 end BjerknesTest.SplineOperator
