@@ -59,12 +59,14 @@ jobs:
       - run: |
           cd "$RUNNER_TEMP/step" && ls -l
           python3 - <<'P'
-          import glob,struct
-          for f in glob.glob('*'):
-              b=open(f,'rb').read()
-              for o in range(0,8):
-                  n=(len(b)-o)//8
-                  v=struct.unpack_from('<%dd'%n,b,o)
-                  h=[(i*8+o,x) for i,x in enumerate(v) if 11.52<x<11.53]
-                  if h: print(f,len(b),o,len(h),h[:6])
+          import struct
+          b=open('srf0000000100.0001','rb').read()
+          print(len(b),b[:64].hex(' ',4))
+          for e in '<>':
+              for o in range(8):
+                  v=struct.unpack_from('%s%dd'%(e,(len(b)-o)//8),b,o)
+                  h=[(i*8+o,x) for i,x in enumerate(v) if 11.525<x<11.527]
+                  if h: print(e,o,len(h),h[:4])
+          n=(22*23)          # NSPEC2 for T21
+          print('sizes: SP3D',19*n*8,'x fields; SP2D',n*8)
           P
