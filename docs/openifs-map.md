@@ -64,9 +64,9 @@ Line counts include comments and declarations. Another 56 control routines (22,2
 
 ### Spectral transform
 
-- **Targets.** Going to grid points and back returns the same coefficients, in exact arithmetic. This rests on the orthogonality of the Legendre functions and on Gaussian quadrature being exact for the degrees that occur. Going from wind to vorticity and divergence and back is the identity for winds within the truncation. The transform preserves the quadratic norm. **Proved:** the functions of one order are orthonormal, and multiplication by the sine of latitude and the derivative couple only neighbouring degrees (`Bjerknes/Spectral/Legendre.lean`). `SUPOLF` computes these functions in each of its three branches (`Bjerknes/Spectral/LegendreProgram.lean`, which also says what is left out). **Still open:** the quadrature, the transforms, the wind and the norm.
+- **Targets.** Going to grid points and back returns the same coefficients, in exact arithmetic. This rests on the orthogonality of the Legendre functions and on Gaussian quadrature being exact for the degrees that occur. Going from wind to vorticity and divergence and back is the identity for winds within the truncation. The transform preserves the quadratic norm. **Proved:** the functions of one order are orthonormal, and multiplication by the sine of latitude and the derivative couple only neighbouring degrees (`Bjerknes/Spectral/Legendre.lean`). `SUPOLF` computes these functions in each of its three branches (`Bjerknes/Spectral/LegendreProgram.lean`, which also says what is left out). There is exactly one set of Gaussian latitudes for each number of rows `N`, and the weighted sum over them is exact for polynomials of degree below `2 N`. So the functions of one order are also orthonormal on the grid if the sum of their degrees is below `2 N` (`Bjerknes/Spectral/GaussianLatitudes.lean`). The cosine series with which `CPLEDN` evaluates the Legendre polynomial is that polynomial, its Newton step changes nothing exactly at the Gaussian latitudes, and its weight is the right one (`Bjerknes/Spectral/CosineSeries.lean`). **Still open:** the convergence of the Newton iteration (`GAWL`), the transforms, the wind and the norm.
 - **Comparison.** The transform library also exists as a separate public code (`ecmwf-ifs/ectrans`). Compare one wavenumber at a time, then a whole field at T21.
-- **Hardest.** A text search of Mathlib found Legendre polynomials only in shifted form. Associated Legendre functions are built here from their recurrence. Gaussian quadrature still has to be built.
+- **Hardest.** A text search of Mathlib found Legendre polynomials only in shifted form. Associated Legendre functions and Gaussian quadrature are built here from the recurrence.
 
 ### Semi-implicit solve
 
@@ -132,7 +132,7 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 | | Routines | Defined | Properties proved | Matched with Fortran |
 |---|---:|---:|---:|---:|
 | Step, dynamical core | 75 | 24 | 19 | 10 |
-| Setup operators | 28 | 14 | 13 | 2 |
+| Setup operators | 28 | 16 | 15 | 2 |
 | Step, physics | 170 | 0 | 0 | 0 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
@@ -141,7 +141,7 @@ The end point in step 6 has a known difficulty. Version 1 compares with interval
 - **Properties proved:** the targets of section 3 that concern this routine are proved or refuted.
 - **Matched:** the unmodified Fortran routine agrees with the definition within a stated rounding estimate, on the recorded cases. This is a test, not a proof.
 
-Version 1 covers a branch that is not the default, so it does not count; where nothing else covers the routine, the list marks it as `other branch`. `VERDISINT` counts as defined and matched for the two integrals that the step uses. `SUVERTFEB`, `SUVFE_MATRIX` and `SETGP2VFE` count for the matrix of these integrals in any basis, not for the derivative operators they can also build. `SUVFE_KNOT`, `SUVFE_BASIS`, `SUVFE_CPSPLINES` and `SUVFE_IMPLICITBC` count for the functions they represent with the default cubic splines. The sampling step that stores each of them as polynomials, and the positions of their maxima, which nothing uses, are not included. `SUPOLF` counts for its formulas in exact arithmetic: the scaling against underflow and the replacement of small results are not included. `SUVFE_OPER_SETUP` and `SUNH_VERTFESPLINE`, which only choose sizes, points and conditions, do not count, and neither does `SUVERT`, of which only the default levels are written. Every later pull request that changes a count updates this table, the list and the README.
+Version 1 covers a branch that is not the default, so it does not count; where nothing else covers the routine, the list marks it as `other branch`. `VERDISINT` counts as defined and matched for the two integrals that the step uses. `SUVERTFEB`, `SUVFE_MATRIX` and `SETGP2VFE` count for the matrix of these integrals in any basis, not for the derivative operators they can also build. `SUVFE_KNOT`, `SUVFE_BASIS`, `SUVFE_CPSPLINES` and `SUVFE_IMPLICITBC` count for the functions they represent with the default cubic splines. The sampling step that stores each of them as polynomials, and the positions of their maxima, which nothing uses, are not included. `SUPOLF` counts for its formulas in exact arithmetic: the scaling against underflow and the replacement of small results are not included. `SUGAW` counts for the latitudes and weights it is meant to return, and `GAWL` does not count: one step of its iteration is written, not the loop, and convergence is not proved. `SUVFE_OPER_SETUP` and `SUNH_VERTFESPLINE`, which only choose sizes, points and conditions, do not count, and neither does `SUVERT`, of which only the default levels are written. Every later pull request that changes a count updates this table, the list and the README.
 
 ## 6. Documents
 
