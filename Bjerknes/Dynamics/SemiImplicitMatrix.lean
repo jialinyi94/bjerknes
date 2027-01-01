@@ -17,8 +17,8 @@ them (`arpifs/adiab/`, CY48R1.1, branch `LVERTFE = .TRUE.`):
 
 `SUBMAT` composes them to the matrix `B` (`SIB`), here `siOperator`. The divergence after the step
 solves `D - c B D = known`, where `c ≤ 0` (`ZBDT2 * RLAPDI`) depends on the horizontal scale and is 0
-for the global mean. This leaves out the implicit Coriolis terms, which are on by default (`LIMPF`) and
-couple neighbouring wavenumbers.
+for the global mean. This leaves out the implicit Coriolis terms, which are on by default (`LIMPF`); see
+`ImplicitCoriolis`.
 
 * `siOperator_form`: with the weights of the vertical integral, `B` is a sum of squares plus what the
   energy conversion of the column leaves over.
