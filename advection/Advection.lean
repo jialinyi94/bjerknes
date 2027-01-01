@@ -1,3 +1,4 @@
+import Bjerknes.Advection.Search
 import Bjerknes.Advection.Weno
 import Bjerknes.Numeric.Comparison
 
@@ -6,9 +7,9 @@ import Bjerknes.Numeric.Comparison
 
 Usage: `lake env lean --run advection/Advection.lean FILE.out...`, for files written by `driver.F90`.
 
-This program finds the row, the points and the levels around each departure point by itself, and compares them with the
-indices of `LASCAW`. Then it evaluates the definitions in `Bjerknes/Advection` on rational numbers, without rounding,
-from the positions, the grid and the fields that the Fortran read. It chooses between four and six levels and sets the
+This program evaluates the definitions in `Bjerknes/Advection` on rational numbers, without rounding, from the
+positions, the grid and the fields that the Fortran read. This includes the search for the row, the points and the
+levels around each departure point, with 30 digits of `π`. The program chooses between four and six levels and sets the
 power as `LASCAW` and `LAITRI_WENO` do. The strength of the filter contains an exponential function, so it is computed
 here to 40 digits instead of with `levelStrength`.
 
@@ -32,6 +33,9 @@ def expNeg (y : ℚ) : ℚ := Id.run do
 /-- `filterStrength` of `VerticalWeights.lean`, for pressures of at least 1 Pa. -/
 def strength (p : ℚ) : ℚ := 5 / 1000 * (1 / 10 + (1 - 1 / 10) * 1 / (1 + expNeg ((p - 1) / 300) * 10000))
 
+/-- To 30 digits. -/
+def π : ℚ := 3141592653589793238462643383280 / 10 ^ 30
+
 def abs' (x : ℚ) : Float := (toFloat x).abs
 def maxAbs (a : Array ℚ) : Float := a.foldl (fun m x => max m (abs' x)) 0
 /-- The sum of the absolute values of the four weights. -/
@@ -48,7 +52,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let fail {β : Type} (m : String) : IO β := throw (.userError s!"{path}: {m}")
   let d ← readData path
   let nat (q : ℚ) : ℕ := q.num.toNat
-  let sizes ← d.values path "sizes" 0 0 4
+  let sizes ← d.values path "sizes" 0 0 5
   let n := nat sizes[0]!
   let np := nat sizes[1]!
   let special := nat sizes[2]!
@@ -57,6 +61,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   let density ← d.values path "density" 0 0 14
   let start ← d.values path "start" 0 0 14
   let eta ← d.values path "eta" 0 0 (n + 2)
+  let half ← d.values path "half" 0 0 (n + 1)
   let bHalf ← d.values path "b_half" 0 0 (n + 1)
   let standard ← d.values path "standard" 0 1 n
   let mut t := #[]
@@ -71,6 +76,17 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   -- The number of levels of constant pressure at the top, as the program counts them.
   let flat (k : ℕ) : ℕ := if ((Array.range (k + 1)).all fun i => bHalf[i]! == 0) then 1 else 0
   let strengths := (Array.range n).map fun i => strength standard[i]! * ((flat i + flat (i + 1) : ℕ) : ℚ)
+
+  -- The table of `SUVSLETA` for the search in the vertical.
+  let steps := tableSize ((Array.range n).foldl (fun m i => min m (half[i + 1]! - half[i]!)) 1)
+  unless steps = nat sizes[4]! do fail "size of the table"
+  let c := (eta[n + 1]! - eta[0]!) / steps
+  -- This is `levelTable`, with the earlier entries kept.
+  let mut table := #[advance c (eta[·]!) n 0 1]
+  for j in [1:steps + 1] do table := table.push (advance c (eta[·]!) n j table[j - 1]!)
+  check rows path "SUVSLETA" "table of levels" (← d.values path "table" 0 0 (steps + 1)) (table.map fun k : ℕ => (k : ℚ))
+    (fun _ => 0)
+  let scale : ℚ := (4 * 8 + 2) / (4 * π)
 
   let mut out : Std.HashMap (String × ℕ) Column := {}
   let mut order : Array (String × String × String × ℕ) := #[]
@@ -97,12 +113,11 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
     let l := lon[s]!
     let η := level[s]!
     let arrival := s / np + 1
-    -- The last row at or north of the point, and the last of the levels 1 to n - 1 above it (or the first level).
-    let some row := (Array.range 14).findIdx? fun j => lat[j]! < θ | fail "point south of the grid"
-    let first := row - 2
-    let some below := (Array.range (n + 1)).findIdx? fun k => k ≥ 2 && (η ≤ eta[k]! || k == n) | fail "no level"
-    let lev := below - 2
-    let index := fun j : Fin 4 => (l * density[first + j]!).floor.toNat
+    -- The arrays start with row -2.
+    let first := (rowBefore scale (π / 2) (fun j => lat[(j + 2).toNat]!) θ + 1).toNat
+    let above := levelBefore c (eta[·]!) n (table[·]!) η
+    let lev := above - 1
+    let index := fun j : Fin 4 => (column density[first + j]! l).toNat
     let la := fun j : Fin 4 => lat[first + j]!
     let w := pointWeights la (fun j => (index j : ℚ) / density[first + j]!) (fun j => 1 / density[first + j]!) θ l
     let pos := fun j : Fin 4 => nat start[first + j]! + index j + 1
@@ -111,8 +126,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
       let a := (Array.range 16).map fun i => (f[k]!)[nat start[first + i / 4]! + index (Fin.ofNat 4 (i / 4)) + i % 4]!
       fun j i => a[4 * j.val + i.val]!
     let inner := 2 ≤ lev ∧ lev + 4 ≤ n
-    let up := if lev ≥ 2 then lev - 1 else 1
-    let down := min (n - 3) (lev + 1)
+    let up := upperStart above
+    let down := lowerStart n above
     let noweno : ℤ := ((down : ℤ) - lev - 1) + ((up : ℤ) - lev + 1)
     let etaQ := fun k => eta[k]!
     out := put out "klev" 0 lev 0
@@ -206,5 +221,11 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
     -- With power two the weights react strongly to rounding errors where the values vary little.
     check rows path routine quantity got c.want (fun k => c.estimate[k]!)
       (limit := if routine == "LAITRI_WENO" then 1e-9 else 1e-11)
+  -- The branch of `LASCAW` for the trajectory gives the same numbers.
+  for (routine, quantity, name, i) in order do
+    if ["klev", "l0", "dlat", "dlo", "dver"].contains name then
+      let some c := out[(name, i)]? | fail "missing column"
+      check rows path routine (quantity ++ ", trajectory") (← d.values path (name ++ "_101") i 0 m) c.want
+        (fun k => c.estimate[k]!)
 
 def main : List String → IO UInt32 := compareAll compareFile

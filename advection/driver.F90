@@ -191,21 +191,17 @@ program driver
 
   ! Case 106 of larcina.F90, one set of weights, no variation of it. KHOR is 0, so that LH0 points to the arrival level
   ! of a field with many levels. LDSLHDHEAT has no effect without LSLHD.
-  call lascaw(vsplip, sl, .false., dyna, np, 1_jpim, 1_jpim, np, n, 0_jpim, start, 106_jpim, 0_jpim, 3_jpim, 0_jpim, &
-    & .false., .false., .false., .false., .false., .false., .false., .false., 0_jpim, r4jp, pi / 2, density, lat, &
-    & hslmer%ripi, unused_sld, unused_sldw, unused_sldw, lon_d, lat_d, lev_d, g%yrveta%vetaf, vsleta%nvautf, &
-    & vsleta%vcuico, vsleta%vsld, vsleta%vsldw, vsleta%vslvf, vsleta%gamma_weno, vsleta%nrlevx, vsleta%vrlevx, &
-    & zero, zero, zero, zero, zero, zero, zero, dlat, dlamad, cla, clasld, claslt, clamad, dlo, dlomad, clo, closld, &
-    & closlt, clomad, l0, lh0, lev, noweno, cw, dver, dvermad, vintw, vintwsld, vintwslt, vintwslvf, vintwmad, vintws, &
-    & vderw, hvw)
+  call search(106_jpim)
 
   call show('lat', 0, lat)
   call show('density', 0, density)
   call show('start', 0, real(start, jprb))
   call show('eta', 0, g%yrveta%vetaf)
+  call show('half', 0, g%yrveta%vetah)
+  call show('table', 0, real(vsleta%nvautf, jprb))
   call show('b_half', 0, g%yrvab%vbh)
   call show('standard', 1, g%yrsta%stpre)
-  call show('sizes', 0, real([n, np, dyn%nlev_zalpha, nb], jprb))
+  call show('sizes', 0, real([n, np, dyn%nlev_zalpha, nb, vsleta%nrlevx], jprb))
   do k = 0, n + 1
     call show('t', 1, t(:, k), k)
     call show('q', 1, q(:, k), k)
@@ -257,7 +253,34 @@ program driver
     & pack(q, .true.), x, palpha=0.0_jprb)
   call points('weno_q', x)
 
+  ! Case 101, which larcina.F90 uses for the wind of the trajectory, has its own copy of the search.
+  lev = -1
+  l0 = -1
+  dlat = -1.0_jprb
+  dlo = -1.0_jprb
+  dver = -1.0_jprb
+  call search(101_jpim)
+  call points('klev_101', real(lev, jprb))
+  call points('dlat_101', dlat)
+  call points('dver_101', dver)
+  do j = 0, 3
+    call points('l0_101', real(l0(:, :, j), jprb), j)
+    call points('dlo_101', dlo(:, :, j), j)
+  end do
+
 contains
+
+  ! LASCAW for all departure points.
+  subroutine search(branch)
+    integer(kind=jpim), intent(in) :: branch
+    call lascaw(vsplip, sl, .false., dyna, np, 1_jpim, 1_jpim, np, n, 0_jpim, start, branch, 0_jpim, 3_jpim, 0_jpim, &
+      & .false., .false., .false., .false., .false., .false., .false., .false., 0_jpim, r4jp, pi / 2, density, lat, &
+      & hslmer%ripi, unused_sld, unused_sldw, unused_sldw, lon_d, lat_d, lev_d, g%yrveta%vetaf, vsleta%nvautf, &
+      & vsleta%vcuico, vsleta%vsld, vsleta%vsldw, vsleta%vslvf, vsleta%gamma_weno, vsleta%nrlevx, vsleta%vrlevx, &
+      & zero, zero, zero, zero, zero, zero, zero, dlat, dlamad, cla, clasld, claslt, clamad, dlo, dlomad, clo, closld, &
+      & closlt, clomad, l0, lh0, lev, noweno, cw, dver, dvermad, vintw, vintwsld, vintwslt, vintwslvf, vintwmad, vintws, &
+      & vderw, hvw)
+  end subroutine search
 
   ! Lehmer's generator with modulus 2^31 - 1: numbers between 0 and 1.
   real(kind=jprb) function random()
