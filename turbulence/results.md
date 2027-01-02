@@ -85,3 +85,31 @@ Errors and estimates are divided by the largest value in the column. The run fai
 We put 77 deliberate errors into the program for the comparison. It rejects 71 of them. One of the other six is the missing `1e-10` in the search for the height, which is less than the estimate of the rounding error. The other five do not change the result for these columns. At the top of the mixed layer the last formula replaces the one before. The test that the top is not at the lowest levels follows from the level. Where there is a mixed layer the flux of buoyancy always goes up, so a test of its sign and a lower limit are idle. And 10 m in place of 0 for a height that is not found gives the same mixing length.
 
 **What it does not show.** The columns are not states of the atmosphere. `VDFHGHTN`, which finds the top of the mixed layer, and the scheme for the ground were not run. The lowest level, which belongs to the scheme for the ground, is not compared. The upper limit never acts in a mixed layer, and the least values that keep the program from dividing by zero (`ZEPSILON`) never act.
+
+## `VDFDIFH`
+
+- **Fortran:** `vdfdifh.F90` from the same commit, unmodified, double precision, same compiler.
+- **Lean:** [Heat.lean](Heat.lean) repeats the formulas of `Bjerknes/Physics/HeatDiffusion.lean` with 200 binary digits after the point. Nothing proves that it repeats them correctly. What the program adds to the fluxes for the snow, and the rate of the skin temperature, are written in `Heat.lean` only.
+- **Columns:** 160 made-up columns with 60 levels and nine kinds of surface, for steps of 900 s and 3600 s. In 78 of them updraughts carry mass, in 20 up to the highest layer and in the others through at most 30 layers, and at most as much as the limit in `VDFHGHTN` allows. The strength of mixing is random between 0.0001 and 10 kg/(m² s).
+- **Ground:** a stand-in takes the place of the surface scheme `SURFSEB`. It computes the fluxes from the value that the lowest layer would have without them, and then the value of this layer with the linear relation that `VDFDIFH` gives to it.
+- **Options:** the defaults, so no snow in several layers (`LESNML`) and no given fluxes at the ground (`LDFLUX1D`).
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `VDFDIFH` | static energy for the longer step | 9600 | 3.94e-13 | 9.08e-11 | 2.01e-1 |
+| `VDFDIFH` | rate of static energy | 9600 | 6.91e-12 | 4.13e-10 | 2.01e-1 |
+| `VDFDIFH` | flux of heat into the ground | 1440 | 9.63e-13 | 2.00e-10 | 1.82e-1 |
+| `VDFDIFH` | rate of the skin temperature | 1440 | 9.57e-13 | 2.00e-10 | 3.81e-1 |
+| `VDFDIFH` | water for the longer step | 9600 | 2.77e-14 | 4.18e-12 | 1.99e-1 |
+| `VDFDIFH` | rate of water | 9600 | 8.08e-14 | 4.04e-12 | 1.98e-1 |
+| `VDFDIFH` | flux of water into the ground | 1440 | 4.95e-14 | 2.88e-12 | 2.61e-1 |
+| `VDFDIFH` | the same without stress of the plants | 1440 | 8.30e-14 | 4.75e-12 | 2.45e-1 |
+| `VDFDIFH` | flux of latent heat | 1440 | 4.95e-14 | 2.88e-12 | 2.02e-1 |
+
+Errors and estimates are divided by the largest value in the column. The rate of static energy is a small difference of large numbers, so its estimate is larger.
+
+The water for the longer step is negative somewhere in 7 columns, and the water after the step in 6. In two of the 7 the made-up flux into the ground takes more water than the lowest layer has; one of these has no updraughts. In the other five the updraughts are the reason. In all these columns neighbouring layers differ much more than in the atmosphere, so this does not say that it happens in the model.
+
+We put 36 deliberate errors into the program for the comparison, such as a missing term, a wrong index or a wrong sign. It rejects each of them.
+
+**What it does not show.** The columns are not states of the atmosphere. The surface scheme was not run, so its energy balance and its skin temperature are not tested, and neither are fluxes that depend on the new value of the lowest layer. `RVTMP2` is zero by default, so the heat that the vapour from snow carries is zero here too.
