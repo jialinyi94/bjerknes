@@ -182,7 +182,7 @@ VDFHGHTN	step	turbulence	arpifs/phys_ec/vdfhghtn.F90	433	Boundary-layer height a
 VDFEXCU	step	turbulence	arpifs/phys_ec/vdfexcu.F90	571	Exchange coefficients between levels	yes	yes	yes
 VDFTOFDC	step	turbulence	arpifs/phys_ec/vdftofdc.F90	169	Drag of small-scale orography	yes	yes	yes
 VDFDIFM	step	turbulence	arpifs/phys_ec/vdfdifm.F90	301	Implicit diffusion of momentum	yes	yes	yes
-VDFDIFH	step	turbulence	arpifs/phys_ec/vdfdifh.F90	581	Implicit diffusion of heat and moisture	no	no	no
+VDFDIFH	step	turbulence	arpifs/phys_ec/vdfdifh.F90	581	Implicit diffusion of heat and moisture	yes	yes	yes
 VDFINCR	step	turbulence	arpifs/phys_ec/vdfincr.F90	231	Tendencies, fluxes and dissipation	yes	yes	yes
 CUCALLN	step	convection	arpifs/phys_ec/cucalln.F90	496	Input and output of the convection scheme	yes	yes	yes
 CUMASTRN	step	convection	arpifs/phys_ec/cumastrn.F90	1574	Mass-flux convection, main routine	yes	yes	yes

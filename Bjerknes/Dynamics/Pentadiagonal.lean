@@ -12,6 +12,8 @@ elimination from small to large `n`, without exchanging rows, and then goes back
 
 * `elimination_solves`: this solves any tridiagonal system whose pivots are not zero.
 * `elimination_unique`: and no other vector does.
+* `elimination_nonneg`: a right-hand side that is not negative gives a solution that is not negative, if the signs are
+  those of a diffusion.
 * `one_le_re_pivot`: if the eigenvalue is not negative, every pivot has real part at least 1. So, in
   exact arithmetic, the program never divides by zero.
 * `simplico_solves`: the result satisfies the coupled equations of this mode.
@@ -141,6 +143,31 @@ theorem elimination_unique (h : ∀ j ≤ L, pivot sub diag sup j ≠ 0) {x : �
   | succ k ih =>
     have hl : j < L := by omega
     rw [h₁ j hj, elimination_of_lt hl, ite_eq_left hl, ih (by omega) (by omega)]
+
+/-- **If the pivots are positive and no number beside the diagonal is, a right-hand side that is not negative gives a
+solution that is not negative.** -/
+theorem elimination_nonneg [LinearOrder K] [IsStrictOrderedRing K] (h : ∀ j ≤ L, 0 < pivot sub diag sup j)
+    (hsub : ∀ j ≤ L, sub j ≤ 0) (hsup : ∀ j ≤ L, sup j ≤ 0) (hy : ∀ j ≤ L, 0 ≤ y j) {j : ℕ} (hj : j ≤ L) :
+    0 ≤ elimination sub diag sup y L j := by
+  have hf : ∀ j ≤ L, 0 ≤ forward sub diag sup y j := by
+    intro j
+    induction j with
+    | zero => exact fun hj => div_nonneg (hy 0 hj) (h 0 hj).le
+    | succ j ih =>
+      intro hj
+      have := mul_nonneg (neg_nonneg.2 (hsub _ hj)) (ih (by omega))
+      exact div_nonneg (by linarith [hy _ hj]) (h _ hj).le
+  induction hk : L - j generalizing j with
+  | zero =>
+    obtain rfl : j = L := by omega
+    rw [elimination_last]
+    exact hf j hj
+  | succ k ih =>
+    have := mul_nonneg (div_nonneg (neg_nonneg.2 (hsup j hj)) (h j hj).le)
+      (ih (show j + 1 ≤ L by omega) (by omega))
+    rw [elimination_of_lt (by omega)]
+    rw [neg_div] at this
+    linarith [hf j hj]
 
 end Elimination
 

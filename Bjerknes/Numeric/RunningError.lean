@@ -73,6 +73,19 @@ def anyPower (a : Approx) (b : ℚ) : Approx :=
   let y := Fix.exp (log * dec b)
   round y (1.25 * (toFloat b).abs * size y * a.err / size a.val) 4
 
+/-- The solution of a tridiagonal system by elimination from the top down. -/
+def tridiagonal (layers : ℕ) (sub diag sup y : ℕ → Approx) : Array Approx := Id.run do
+  let mut (pivots, values) := (#[diag 0], #[y 0 / diag 0])
+  for k in List.range' 1 (layers - 1) do
+    let pivot := diag k - sub k * (sup (k - 1) / pivots[k - 1]!)
+    values := values.push ((y k - sub k * values[k - 1]!) / pivot)
+    pivots := pivots.push pivot
+  let mut x := values
+  for i in List.range' 1 (layers - 1) do
+    let k := layers - 1 - i
+    x := x.set! k (values[k]! - sup k / pivots[k]! * x[k + 1]!)
+  return x
+
 /-! ### Formulas of the convection scheme -/
 
 /-- `liquidPart` of `Saturation.lean`. Above 0 °C the Fortran gives exactly 1, with a mix down to -38 °C or -23 °C, and

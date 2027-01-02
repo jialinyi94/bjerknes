@@ -64,6 +64,7 @@ public import Bjerknes.Physics.Coupling
 public import Bjerknes.Physics.DetrainmentCorrection
 public import Bjerknes.Physics.Downdraught
 public import Bjerknes.Physics.HalfLevels
+public import Bjerknes.Physics.HeatDiffusion
 public import Bjerknes.Physics.HumidityBorrowing
 public import Bjerknes.Physics.MeltingFreezing
 public import Bjerknes.Physics.MixingStrength

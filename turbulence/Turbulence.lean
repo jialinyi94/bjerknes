@@ -14,19 +14,6 @@ open Bjerknes.Numeric Approx
 
 def layers : ℕ := 60
 
-/-- The solution of a tridiagonal system by elimination from the top down. -/
-def solve (sub diag sup y : ℕ → Approx) : Array Approx := Id.run do
-  let mut (pivots, values) := (#[diag 0], #[y 0 / diag 0])
-  for k in List.range' 1 (layers - 1) do
-    let pivot := diag k - sub k * (sup (k - 1) / pivots[k - 1]!)
-    values := values.push ((y k - sub k * values[k - 1]!) / pivot)
-    pivots := pivots.push pivot
-  let mut x := values
-  for i in List.range' 1 (layers - 1) do
-    let k := layers - 1 - i
-    x := x.set! k (values[k]! - sup k / pivots[k]! * x[k + 1]!)
-  return x
-
 def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit := do
   let d ← readData path
   let g := exact (← d.values path "const" 0 0 1)[0]!
@@ -60,7 +47,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         let (before, push, old) := (← get before, ← get push, ← get old)
         let ground := exact (← d.values path ground col 0 1)[0]!
         let y (k : ℕ) := old[k]! + s * (before[k]! + push[k]!) + (if k + 1 < layers then 0 else mix[k]! * r k * ground)
-        let x := solve sub diag sup y
+        let x := tridiagonal layers sub diag sup y
         let friction := all fun k => -(x[k]! * hills[k]!)
         let wave := all fun k => push[k]! - x[k]! * mountains[k]!
         let turb := all fun k => (x[k]! - old[k]!) / s - before[k]! - wave[k]!

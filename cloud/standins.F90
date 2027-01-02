@@ -89,13 +89,16 @@ module yoecumf
 end module yoecumf
 
 module yoephy
+  use, intrinsic :: iso_c_binding, only : c_ptr, c_null_ptr
   implicit none
   type tephy
     logical :: lepcld = .true., lecumf = .true., leradi = .true., lbud23 = .false., lrad_cloud_inhomog = .false.
     ! Tracers and lightning, which the comparisons leave out.
     logical :: lmftrac = .false., lmfscav = .false., lelight = .false.
     ! Stands for the data of the surface scheme.
-    integer :: ysurf = 0
+    type(c_ptr) :: ysurf = c_null_ptr
+    ! Lakes, the skin of the ocean, and snow in several layers.
+    logical :: leflake = .true., leocwa = .true., leocco = .true., lesnml = .false.
   end type tephy
 end module yoephy
 
