@@ -1,5 +1,5 @@
-import Bjerknes.Numeric.CloudFormulas
 import Bjerknes.Numeric.Comparison
+import Bjerknes.Numeric.RunningError
 
 /-!
 # Compare the ascent of the updraught in OpenIFS with its definition
@@ -14,95 +14,21 @@ Each level is computed from the numbers that the Fortran has at the level below.
 and agreement at all levels means agreement of the whole ascent. Only the buoyancy and the air that enters next are
 carried on from our own numbers, for one level.
 
-Each number carries an estimate of the error that the Fortran makes in it: what rounding adds in each operation, and
-what comes from the numbers before, to first order. The estimates are not proved.
+The estimates of the rounding errors are those of `RunningError.lean`. They are not proved.
 -/
 
 open Bjerknes.Numeric
 
+open Approx
+
 def layers : ℕ := 60
 def columns : List ℕ := (List.range 40).map (· + 1)
-
-/-! ### Numbers with an estimate of the error -/
-
-structure Approx where
-  val : Fix
-  err : Float := 0
-deriving Inhabited
-
-namespace Approx
-
-/-- The absolute value, rounded. -/
-def size (x : Fix) : Float :=
-  let n := x.raw.natAbs
-  let s := n.log2 - 60
-  (Float.ofNat (n >>> s)).scaleB ((s : Int) - 200)
-
-/-- A result, with the error `e` from the numbers before and `k` roundings. -/
-def round (x : Fix) (e : Float) (k : Float := 1) : Approx := ⟨x, e + k * u * size x⟩
-
-instance : Add Approx := ⟨fun a b => round (a.val + b.val) (a.err + b.err)⟩
-instance : Sub Approx := ⟨fun a b => round (a.val - b.val) (a.err + b.err)⟩
-instance : Neg Approx := ⟨fun a => ⟨-a.val, a.err⟩⟩
-instance : Mul Approx := ⟨fun a b => round (a.val * b.val) (size a.val * b.err + size b.val * a.err + a.err * b.err)⟩
-instance : Div Approx := ⟨fun a b =>
-  let q := a.val / b.val
-  round q ((a.err + size q * b.err) / (size b.val - b.err).abs)⟩
-instance (n : Nat) : OfNat Approx n := ⟨⟨Fix.ofInt n, 0⟩⟩
-/-- A number of the Fortran, without error. -/
-def exact (x : ℚ) : Approx := ⟨dec x, 0⟩
-/-- A constant that the Fortran rounds. -/
-def lit (x : ℚ) : Approx := round (dec x) 0 2
-instance : LT Approx := ⟨fun a b => a.val < b.val⟩
-instance : LE Approx := ⟨fun a b => a.val ≤ b.val⟩
-instance (a b : Approx) : Decidable (a < b) := inferInstanceAs (Decidable (a.val < b.val))
-instance (a b : Approx) : Decidable (a ≤ b) := inferInstanceAs (Decidable (a.val ≤ b.val))
-/-- The larger number. The other matters only if the errors can change the order. -/
-def max (a b : Approx) : Approx :=
-  let (a, b) := if a < b then (b, a) else (a, b)
-  if a.err + b.err < size (a.val - b.val) then a else ⟨a.val, Max.max a.err b.err⟩
-def min (a b : Approx) : Approx := -(max (-a) (-b))
-def exp (a : Approx) : Approx :=
-  -- Below -200 the result does not matter beside 1.
-  if a.val < Fix.ofInt (-200) then ⟨0, 1e-80⟩ else
-    let y := Fix.exp a.val
-    round y (1.1 * size y * a.err) 2
-def sqrt (a : Approx) : Approx :=
-  let y := Fix.sqrt (most a.val 0)
-  round y (if size a.val ≤ 2 * a.err then (3 * a.err).sqrt else a.err / size y)
-/-- `a ^ 0.2` for `a` between 0 and 1. -/
-def fifthRoot (a : Approx) : Approx :=
-  let y := Fix.exp (Fix.log a.val / 5)
-  round y (size y * a.err / (4 * size a.val)) 4
-
-end Approx
-open Approx
 
 /-! ### The formulas -/
 
 structure Constants where
   (e₀ r Lv Ls Lf cp g dt cfl entr shallow detr conv least limit trace : Approx)
   high : ℕ
-
-/-- `FOEALFCU`, for a mix down to -38 °C. Above 0 °C the Fortran gives exactly 1, with these constants, and
-below -38 °C exactly 0. -/
-def liquid (T : Approx) : Approx :=
-  if lit 273.16 < T then 1 else if T < lit (273.16 - 38) then 0 else
-  let x := (max (lit (273.16 - 38)) (min (lit 273.16) T) - lit (273.16 - 38)) / 38
-  min 1 (x * x)
-
-/-- One step of `ConvectiveAdjustment.lean`. The result also says whether vapour condenses. -/
-def step (c : Constants) (p : Approx) (l : Approx → Approx) (y : Approx × Approx) : (Approx × Approx) × Bool :=
-  let (T, q) := y
-  let w := l T
-  let (v, i) := (T - lit 32.19, T - lit (-0.7))
-  let over := w * exp (lit 17.502 * (T - lit 273.16) / v) + (1 - w) * exp (lit 22.587 * (T - lit 273.16) / i)
-  let x := min (exact (1 / 2)) (c.e₀ * over / p)
-  let z := 1 - c.r * x
-  let slope := w * (lit (17.502 * (273.16 - 32.19)) * c.Lv / (v * v))
-    + (1 - w) * (lit (22.587 * (273.16 + 0.7)) * c.Ls / (i * i))
-  let d := (q * (z * z) - x * z) / (z * z + x * slope)
-  ((T + (w * c.Lv + (1 - w) * c.Ls) * d, q - d), 0 < d)
 
 /-- The names of what the routine returns at each level. -/
 def names : List (String × String) :=
@@ -223,14 +149,14 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
         let (q₀, l₀) := (q, l)
         if below then throw (.userError s!"{path}: column {col}: the ascent begins above the level where air departs")
         let part := if allLiquid then fun _ => 1 else liquid
-        let (y, condenses) := step c ph[k]! part (T, q)
+        let (y, condenses) := adjustStep c.e₀ c.r c.Lv c.Ls ph[k]! part (T, q)
         let mut freezing : Approx := 0
         let mut kin : Approx := 0
         let mut rate : Approx := 0
         let mut newRain : Approx := 0
         let mut goes := false
         if condenses then
-          (T, q) := (step c ph[k]! part y).1
+          (T, q) := (adjustStep c.e₀ c.r c.Lv c.Ls ph[k]! part y).1
           let rainFreezes := if ten[k]! ≤ lit 273.16 then liquid ten[k]! * g "mfup" / max c.least m else 0
           freezing := (if allLiquid then 0 else l * (liquid (g "tu") - liquid T)) + rainFreezes
           T := T + c.Lf * freezing

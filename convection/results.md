@@ -94,6 +94,30 @@ Errors and estimates are divided by the largest value of the 400 points. The poi
 
 **What it does not show.** The points are not states of a draught, so how often supersaturation is left in the model is not known. The formulas with `LPHYLIN` were not run.
 
+## `CUININ` with `CUADJTQ`
+
+- **Fortran:** `cuinin.F90`, which calls `cuadjtq.F90`, from the same commit, unmodified, double precision, same compiler.
+- **Lean:** [Halves.lean](Halves.lean) repeats the formulas of `Bjerknes/Physics/HalfLevels.lean` and `Bjerknes/Physics/ConvectiveAdjustment.lean` with 200 binary digits after the point. Nothing proves that it repeats them correctly. Some parts are written in this file only: where the adjustment is used, the values where it is not, the lowest boundary and the top of the model, and what the draughts begin with.
+- **Columns:** 40 made-up columns with 60 levels and random noise, from very dry to 20 % above saturation. In half of them the humidity at saturation is computed as in the model, with a mix of liquid and ice. In the others it is that over liquid also below 0 °C; there much vapour freezes out at the boundary, and this tests the step that sets a negative humidity to zero. In the model the highest level of the adjustment (`NJKT2`) follows from the pressures of the levels; here it is set to 12.
+
+The adjustment is used at 1880 boundaries. At 246 of them the layer above is supersaturated, and at 172 the humidity would be negative, 0 of them in the columns with the saturation of the model. At 1897 of 2320 boundaries the layer above has the larger dry static energy.
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `CUININ` | temperature | 2400 | 3.76e-16 | 1.03e-14 | 4.22e-1 |
+| `CUININ` | humidity | 2400 | 2.89e-14 | 1.03e-12 | 6.14e-2 |
+| `CUININ` | humidity at saturation | 2400 | 1.20e-15 | 4.05e-14 | 6.17e-2 |
+| `CUININ` | temperature, updraught | 2400 | 3.76e-16 | 1.03e-14 | 4.22e-1 |
+| `CUININ` | humidity, updraught | 2400 | 2.89e-14 | 1.03e-12 | 6.14e-2 |
+| `CUININ` | temperature, downdraught | 2400 | 3.76e-16 | 1.03e-14 | 4.22e-1 |
+| `CUININ` | humidity, downdraught | 2400 | 2.89e-14 | 1.03e-12 | 6.14e-2 |
+
+Errors and estimates are divided by the largest value in the column. The draughts begin with the same temperature and humidity, so their four rows repeat the first two. They must also begin with the wind of the layer above, without cloud water and with the label 0; the program checks that these numbers are exactly equal. Of the 2400 values of the humidity at saturation, the 40 at the top of the model are not set by the routine and test nothing.
+
+**What it shows.** On these columns the routine computes what the formulas say, up to rounding, also at the lowest boundaries and where the adjustment begins. We put 15 errors into the Lean program, such as a single step of the adjustment, the supersaturation of the layer above kept, or the wind of the layer below. The comparison rejected each of them.
+
+**What it does not show.** The columns are not states of the atmosphere. That no humidity becomes negative in the columns with the saturation of the model does not say that it never does. The formulas with `LPHYLIN` were not run.
+
 ## `CUASCN` with `CUADJTQ`, `CUBASMCN` and `CUENTR`
 
 - **Fortran:** `cuascn.F90`, which calls `cuadjtq.F90`, `cubasmcn.F90` and `cuentr.F90`, from the same commit, unmodified, double precision, same compiler.

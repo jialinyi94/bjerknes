@@ -1,10 +1,10 @@
 module
 
-import Bjerknes.Physics.ConvectiveAdjustment
+import Bjerknes.Physics.HalfLevels
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
-# Examples for the adjustment to saturation in the draughts
+# Examples for the adjustment to saturation in the draughts, and for the air between the layers
 
 Air at 273.16 K and 800 hPa. There the vapour pressure at saturation is known exactly.
 -/
@@ -149,5 +149,34 @@ example : 273.16 ≤ (layer.condense allLiquid (273.16, 0.008)).1 ∧
   · exact (Layer.pressure_le layer_valid (by norm_num : (32.19 : ℝ) < 200) (by linarith) h1
       (p.trans (by norm_num)))
   · rw [saturated_zero]; norm_num [humidity]
+
+/-- Air of a layer above, in which 4.5 g/kg of vapour is saturation, is brought to 273.16 K at the boundary. There it
+can take up more vapour, so the humidity of 4 g/kg does not become negative. -/
+theorem boundary_nonneg :
+    0 ≤ min 0.004 0.0045 + ((layer.adjust allLiquid (273.16, 0.0045)).2 - 0.0045) := by
+  have z := surplus_zero 0.0045
+  have z0 : layer.surplus allLiquid (273.16, 0.0045) ≤ 0 := by rw [z]; norm_num [humidity]
+  have z1 : -0.001 ≤ layer.surplus allLiquid (273.16, 0.0045) := by rw [z]; norm_num [humidity]
+  have t := step_fst (273.16, 0.0045)
+  have a : (layer.adjust allLiquid (273.16, 0.0045)).2 = 0.0045 - layer.surplus allLiquid (273.16, 0.0045) -
+    layer.surplus allLiquid (layer.step allLiquid (273.16, 0.0045)) := rfl
+  simp only at t
+  have t0 : 200 ≤ (layer.step allLiquid (273.16, 0.0045)).1 := by linarith
+  have t1 : (layer.step allLiquid (273.16, 0.0045)).1 ≤ 273.16 := by linarith
+  have p : layer.e₀ * overLiquid 273.16 / layer.p ≤ 1 / 2 := by rw [pressure]; norm_num
+  have n := Layer.surplus_nonpos (f := allLiquid) (y := layer.step allLiquid (273.16, 0.0045)) layer_valid
+    zero_le_one le_rfl (Layer.step_le layer_valid rfl rfl (by norm_num) (by norm_num) (by linarith) (by linarith) p
+      (Layer.pressure_le layer_valid (by norm_num : (32.19 : ℝ) < 200) t0 t1 p))
+  rw [min_eq_left (by norm_num)]
+  linarith
+
+/-- **All hypotheses of `halfLevel_deficit` and `halfLevel_heat` hold together**: the air at the boundary lacks
+0.5 g/kg, as the air above, and the adjustment keeps the sum of temperature and latent heat. -/
+example :
+    (layer.adjust allLiquid (273.16, 0.0045)).2 - (layer.halfLevel allLiquid 273.16 0.004 0.0045).2 = 0.0005 ∧
+    (layer.halfLevel allLiquid 273.16 0.004 0.0045).1 + 2490 * (layer.halfLevel allLiquid 273.16 0.004 0.0045).2 =
+      283.12 := by
+  refine ⟨(Layer.halfLevel_deficit boundary_nonneg).trans (by norm_num),
+    (Layer.halfLevel_heat boundary_nonneg rfl rfl).trans (by norm_num [layer])⟩
 
 end BjerknesTest.ConvectiveAdjustment
