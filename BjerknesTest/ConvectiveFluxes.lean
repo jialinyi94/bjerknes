@@ -1,6 +1,8 @@
 module
 
 import Bjerknes.Physics.ConvectiveFluxes
+import Bjerknes.Physics.Downdraught
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -45,5 +47,12 @@ example : up 1 + downScale (49 / 50) 0 up down 3 * down 1 = 1 / 50 := by
 /-- **Without an updraught, a downdraught weaker than the tolerance stays**, and the net mass flux is downward. -/
 example : (0 : ℚ) + downScale 0.98 1e-15 (fun _ => 0) (fun _ => -5e-16) 1 * (-5e-16) < 0 := by
   norm_num [downScale]
+
+/-- The downdraught that `CUDDRAFN` computes meets the condition of `newStart_le`, also after a common factor of 1/2. -/
+example : newStart (1 : ℚ) 2 (1 / 2 * (1 / 10)) (1 / 2 * below 0.3 (1 / 50) (1 / 10) 1 (1 / 10)) ≤ 1 / 2 * (1 / 10) :=
+  newStart_le (by norm_num) <| by
+    have := below_le (c := (0.3 : ℚ)) (e := 1 / 50) (o := 1 / 10) (u := 1) (m := 1 / 10) (by norm_num) (by norm_num)
+      (by norm_num)
+    linarith
 
 end BjerknesTest.ConvectiveFluxes

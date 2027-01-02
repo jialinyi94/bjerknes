@@ -25,9 +25,9 @@ Then `CUMASTRN` turns the kinetic energy that is lost into heat (`LMFUVDIS`, on 
   multiplies the rate of change by the wind before the step, and not by the mean of the wind before and after it.
 
 Here the wind before the step is that which the convection scheme reads, and the kinetic energy is that of this wind
-and of the one that convection alone makes of it. How the program computes the wind in the draughts is not treated. At
-one point there it makes each component of the wind in the updraught weaker by up to 0.3 m/s (`RUVPER`), which depends
-on the observer. The arithmetic is exact.
+and of the one that convection alone makes of it. `WindInDraughts` has the wind in the draughts. At one point there it
+makes each component of the wind in the updraught weaker by up to 0.3 m/s (`RUVPER`), which depends on the observer.
+The arithmetic is exact.
 -/
 
 @[expose] public section

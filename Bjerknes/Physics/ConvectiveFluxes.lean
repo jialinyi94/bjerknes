@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.Ring.Abs
+public import Mathlib.Algebra.Order.Ring.Unbundled.Rat
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -25,7 +26,10 @@ and all fluxes are upward, so the mass flux of the downdraught is not positive.
   level. `net_ge`: **after this, the net mass flux is nowhere downward by more than the tolerance `ε`** of 1e-15 kg
   per m² and s. `ConvectionColumn.new_nonneg` needs a net flux that is not downward at all. By `net_nonneg` this holds
   where the updraught is at least 5e-14 kg per m² and s; below that it can fail (`BjerknesTest`). Later `CUMASTRN` can
-  change the mass flux at the top of the downdraught once more, which is not treated.
+  change the mass flux at the top of the downdraught once more.
+* `newStart`: this change. `newStart_le`: **it never makes the downdraught stronger**, if the mass flux at the next
+  level is at most 1.3 times as large. That is so, because `CUDDRAFN` lets it grow by at most 30 % (`below_le`) and
+  later steps multiply both by the same factor, or the lower one by a smaller factor. So `net_ge` still holds.
 
 If the downdraught ends at level `b + 1`, its fluxes decrease to the ground in the same way, before the scaling.
 -/
@@ -127,5 +131,16 @@ theorem net_ge (hc : 0 ≤ c) (hε : 0 ≤ ε) {k n : ℕ} (hu : 0 ≤ up k) (hk
 theorem net_nonneg (hc : 0 ≤ c) (hε : 0 ≤ ε) {k n : ℕ} (hu : 0 ≤ up k) (hk : k < n) (h : ε ≤ (1 - c) * up k) :
     0 ≤ up k + downScale c ε up down n * down k :=
   (sub_nonneg.2 h).trans (net_ge hc hε hu hk)
+
+/-- `-PMFD` at the start of the downdraught after the change in `CUMASTRN`: `m` is the one before and `n` the one at the
+next level, and `q` and `q'` are the downward fluxes of vapour there, without what the air around would carry. -/
+def newStart (q q' m n : K) : K := if 0.3 * q' < q then 0.3 * n else m
+
+/-- **The change never makes the downdraught stronger**, if it grows by at most 30 % to the next level. -/
+theorem newStart_le {q q' m n : K} (hm : 0 ≤ m) (hn : n ≤ (1 + 0.3) * m) : newStart q q' m n ≤ m := by
+  rw [newStart]
+  split_ifs
+  · linarith
+  · exact le_rfl
 
 end Bjerknes.Physics
