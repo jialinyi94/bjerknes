@@ -13,6 +13,7 @@ bash convection/build.sh "$work/build"
 "$work/build/double/ascent" "$work/ascent.out"
 "$work/build/double/start" "$work/start.out"
 "$work/build/double/descent" "$work/descent.out"
+"$work/build/double/closure" "$work/closure.out"
 lake build Bjerknes.Physics.{ConvectionTendency,ConvectiveMomentum,ConvectiveFluxes,ConvectivePrecipitation} \
   Bjerknes.Numeric.{Comparison,CloudFormulas,RunningError}
 {
@@ -31,4 +32,6 @@ lake build Bjerknes.Physics.{ConvectionTendency,ConvectiveMomentum,ConvectiveFlu
   lake env lean --run convection/Start.lean "$work/start.out"
   echo
   lake env lean --run convection/Descent.lean "$work/descent.out"
+  echo
+  lake env lean --run convection/Closure.lean "$work/closure.out"
 } | tee "$work/results.md"

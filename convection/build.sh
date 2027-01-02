@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch twelve routines of the convection scheme of OpenIFS at a pinned commit, check them, and compile them unmodified
+# Fetch thirteen routines of the convection scheme of OpenIFS at a pinned commit, check them, and compile them unmodified
 # with our drivers, in double precision. Usage: build.sh OUTPUT_DIR
 # Needs curl, sha256sum and gfortran (set FC to use another compiler name).
 set -euo pipefail
@@ -22,7 +22,7 @@ mkdir -p double
 compile() {
   "$fc" -O2 -ffree-line-length-none -I "$here" -I src/arpifs/function -J double -o "double/$1" \
     src/contrib/fiat/src/parkind/parkind1.F90 "$here/../cloud/standins.F90" "$here/../cloud/yoecldp.F90" \
-    "$here"/{standins,columns}.F90 "${@:2}" "$here/$1.F90"
+    "$here"/{standins,columns,air}.F90 "${@:2}" "$here/$1.F90"
   echo "Built $out/double/$1"
 }
 compile driver src/arpifs/phys_ec/{cubidiag,cudtdqn,cududv}.F90
@@ -33,3 +33,10 @@ compile base src/arpifs/phys_ec/{cuadjtq,cuinin,cubasen}.F90
 compile ascent src/arpifs/phys_ec/{cuadjtq,cuascn,cubasmcn,cuentr}.F90
 compile start src/arpifs/phys_ec/{cuadjtq,cudlfsn}.F90
 compile descent src/arpifs/phys_ec/{cuadjtq,cuddrafn}.F90
+# closure.F90 has routines of its own between CUMASTRN and these five.
+for routine in cubasen cuascn cudlfsn cuddrafn cuflxn; do
+  "$fc" -O2 -ffree-line-length-none -D"${routine^^}=REAL_${routine^^}" -I "$here" -I src/arpifs/function -J double \
+    -c "src/arpifs/phys_ec/$routine.F90" -o "double/$routine.o"
+done
+compile closure src/arpifs/phys_ec/{cuadjtq,cuinin,cubasmcn,cuentr,cubidiag,cudtdqn,cududv,cumastrn}.F90 \
+  double/{cubasen,cuascn,cudlfsn,cuddrafn,cuflxn}.o
