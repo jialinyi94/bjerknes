@@ -28,6 +28,7 @@ solves the system by elimination (`new`).
   negative; an example is in the tests. **With updraughts this can happen without other processes**, because the water
   that they take from a layer does not depend on what is left there. An example is in the tests too. Whether either
   happens in the model is not known.
+* `nonneg_new`: **the same with updraughts, if from no layer they take more than it has.**
 
 By default (`RVDIFTS = 1.5`, `LWDS = .FALSE.`) the program solves for a step that is 1.5 times as long, and takes the
 mean rate of change over it (`tendency`). So the new value is a mean (`last_eq`).
@@ -226,6 +227,20 @@ theorem le_new (h : d.Regular L) (hs : 0 ≤ s) {x : ℕ → K}
       simp only [he]; linarith
     · rfl
   · simpa [rhs, he, lack] using hx j hj
+
+/-- **Updraughts make no value negative either, if from no layer they take more than it has.** What a layer has is its
+value with the other rates of change over the longer step added, and what the updraughts bring from below. From the
+lowest layer the ground takes its part too. -/
+theorem nonneg_new (h : d.Regular L) (hs : 0 ≤ s)
+    (ht : ∀ k ≤ L, (if k = 0 then 0 else d.lift (k - 1) * d.air (k - 1)) * (s / d.mass k) ≤
+      d.old k + s * d.before k + (if k < L then d.lift k * d.air k else -J) * (s / d.mass k)) {k : ℕ} (hk : k ≤ L) :
+    0 ≤ d.new L s J k := by
+  refine le_new (x := fun _ => 0) h hs (fun j hj => ?_) hk
+  have := ht j hj
+  rcases j with - | j
+  · by_cases h₁ : 0 < L <;> simp [rate, flux, h₁] at this ⊢ <;> linear_combination this
+  · have h₀ : j < L := hj
+    by_cases h₁ : j + 1 < L <;> simp [rate, flux, h₀, h₁] at this ⊢ <;> linear_combination this
 
 /-- **Mixing alone takes no value below `c`**, if in every layer the old value is at least `c` with the other rates of
 change over the longer step added and the flux into the ground taken from the lowest layer. With updraughts this can

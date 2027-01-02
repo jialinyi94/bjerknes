@@ -55,6 +55,12 @@ example {k : ℕ} (hk : k ≤ 1) : 0 ≤ ({ two with lift := 0 } : HeatDiffusion
     zero_le_one (fun _ _ => rfl) (fun j hj => ?_) hk
   interval_cases j <;> norm_num [two]
 
+/-- With the updraught the water stays above 0 too, if the lower layer has 5: the updraught takes 4 from it. -/
+example {k : ℕ} (hk : k ≤ 1) : 0 ≤ ({ two with old := fun _ => 5 } : HeatDiffusion ℚ).new 1 1 1 k := by
+  refine HeatDiffusion.nonneg_new ⟨fun _ _ => by norm_num [two], fun _ _ => by norm_num [two], fun _ _ => by
+      norm_num [two]⟩ zero_le_one (fun j hj => ?_) hk
+  interval_cases j <;> norm_num [two]
+
 /-- And so after the step. -/
 example {k : ℕ} (hk : k ≤ 1) : 0 ≤ ({ two with lift := 0 } : HeatDiffusion ℚ).last 1 2 1 (3 / 2) k := by
   refine HeatDiffusion.le_last_of_lift_eq_zero

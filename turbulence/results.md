@@ -113,3 +113,43 @@ The water for the longer step is negative somewhere in 7 columns, and the water 
 We put 36 deliberate errors into the program for the comparison, such as a missing term, a wrong index or a wrong sign. It rejects each of them.
 
 **What it does not show.** The columns are not states of the atmosphere. The surface scheme was not run, so its energy balance and its skin temperature are not tested, and neither are fluxes that depend on the new value of the lowest layer. `RVTMP2` is zero by default, so the heat that the vapour from snow carries is zero here too.
+
+## `VDFHGHTN`
+
+- **Fortran:** `vdfhghtn.F90` from the same commit, with `satur.F90`, `cuinin.F90`, `cubasen.F90` and `cuadjtq.F90`, which it calls, all unmodified, double precision, same compiler.
+- **Lean:** [Updraught.lean](Updraught.lean) repeats the formulas of `Bjerknes/Physics/MixedLayerUpdraught.lean` with 200 binary digits after the point. Nothing proves that it repeats them correctly. The Richardson number, the rules for the four kinds of boundary layer, the heights and the static energy of the updraughts are written in `Updraught.lean` only.
+- **The parcel:** the driver calls the routines that let it rise before, in the same way, and writes down what they give. The comparison starts from there. `CUBASEN` has its own comparison in [convection/results.md](../convection/results.md).
+- **Columns:** 160 made-up columns with 60 levels, for steps of 900 s and 3600 s, each with a well mixed layer, a jump of temperature and stable air above it. 17 are stable at the ground, 73 have no cloud, 15 stratocumulus and 55 cumulus. All 73 columns without cloud have updraughts. In 68 of them the limit on the mass flux acts, in 48 already at the lowest level. In 23 columns the top is higher than the 500 hPa that the program allows. In the last run a cloud may be only 50 hPa thick to count as stratocumulus, in place of 200 hPa, so that the thickness decides in one column.
+- **Options:** the defaults, so the strength of the inversion comes from the static energy (`LLEIS`).
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `VDFHGHTN` | flux of buoyancy from the ground | 160 | 3.89e-15 | 1.24e-14 | 4.20e-1 |
+| `VDFHGHTN` | Richardson number | 9600 | 5.67e-16 | 3.69e-15 | 2.12e-1 |
+| `VDFHGHTN` | strength of the inversion | 160 | 1.55e-16 | 6.66e-16 | 2.33e-1 |
+| `VDFHGHTN` | static energy of the updraughts | 9760 | 1.20e-16 | 5.13e-16 | 4.17e-1 |
+| `VDFHGHTN` | water of the updraughts | 9760 | 1.06e-16 | 2.22e-16 | 4.98e-1 |
+| `VDFHGHTN` | kind of boundary layer | 160 | 0 | 0 | 0 |
+| `VDFHGHTN` | level of the top | 160 | 0 | 0 | 0 |
+| `VDFHGHTN` | height of the top | 160 | 1.01e-16 | 4.44e-16 | 2.27e-1 |
+| `VDFHGHTN` | height of the cloud base | 160 | 9.73e-17 | 4.44e-16 | 2.19e-1 |
+| `VDFHGHTN` | level of the cloud base | 160 | 0 | 0 | 0 |
+| `VDFHGHTN` | level of the cloud top | 160 | 0 | 0 | 0 |
+| `VDFHGHTN` | mass flux | 9760 | 1.02e-15 | 1.15e-14 | 1.89e-1 |
+| `VDFHGHTN` | wind in the updraughts, `U` | 9760 | 3.41e-16 | 8.76e-14 | 2.87e-2 |
+| `VDFHGHTN` | wind in the updraughts, `V` | 9760 | 3.94e-16 | 8.17e-14 | 3.22e-2 |
+
+We put 43 deliberate errors into the program for the comparison. It rejects 42. The other one lets the search for the top begin one level higher, where no parcel rises, so it changes nothing.
+
+### Do the updraughts make water negative?
+
+`HeatDiffusion.lean` leaves this open. The driver makes 10000 more columns with dry air near the ground, takes the updraughts from `VDFHGHTN` and the strength of mixing from `VDFEXCU`, and gives both to `VDFDIFH`, for steps between 450 s and 3600 s. No other process changes the water, and the ground gives water or nothing. 9120 of the columns have updraughts, and in 7999 of these the limit acts.
+
+| | Columns | Negative for the longer step | Negative after the step | Least part of its water that a layer keeps |
+|---|---|---|---|---|
+| With the mixing of `VDFEXCU` | 9120 | 0 | 0 | 0.088 |
+| Without mixing | 9120 | 800 | 398 | -5.6 |
+
+The second column of numbers is for the value that the program solves for, and so is the last one. So in these columns the updraughts alone often take more water from a layer than it has, and the mixing prevents this. This is a test on made-up columns, not a proof, and it does not include what the other processes do.
+
+**What it does not show.** The columns are not states of the atmosphere. In no column has the cloud only one level, so the rule for this case is not tested. That the parcel is right is not tested here.

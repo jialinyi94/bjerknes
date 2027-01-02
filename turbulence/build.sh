@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Fetch six routines of the turbulence scheme of OpenIFS at a pinned commit, check them, and compile them unmodified
-# with our drivers, in double precision. Usage: build.sh OUTPUT_DIR
+# Fetch seven routines of the turbulence scheme of OpenIFS and four that they need at a pinned commit, check them, and
+# compile them unmodified with our drivers, in double precision. Usage: build.sh OUTPUT_DIR
 # Needs curl, sha256sum and gfortran (set FC to use another compiler name).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -20,11 +20,13 @@ cd "$out"
 mkdir -p double
 # The stand-ins of the cloud routines and the random numbers of the convection serve here too.
 compile() {
-  "$fc" -O2 -ffree-line-length-none -I "$here" -I src/arpifs/function -I src/surf/interface -J double -o "double/$1" src/contrib/fiat/src/parkind/parkind1.F90 \
-    "$here/../cloud/standins.F90" "$here/standins.F90" "$here/../convection/columns.F90" "${@:2}" "$here/$1.F90"
+  "$fc" -O2 -ffree-line-length-none -I "$here" -I "$here/../convection" -I src/arpifs/function -I src/surf/interface -J double -o "double/$1" src/contrib/fiat/src/parkind/parkind1.F90 \
+    "$here/../cloud/standins.F90" "$here/../cloud/yoecldp.F90" "$here/standins.F90" \
+    "$here/../convection/"{columns,air}.F90 "${@:2}" "$here/$1.F90"
   echo "Built $out/double/$1"
 }
 compile driver src/arpifs/phys_ec/{vdfdifm,vdfincr}.F90
 compile profiles src/arpifs/phys_ec/{vdftofdc,vdfdpbl}.F90
 compile strength src/arpifs/phys_ec/vdfexcu.F90
 compile heat src/arpifs/phys_ec/vdfdifh.F90
+compile updraught src/arpifs/phys_ec/{satur,cuadjtq,cuinin,cubasen,vdfhghtn,vdfexcu,vdfdifh}.F90

@@ -2,9 +2,9 @@ name: Turbulence of OpenIFS
 on:
   push:
     branches: [main]
-    paths: [turbulence/**, cloud/standins.F90, convection/columns.F90, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/turbulence.yml]
+    paths: [turbulence/**, cloud/standins.F90, cloud/yoecldp.F90, convection/columns.F90, convection/air.F90, convection/*.intfb.h, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/turbulence.yml]
   pull_request:
-    paths: [turbulence/**, cloud/standins.F90, convection/columns.F90, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/turbulence.yml]
+    paths: [turbulence/**, cloud/standins.F90, cloud/yoecldp.F90, convection/columns.F90, convection/air.F90, convection/*.intfb.h, Bjerknes/**, lean-toolchain, lake-manifest.json, .github/workflows/turbulence.yml]
 permissions:
   contents: read
 jobs:

@@ -12,7 +12,7 @@ With its default settings, one time step of OpenIFS reaches 245 computational ro
 |---|---:|---:|---:|---:|
 | Step, dynamical core | 75 | 66 | 61 | 58 |
 | Setup operators | 28 | 19 | 18 | 8 |
-| Step, physics | 170 | 32 | 28 | 32 |
+| Step, physics | 170 | 33 | 29 | 33 |
 | Waves, step | 29 | 0 | 0 | 0 |
 | Waves, setup | 15 | 0 | 0 | 0 |
 
@@ -39,7 +39,7 @@ transform/run.sh WORK_DIR  # spectral transform library
 advection/run.sh WORK_DIR  # interpolation at departure points
 cloud/run.sh WORK_DIR      # saturation, its adjustment, supersaturation and negative humidity
 convection/run.sh WORK_DIR # convection: final fluxes, precipitation and tendencies
-turbulence/run.sh WORK_DIR # turbulence: mixing of the wind, drag of small hills, height of the boundary layer, strength of mixing, mixing of heat and water
+turbulence/run.sh WORK_DIR # turbulence: mixing of the wind, drag of small hills, height of the boundary layer, strength of mixing, mixing of heat and water, updraughts
 surface/run.sh WORK_DIR    # surface: energy balance and skin temperature
 coupling/run.sh WORK_DIR   # coupling of physics and dynamics
 cloudsc/run.sh WORK_DIR    # limiter and solver of the cloud scheme
