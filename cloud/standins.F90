@@ -94,6 +94,8 @@ module yoephy
     logical :: lepcld = .true., lecumf = .true., leradi = .true., lbud23 = .false., lrad_cloud_inhomog = .false.
     ! Tracers and lightning, which the comparisons leave out.
     logical :: lmftrac = .false., lmfscav = .false., lelight = .false.
+    ! Stands for the data of the surface scheme.
+    integer :: ysurf = 0
   end type tephy
 end module yoephy
 

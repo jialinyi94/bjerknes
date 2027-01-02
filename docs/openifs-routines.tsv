@@ -177,10 +177,10 @@ GWPROFIL	step	gravity-wave drag	arpifs/phys_ec/gwprofil.F90	226	Vertical profile
 GWDRAG_WMS	step	gravity-wave drag	arpifs/phys_ec/gwdrag_wms.F90	651	Non-orographic gravity wave drag	no	no	no
 VDFOUTER	step	turbulence	arpifs/phys_ec/vdfouter.F90	638	Substeps of vertical diffusion	no	no	no
 VDFMAIN	step	turbulence	arpifs/phys_ec/vdfmain.F90	1385	Vertical diffusion, main routine	no	no	no
-VDFDPBL	step	turbulence	arpifs/phys_ec/vdfdpbl.F90	179	Diagnosed boundary-layer height	no	no	no
+VDFDPBL	step	turbulence	arpifs/phys_ec/vdfdpbl.F90	179	Diagnosed boundary-layer height	yes	yes	yes
 VDFHGHTN	step	turbulence	arpifs/phys_ec/vdfhghtn.F90	433	Boundary-layer height and updraught properties	no	no	no
 VDFEXCU	step	turbulence	arpifs/phys_ec/vdfexcu.F90	571	Exchange coefficients between levels	no	no	no
-VDFTOFDC	step	turbulence	arpifs/phys_ec/vdftofdc.F90	169	Drag of small-scale orography	no	no	no
+VDFTOFDC	step	turbulence	arpifs/phys_ec/vdftofdc.F90	169	Drag of small-scale orography	yes	yes	yes
 VDFDIFM	step	turbulence	arpifs/phys_ec/vdfdifm.F90	301	Implicit diffusion of momentum	yes	yes	yes
 VDFDIFH	step	turbulence	arpifs/phys_ec/vdfdifh.F90	581	Implicit diffusion of heat and moisture	no	no	no
 VDFINCR	step	turbulence	arpifs/phys_ec/vdfincr.F90	231	Tendencies, fluxes and dissipation	yes	yes	yes
