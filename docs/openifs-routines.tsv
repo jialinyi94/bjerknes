@@ -220,7 +220,7 @@ SRFCOTWO	step	surface	surf/module/srfcotwo_mod.F90	514	CO2 flux output values	no
 VLAMSK	step	surface	surf/module/vlamsk_mod.F90	280	Skin layer conductivity	no	no	no
 VEXCS	step	surface	surf/module/vexcs_mod.F90	498	Surface exchange coefficients	no	no	no
 VEVAP	step	surface	surf/module/vevap_mod.F90	275	Evaporation efficiency	no	no	no
-SURFSEB_CTL	step	surface	surf/module/surfseb_ctl_mod.F90	509	Surface energy balance and skin temperature	no	no	no
+SURFSEB_CTL	step	surface	surf/module/surfseb_ctl_mod.F90	509	Surface energy balance and skin temperature	yes	yes	yes
 SURFPP_CTL	step	surface	surf/module/surfpp_ctl_mod.F90	377	Surface quantities after vertical diffusion	no	no	no
 VOSKIN	step	surface	surf/module/voskin_mod.F90	311	Warm layer and cool skin of the ocean	no	no	no
 SURFTSTP_CTL	step	surface	surf/module/surftstp_ctl_mod.F90	1099	Surface time step, all components	no	no	no

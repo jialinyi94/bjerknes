@@ -76,6 +76,7 @@ public import Bjerknes.Physics.Saturation
 public import Bjerknes.Physics.SaturationAdjustment
 public import Bjerknes.Physics.SmallHills
 public import Bjerknes.Physics.SupersaturationCheck
+public import Bjerknes.Physics.SurfaceBalance
 public import Bjerknes.Physics.TestParcel
 public import Bjerknes.Physics.Updraught
 public import Bjerknes.Physics.VapourGrowth
