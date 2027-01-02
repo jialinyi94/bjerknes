@@ -20,7 +20,26 @@ module yoevdf
   end type tvdf
 end module yoevdf
 
-! Gives the least friction velocity, which VDFDPBL asks for and does not use.
+! Values from suvdfs.F90. VDFEXCU uses only the one for unstable air.
+module yoevdfs
+  use parkind1, only : jprb
+  implicit none
+  real(kind=jprb), parameter :: rchba = 1, rchbb = 2.0_jprb / 3, rchbc = 5, rchbd = 0.35_jprb, rchb23a = 2.0_jprb / 3, &
+    & rchbbcd = rchbb * rchbc / rchbd, rchbcd = rchbc / rchbd, rcheta = 5, rchetb = 4, rcdhalf = 16, &
+    & rcdhpi2 = 1.5707963267948966_jprb
+end module yoevdfs
+
+! Values from sugwd.F90.
+module yoegwd
+  use parkind1, only : jpim
+  implicit none
+  type tegwd
+    logical :: lrdiff_strato = .false.
+    integer(kind=jpim) :: ndiff_strato = 5
+  end type tegwd
+end module yoegwd
+
+! Gives the least friction velocity, as suvexc_mod.F90 sets it. VDFDPBL asks for it and does not use it.
 subroutine surf_inq(ydsurf, prepust)
   use parkind1, only : jprb
   implicit none

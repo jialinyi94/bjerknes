@@ -7,9 +7,12 @@ cd "$(dirname "$0")/.."
 bash turbulence/build.sh "$work/build"
 "$work/build/double/driver" "$work/turbulence.out"
 "$work/build/double/profiles" "$work/profiles.out"
+"$work/build/double/strength" "$work/strength.out"
 lake build Bjerknes.Numeric.{Comparison,RunningError}
 {
   lake env lean --run turbulence/Turbulence.lean "$work/turbulence.out"
   echo
   lake env lean --run turbulence/Profiles.lean "$work/profiles.out"
+  echo
+  lake env lean --run turbulence/Strength.lean "$work/strength.out"
 } | tee "$work/results.md"

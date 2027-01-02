@@ -66,6 +66,7 @@ public import Bjerknes.Physics.Downdraught
 public import Bjerknes.Physics.HalfLevels
 public import Bjerknes.Physics.HumidityBorrowing
 public import Bjerknes.Physics.MeltingFreezing
+public import Bjerknes.Physics.MixingStrength
 public import Bjerknes.Physics.PowerLaw
 public import Bjerknes.Physics.PrecipitationEvaporation
 public import Bjerknes.Physics.RainCollection

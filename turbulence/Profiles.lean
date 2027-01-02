@@ -19,12 +19,6 @@ def layers : ℕ := 60
 binary exponent. -/
 def single (x : ℚ) (e : ℤ) : ℚ := (round (x * 2 ^ (23 - e)) : ℚ) / 2 ^ (23 - e)
 
-/-- `a ^ b` for positive `a` and any `b`. `Fix.log` is for numbers up to `e`. -/
-def anyPower (a : Approx) (b : ℚ) : Approx :=
-  let log := if a.val ≤ 1 then Fix.log a.val else -Fix.log (1 / a.val)
-  let y := Fix.exp (log * dec b)
-  Approx.round y (1.25 * (toFloat b).abs * size y * a.err / size a.val) 4
-
 def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit := do
   let d ← readData path
   let x := (← d.values path "const" 0 0 5).map exact
