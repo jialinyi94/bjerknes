@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Fetch two routines of the turbulence scheme of OpenIFS at a pinned commit, check them, and compile them unmodified
+# with our driver, in double precision. Usage: build.sh OUTPUT_DIR
+# Needs curl, sha256sum and gfortran (set FC to use another compiler name).
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+out=$(mkdir -p "$1" && cd "$1" && pwd)
+fc=${FC:-gfortran}
+command -v "$fc" >/dev/null || { echo "$fc not found" >&2; exit 1; }
+
+raw=https://raw.githubusercontent.com/ecmwf-ifs/openifs/91bac08fda7c75d984332f480a5f3babf5d47299/ifs-source
+while read -r _ file; do
+  mkdir -p "$out/src/$(dirname "$file")"
+  curl -sSfL --retry 3 "$raw/$file" -o "$out/src/$file"
+done < "$here/openifs.sha256"
+(cd "$out/src" && sha256sum --check --strict --quiet "$here/openifs.sha256")
+
+cd "$out"
+"$fc" --version | head -n 1
+mkdir -p double
+# The stand-ins of the cloud routines and the random numbers of the convection serve here too.
+"$fc" -O2 -ffree-line-length-none -J double -o double/driver src/contrib/fiat/src/parkind/parkind1.F90 \
+  "$here/../cloud/standins.F90" "$here/../convection/columns.F90" src/arpifs/phys_ec/{vdfdifm,vdfincr}.F90 \
+  "$here/driver.F90"
+echo "Built $out/double/driver"
