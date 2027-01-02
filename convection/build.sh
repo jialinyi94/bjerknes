@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch thirteen routines of the convection scheme of OpenIFS at a pinned commit, check them, and compile them
+# Fetch sixteen routines of the convection scheme of OpenIFS at a pinned commit, check them, and compile them
 # unmodified with our drivers, in double precision. Usage: build.sh OUTPUT_DIR
 # Needs curl, sha256sum, objcopy and gfortran (set FC to use another compiler name).
 set -euo pipefail
@@ -39,5 +39,11 @@ for routine in cubasen cuascn cudlfsn cuddrafn cuflxn cudtdqn cududv; do
     -c "src/arpifs/phys_ec/$routine.F90" -o "double/$routine.o"
   objcopy --redefine-sym "${routine}_=real_${routine}_" "double/$routine.o"
 done
-compile closure src/arpifs/phys_ec/{cuadjtq,cuinin,cubasmcn,cuentr,cubidiag,cumastrn}.F90 \
+compile closure "$here/record.F90" src/arpifs/phys_ec/{cuadjtq,cuinin,cubasmcn,cuentr,cubidiag,cumastrn}.F90 \
   double/{cubasen,cuascn,cudlfsn,cuddrafn,cuflxn,cudtdqn,cududv}.o
+# And call.F90 has one between CUCALLN and CUMASTRN.
+"$fc" -O2 -ffree-line-length-none -I "$here" -I src/arpifs/function -J double \
+  -c src/arpifs/phys_ec/cumastrn.F90 -o double/cumastrn.o
+objcopy --redefine-sym cumastrn_=real_cumastrn_ double/cumastrn.o
+compile call "$here/record.F90" double/cumastrn.o \
+  src/arpifs/phys_ec/{satur,cuccdia,cucalln,cuadjtq,cuinin,cubasen,cuascn,cubasmcn,cuentr,cudlfsn,cuddrafn,cuflxn,cubidiag,cudtdqn,cududv}.F90
