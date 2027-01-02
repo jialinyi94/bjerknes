@@ -42,7 +42,7 @@ Errors and estimates are divided by the largest value in the column. The estimat
 
 We put 37 deliberate errors into the program for the comparison, such as a wrong step, a missing term or a wrong sign. It rejects each of them.
 
-**What it does not show.** The columns are not states of the atmosphere, and how strong mixing and drag are is random here; the routines that compute them were not run. So whether mixing ever cools a column in the model is not known. Each column of the last run has a current at the ground or an explicit part of the drag, so none of them shows the case without both; the example in `BjerknesTest/WindDiffusion.lean` does. The scheme with two solutions per step (`LWDS`) was not run, and the level where mixing starts was always the highest one, as in `VDFMAIN`.
+**What it does not show.** The columns are not states of the atmosphere, and how strong mixing and drag are is random here; the routines that compute them were not run together with it. So whether mixing ever cools a column in the model is not known. Each column of the last run has a current at the ground or an explicit part of the drag, so none of them shows the case without both; the example in `BjerknesTest/WindDiffusion.lean` does. The scheme with two solutions per step (`LWDS`) was not run, and the level where mixing starts was always the highest one, as in `VDFMAIN`.
 
 ## `VDFTOFDC` and `VDFDPBL`
 
@@ -63,3 +63,25 @@ Errors and estimates are divided by the largest value in the column. The Richard
 We put 26 deliberate errors into the program for the comparison. It rejects 25 of them, also the decimal constants in place of those in single precision. It does not notice when the `1e-10` that `VDFDPBL` adds to the static energy of the lowest layer is missing, because this is less than the estimate of the rounding error.
 
 **What it does not show.** The columns are not states of the atmosphere. `VDFDPBL` also gets the fluxes at the ground and the least friction velocity of the surface scheme. It does not use them, and here they are zero and a fixed number. No layer is exactly at 5000 m or at 1/4, so what the program does there is not tested. A planet of another size (`RPLRG`) was not run.
+
+## `VDFEXCU`
+
+- **Fortran:** `vdfexcu.F90` with `fcvdfs.func.h` from the same commit, unmodified, double precision, same compiler.
+- **Lean:** [Strength.lean](Strength.lean) repeats the formulas of `Bjerknes/Physics/MixingStrength.lean`, and the search of `Bjerknes/Physics/BoundaryLayerHeight.lean`, with 200 binary digits after the point. Nothing proves that it repeats them correctly.
+- **Columns:** 160 made-up columns with 60 levels. At the ground one of four is stable, one has a dry mixed layer, one stratocumulus and one cumulus. The Richardson numbers, the levels of the top and of the cloud and the heating by radiation are random and do not fit the temperature and the wind, so that a wrong index shows. In one of ten columns the negative Richardson numbers are a thousand times larger, far beyond real values, so that the upper limit acts. Some columns are made for one branch: wind so strong that the search for the height of the boundary layer finds nothing, almost no wind near the ground, and fluxes and jumps close to the thresholds.
+- **Options:** the defaults, without random perturbations (`LSPP`) and without less mixing in the stratosphere (`LRDIFF_STRATO`), for a planet of the size of the Earth (`RPLRG` and `RPLDARE` are 1).
+
+Of the 9440 levels 5451 have stable air and 3989 unstable or neutral air. 1593 are in a mixed layer, 501 of them with cooling at the top of a cloud and 134 with the formula for a mixed layer with a cloud base, and 81 are at the top of a mixed layer and have mixing there. At 16 tops the jump is between 0 and 0.002 K, around the threshold. The upper limit acts at 72 levels, at 976 the wind differs so little that the least value counts, and at 130 the mixing length for stable air is at its limit of 300 m. The search for the height of the boundary layer runs in 37 columns and finds it in 25.
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `VDFEXCU` | diffusivity for heat | 9440 | 3.91e-14 | 3.29e-11 | 1.38e-1 |
+| `VDFEXCU` | diffusivity for the wind | 9440 | 6.82e-14 | 5.74e-11 | 1.45e-1 |
+| `VDFEXCU` | coefficient for heat, `PCFH` | 9440 | 4.85e-14 | 4.07e-11 | 1.81e-1 |
+| `VDFEXCU` | coefficient for the wind, `PCFM` | 9440 | 6.84e-14 | 5.74e-11 | 1.37e-1 |
+
+Errors and estimates are divided by the largest value in the column. The run fails if an estimate is above 1e-10.
+
+We put 77 deliberate errors into the program for the comparison. It rejects 71 of them. One of the other six is the missing `1e-10` in the search for the height, which is less than the estimate of the rounding error. The other five do not change the result for these columns. At the top of the mixed layer the last formula replaces the one before. The test that the top is not at the lowest levels follows from the level. Where there is a mixed layer the flux of buoyancy always goes up, so a test of its sign and a lower limit are idle. And 10 m in place of 0 for a height that is not found gives the same mixing length.
+
+**What it does not show.** The columns are not states of the atmosphere. `VDFHGHTN`, which finds the top of the mixed layer, and the scheme for the ground were not run. The lowest level, which belongs to the scheme for the ground, is not compared. The upper limit never acts in a mixed layer, and the least values that keep the program from dividing by zero (`ZEPSILON`) never act.

@@ -128,7 +128,8 @@ module spp_mod
   type spp_pointers
     integer(kind=jpim) :: qsatvervel = 1, ramid = 2, rcldiff = 0, rclcrit = 0, rlcritsnow = 0, rainevap = 0, &
       & snowsublim = 0, cloudinhom = 0, cududv = 0, cududvs = 0, &
-      & entrorg = 0, entshalp = 0, detrpen = 0, rprcon = 0, entstpc1 = 0, rtau = 0
+      & entrorg = 0, entshalp = 0, detrpen = 0, rprcon = 0, entstpc1 = 0, rtau = 0, &
+      & vdexc = 0, rkap = 0, rkap1 = 0, rkap2 = 0, rkap3 = 0
   end type spp_pointers
   type tspp_config
     logical :: lspp = .false., lramidlimit1 = .false.

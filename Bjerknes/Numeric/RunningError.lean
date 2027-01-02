@@ -67,6 +67,12 @@ def power (a : Approx) (b : ℚ) : Approx :=
   let y := Fix.exp (Fix.log a.val * dec b)
   round y (1.25 * toFloat b * size y * a.err / size a.val) 4
 
+/-- `a ^ b` for positive `a` and any `b`. `Fix.log` is for numbers up to `e`. -/
+def anyPower (a : Approx) (b : ℚ) : Approx :=
+  let log := if a.val ≤ 1 then Fix.log a.val else -Fix.log (1 / a.val)
+  let y := Fix.exp (log * dec b)
+  round y (1.25 * (toFloat b).abs * size y * a.err / size a.val) 4
+
 /-! ### Formulas of the convection scheme -/
 
 /-- `liquidPart` of `Saturation.lean`. Above 0 °C the Fortran gives exactly 1, with a mix down to -38 °C or -23 °C, and
