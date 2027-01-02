@@ -44,6 +44,7 @@ public import Bjerknes.Numeric.Comparison
 public import Bjerknes.Numeric.FixedPoint
 public import Bjerknes.Numeric.LogBounds
 public import Bjerknes.Numeric.RunningError
+public import Bjerknes.Physics.BoundaryLayerHeight
 public import Bjerknes.Physics.CloudColumn
 public import Bjerknes.Physics.CloudConversion
 public import Bjerknes.Physics.CloudCover
@@ -71,6 +72,7 @@ public import Bjerknes.Physics.RainCollection
 public import Bjerknes.Physics.RainFreezing
 public import Bjerknes.Physics.Saturation
 public import Bjerknes.Physics.SaturationAdjustment
+public import Bjerknes.Physics.SmallHills
 public import Bjerknes.Physics.SupersaturationCheck
 public import Bjerknes.Physics.TestParcel
 public import Bjerknes.Physics.Updraught

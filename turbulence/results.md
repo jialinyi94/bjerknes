@@ -43,3 +43,23 @@ Errors and estimates are divided by the largest value in the column. The estimat
 We put 37 deliberate errors into the program for the comparison, such as a wrong step, a missing term or a wrong sign. It rejects each of them.
 
 **What it does not show.** The columns are not states of the atmosphere, and how strong mixing and drag are is random here; the routines that compute them were not run. So whether mixing ever cools a column in the model is not known. Each column of the last run has a current at the ground or an explicit part of the drag, so none of them shows the case without both; the example in `BjerknesTest/WindDiffusion.lean` does. The scheme with two solutions per step (`LWDS`) was not run, and the level where mixing starts was always the highest one, as in `VDFMAIN`.
+
+## `VDFTOFDC` and `VDFDPBL`
+
+- **Fortran:** `vdftofdc.F90` and `vdfdpbl.F90` from the same commit, unmodified, double precision, same compiler.
+- **Lean:** [Profiles.lean](Profiles.lean) repeats the formulas of `Bjerknes/Physics/SmallHills.lean` and `Bjerknes/Physics/BoundaryLayerHeight.lean` with 200 binary digits after the point. Nothing proves that it repeats them correctly. `VDFTOFDC` writes its constants in single precision, and the program for the comparison uses these values.
+- **Columns:** 160 made-up columns with 60 levels. The wind is random, and in one of ten of the lowest layers there is almost none. The air is unstable up to a random height and stable above. In one of four columns it is unstable everywhere. In one of ten it is very stable and almost calm in the ten lowest layers. The standard deviation of the height of the hills is up to 100 m, and four columns have none.
+- **Options:** the defaults, `RTOFDALPHA = 24`.
+
+In 40 columns no layer is above 1/4. In 16 columns the first layer above the lowest one is. In 145 of the layers that the search visits the wind counts as 0.1 m/s.
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `VDFTOFDC` | drag of small hills | 9600 | 3.76e-16 | 6.78e-15 | 1.27e-1 |
+| `VDFDPBL` | height of the boundary layer | 160 | 6.45e-13 | 1.29e-10 | 5.14e-3 |
+
+Errors and estimates are divided by the largest value in the column. The Richardson number contains a difference of almost equal static energies, so the estimate for the height is larger.
+
+We put 26 deliberate errors into the program for the comparison. It rejects 25 of them, also the decimal constants in place of those in single precision. It does not notice when the `1e-10` that `VDFDPBL` adds to the static energy of the lowest layer is missing, because this is less than the estimate of the rounding error.
+
+**What it does not show.** The columns are not states of the atmosphere. `VDFDPBL` also gets the fluxes at the ground and the least friction velocity of the surface scheme. It does not use them, and here they are zero and a fixed number. No layer is exactly at 5000 m or at 1/4, so what the program does there is not tested. A planet of another size (`RPLRG`) was not run.
