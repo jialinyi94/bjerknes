@@ -28,7 +28,7 @@ def cell : SurfaceBalance (Fin 2) ℚ where
   sun _ := 4
   conduct _ := 1
   deep _ := 0
-  latent _ := 1
+  latent := ![2, 1]
   longwave := -1
   seen := 1
   emit := 1
@@ -46,11 +46,11 @@ theorem cell_regular : cell.Regular where
   rise _ := by norm_num [cell]
   cp _ := by norm_num [cell]
   conduct _ := by norm_num [cell]
-  latent _ := by norm_num [cell]
+  latent i := by fin_cases i <;> norm_num [cell]
   emit := by norm_num [cell]
   slopeS := by norm_num [cell]
   slopeQ := by norm_num [cell]
-  close _ _ _ _ := by norm_num [cell]
+  close i j _ _ := by fin_cases i <;> fin_cases j <;> norm_num [cell]
 
 theorem cell_cp (i : Fin 2) : cell.cp i ≠ 0 := (cell_regular.cp i).ne'
 

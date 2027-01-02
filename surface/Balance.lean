@@ -35,7 +35,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
     let emit := 4 * emissivity * sigma * (seen * seen * seen)
     let frozen := lit 1e-9 < ice
     let latent (j : ℕ) := if j == 1 ∨ j == 4 ∨ (j == 8 ∧ frozen) then sublimation else evaporation
-    -- Low vegetation lets one part of the sunlight through, high vegetation another.
+    -- Low vegetation, also when wet, lets one part of the sunlight through, high vegetation another.
     let sun := all fun j => light[j]! *
       (if j == 2 ∨ j == 3 then exact 1 - c[4]! else if j == 5 ∨ j == 6 then exact 1 - c[5]! else exact 1)
     let inverse := all fun j => old[j]! / static[j]!
@@ -43,7 +43,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
     let vapour := all fun j => water[j]! * air[j]!
     let fixed := all fun j => water[j]! * wet[j]! * (sat[j]! - rise[j]! * old[j]!)
     let loss := all fun j => (emit + conduct[j]!) * inverse[j]! + heat[j]! + latent j * dry[j]!
-    let gain := all fun j => sun[j]! + longwave + emit * seen + conduct[j]! * deep[j]! - latent j * -(-fixed[j]!)
+    let gain := all fun j => sun[j]! + longwave + emit * seen + conduct[j]! * deep[j]! + latent j * -fixed[j]!
     -- The static energy of the skin is `a * S + q * Q + e`.
     let a := all fun j => heat[j]! / loss[j]!
     let q := all fun j => latent j * vapour[j]! / loss[j]!
@@ -77,10 +77,11 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
     let average := mean fun j => skin[j]!
     let more := 4 * emissivity * sigma * (average * average * average)
     test "net longwave radiation" "str" (all fun j => longwave - more * (skin[j]! - average))
-    -- Over open water this is a small difference times 1e10.
+    -- Over open water and lakes this is a small difference times 1e10.
     let down := all fun j => conduct[j]! * (skin[j]! - deep[j]!)
     let got ← d.values path "g0" col 0 kinds
-    for (text, water, limit) in [("heat conducted down", false, 1e-10), ("the same over open water", true, 1e-2)] do
+    for (text, water, limit) in [("heat conducted down", false, 1e-10),
+        ("the same over open water and lakes", true, 1e-2)] do
       let which := (List.range kinds).filter fun j => (j == 0 ∨ j == 8 : Bool) == water
       let w : Array Approx := which.toArray.map (down[·]!)
       check rows path "SURFSEB_CTL" text (which.toArray.map (got[·]!)) (w.map (·.val.toRat))
@@ -89,7 +90,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
     let present := (List.range kinds).filter fun j => decide ((0 : Approx) < share[j]!)
     if present.all fun i => present.all fun j =>
         decide ((latent i - latent j) * (water[j]! * wet[j]! * rise[j]!) ≤ emit + conduct[j]!) then close := close + 1
-  IO.println s!"The smallest determinant is {short least}. \
+  IO.println s!"The smallest determinant is {least}. \
     The condition on the latent heats holds in {close} of 160 cells.\n"
 
 def main (args : List String) : IO UInt32 := compareAll compareFile args

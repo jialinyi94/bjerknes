@@ -19,14 +19,17 @@ everything together.
 * `new_iff`: **the program finds the only values of the lowest layer that fit the fluxes that they cause.**
 * `new_eq_mixing`: these are the values that the mixing in the air gives for these fluxes, so **the two routines fit
   together**.
-* `loss_pos`, `one_le_det`: **the program divides by no number near zero.** The last determinant is at least 1, if
-  evaporation and sublimation in one cell do not differ too much (`Regular.close`). Without this condition it can be
-  negative; an example with made-up numbers is in the tests.
-* `sum_tiled`: at the end the program computes the longwave radiation of each tile again. **Over the cell it is then what
-  the radiation scheme gave.**
+* `le_loss`, `loss_pos`, `one_le_det`: **the program never divides by zero, and the last determinant is at least 1**,
+  if, where one tile evaporates and another sublimates, the difference of the latent heats matters less than radiation
+  and conduction (`Regular.close`). Without this condition the determinant can be negative; an example with made-up numbers
+  is in the tests. Whether the condition always holds in the model is not known.
+* `sum_tiled`: at the end the program computes the longwave radiation of each tile again. **Over the cell it is then
+  what the radiation scheme gave.**
 * `sum_returned`: so the fluxes that the program returns do not add up to the heat conducted down that it returns
   (`PG0`). The difference is small where the mean skin temperature is close to the one that the radiation scheme used.
   The routines for soil, snow, ice and lakes take the fluxes, and `PG0` only goes to the output.
+
+In the first step `SURFEXCDRIVER` also calls the routine, with a given lowest layer, so both slopes are zero.
 
 The exchange coefficients, the factors for dry soil and plants (`PALPHAL`, `PALPHAS`) and the conductivity are given.
 The routine also computes a conductivity, but then takes the given one. Here are the defaults `LELWDD`, `LELWTL` and a
@@ -67,7 +70,7 @@ structure SurfaceBalance (ι K : Type*) where
   conduct : ι → K
   /-- `PTSRF`: temperature below the skin. -/
   deep : ι → K
-  /-- `ZLAM`: latent heat of evaporation, or of sublimation on ice and snow. -/
+  /-- `ZLAM`: latent heat of evaporation, or of sublimation on ice and on snow that is not under trees. -/
   latent : ι → K
   /-- `PSLRFL`: net longwave radiation at the surface for the skin temperature `seen`. -/
   longwave : K
@@ -216,8 +219,8 @@ theorem sum_tiled (h : ∑ i, b.share i = 1) (e : K) (T : ι → K) :
   ring
 
 /-- **The mixing in the air and the surface fit together.** `d` and `w` are the static energy and the water of
-`HeatDiffusion.lean`, and `snow` is the evaporation of snow that the program knows before. If the surface gets the linear
-relations of both, the lowest layer ends with the values that the mixing gives for the fluxes of the surface. -/
+`HeatDiffusion.lean`, and `snow` is the evaporation of snow that the program knows before. If the surface gets the
+linear relations of both, the lowest layer ends with the values that the mixing gives for the fluxes of the surface. -/
 theorem new_eq_mixing {d w : HeatDiffusion K} {L : ℕ} {s snow : K} (hc : ∀ i, b.cp i ≠ 0) (hd : b.det ≠ 0)
     (h₁ : b.slopeS = d.slope L s) (h₂ : b.baseS = d.new L s 0 L)
     (h₃ : b.slopeQ = w.slope L s) (h₄ : b.baseQ = w.new L s snow L) :
@@ -225,7 +228,9 @@ theorem new_eq_mixing {d w : HeatDiffusion K} {L : ℕ} {s snow : K} (hc : ∀ i
   obtain ⟨hS, hQ⟩ := (new_iff hc hd).2 ⟨rfl, rfl⟩
   rw [h₁, h₂] at hS
   rw [h₃, h₄] at hQ
-  exact ⟨by rw [← add_zero (b.meanHeat _ _), HeatDiffusion.new_last]; exact hS, by rw [HeatDiffusion.new_last]; exact hQ⟩
+  constructor
+  · rw [← add_zero (b.meanHeat _ _), HeatDiffusion.new_last]; exact hS
+  · rw [HeatDiffusion.new_last]; exact hQ
 
 /-- **What the program returns does not balance exactly.** The fluxes of radiation, heat and water differ from the heat
 conducted down by what the surface would radiate more at its new mean temperature than at the one that the radiation
@@ -253,7 +258,7 @@ section Order
 
 variable [LinearOrder K] [IsStrictOrderedRing K]
 
-/-- The conditions under which the program divides by no number near zero. -/
+/-- The conditions under which the program does not divide by zero. -/
 structure Regular (b : SurfaceBalance ι K) : Prop where
   share : ∀ i, 0 ≤ b.share i
   heat : ∀ i, 0 ≤ b.heat i
@@ -267,8 +272,8 @@ structure Regular (b : SurfaceBalance ι K) : Prop where
   emit : 0 < b.emit
   slopeS : b.slopeS ≤ 0
   slopeQ : b.slopeQ ≤ 0
-  /-- Where one tile evaporates and another sublimates: for one kelvin the difference of the latent heats matters no more
-  than radiation and conduction. -/
+  /-- Where one tile evaporates and another sublimates: for one kelvin the difference of the latent heats matters no
+  more than radiation and conduction. -/
   close : ∀ i j, b.share i ≠ 0 → b.share j ≠ 0 →
     (b.latent i - b.latent j) * (b.water j * b.wet j * b.rise j) ≤ b.emit + b.conduct j
 
@@ -277,11 +282,15 @@ theorem dry_nonneg (h : b.Regular) (i : ι) : 0 ≤ b.dry i :=
   div_nonneg (mul_nonneg (mul_nonneg (h.water i) (h.wet i)) (h.rise i)) (h.cp i).le
 
 omit [Fintype ι] in
-theorem loss_pos (h : b.Regular) (i : ι) : 0 < b.loss i := by
-  have h₁ := div_pos (add_pos_of_pos_of_nonneg h.emit (h.conduct i)) (h.cp i)
-  have h₂ := mul_nonneg (h.latent i) (dry_nonneg h i)
+/-- Radiation and conduction alone keep the divisor of each tile above zero. -/
+theorem le_loss (h : b.Regular) (i : ι) : (b.emit + b.conduct i) / b.cp i ≤ b.loss i := by
+  have h₁ := mul_nonneg (h.latent i) (dry_nonneg h i)
   have := h.heat i
   rw [loss]; linarith
+
+omit [Fintype ι] in
+theorem loss_pos (h : b.Regular) (i : ι) : 0 < b.loss i :=
+  (div_pos (add_pos_of_pos_of_nonneg h.emit (h.conduct i)) (h.cp i)).trans_le (le_loss h i)
 
 /-- **The determinant is at least 1.** -/
 theorem one_le_det (h : b.Regular) : 1 ≤ b.det := by

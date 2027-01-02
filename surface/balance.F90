@@ -1,11 +1,11 @@
 ! Call SURFSEB_CTL, the energy balance of the surface, on 160 made-up cells with nine tiles. Written for this project.
 ! Usage: balance OUTPUT_FILE. Double precision only.
 !
-! Tiles 1 and 9 are open water, where the conductivity of 1e10 keeps the skin at the temperature of the water. In half of
-! the cells the lake is frozen. Some tiles cover nothing.
+! Tiles 1 and 9 are open water and lakes, where the conductivity of 1e10 keeps the skin at the temperature below it. In
+! half of the cells the lake is frozen. Some tiles cover nothing.
 program balance
   use parkind1, only : jpim, jprb
-  use yomcst, only : rcpd, rlvtt, rlstt, rtt
+  use yomcst, only : rcpd, rlvtt, rlstt, rtt, rpi, rkbol
   use yos_cst, only : tcst
   use yos_exc, only : texc
   use yos_veg, only : tveg
@@ -30,13 +30,15 @@ program balance
   real(kind=jprb), dimension(nc,nt) :: ssk, tsk, qsk, dqs, chu, cqu, al, as, ssr, fr, tsrf, lamsk, js, jq, sskn, tskn, ssh, slh, &
     & str, g0
   real(kind=jprb), dimension(nc) :: snm, rsn, hlice, slr, tskrad, emis, asl, bsl, aql, bql, zero, sl, ql
-  ! Defaults of suvexc_mod.F90, susthf_mod.F90, susveg_mod.F90, sussoil_mod.F90 and susflake_mod.F90.
-  cst%rcpd = rcpd; cst%rlvtt = rlvtt; cst%rlstt = rlstt; cst%rtt = rtt; cst%rsigma = 5.67037321e-8_jprb
+  ! Defaults of suscst_mod.F90, suvexc_mod.F90, susthf_mod.F90, susveg_mod.F90, sussoil_mod.F90 and susflake_mod.F90.
+  cst%rcpd = rcpd; cst%rlvtt = rlvtt; cst%rlstt = rlstt; cst%rtt = rtt
+  cst%rsigma = 2.0_jprb * rpi ** 5 * rkbol ** 4 / (15.0_jprb * 299792458.0_jprb ** 2 * 6.6260755e-34_jprb ** 3)
   exc%lelwdd = .true.; exc%lelwtl = .true.; rvtmp2 = 0.0_jprb
   flake%rh_ice_min_flk = 1.0e-9_jprb
   soil%rqsncr = 1.0_jprb / 15.0_jprb; soil%rhoice = 920.0_jprb; soil%rhoci = 2.05e6_jprb
   allocate(veg%rvlamsk(0:20), veg%rvlamsks(0:20), veg%rvtrsr(0:20))
-  ! The routine computes conductivities from these and then takes those of its argument.
+  ! The routine computes conductivities from these and then takes those of its argument. Only for open water and lakes
+  ! both are the same.
   veg%rvlamsk = 10.0_jprb; veg%rvlamsks = 40.0_jprb
   veg%rvtrsr = 0.9_jprb; veg%rvtrsr(1) = 0.05_jprb; veg%rvtrsr(3) = 0.03_jprb
   call get_command_argument(1, path)
