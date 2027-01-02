@@ -185,7 +185,7 @@ VDFDIFM	step	turbulence	arpifs/phys_ec/vdfdifm.F90	301	Implicit diffusion of mom
 VDFDIFH	step	turbulence	arpifs/phys_ec/vdfdifh.F90	581	Implicit diffusion of heat and moisture	no	no	no
 VDFINCR	step	turbulence	arpifs/phys_ec/vdfincr.F90	231	Tendencies, fluxes and dissipation	no	no	no
 CUCALLN	step	convection	arpifs/phys_ec/cucalln.F90	496	Input and output of the convection scheme	no	no	no
-CUMASTRN	step	convection	arpifs/phys_ec/cumastrn.F90	1574	Mass-flux convection, main routine	no	no	no
+CUMASTRN	step	convection	arpifs/phys_ec/cumastrn.F90	1574	Mass-flux convection, main routine	yes	yes	yes
 CUININ	step	convection	arpifs/phys_ec/cuinin.F90	212	Half-level values and initialisation	yes	yes	yes
 CUBASEN	step	convection	arpifs/phys_ec/cubasen.F90	714	Cloud base and first ascent	yes	yes	yes
 CUASCN	step	convection	arpifs/phys_ec/cuascn.F90	842	Ascent in updraughts	yes	yes	yes

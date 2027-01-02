@@ -1,7 +1,8 @@
 ! Call CUMASTRN, which calls the other routines of the convection scheme, on made-up columns. Written for this project.
-! Usage: closure OUTPUT_FILE. Double precision only.
+! Usage: closure OUTPUT_FILE SECOND_FILE. The first file is for what happens up to the call of CUFLXN, the second for the
+! rest. Double precision only.
 !
-! CUMASTRN returns the mass fluxes only after CUFLXN has changed them. So build.sh compiles five routines under the names
+! CUMASTRN returns the mass fluxes only after CUFLXN has changed them. So build.sh compiles seven routines under the names
 ! REAL_CUBASEN and so on, and the routines at the end of this file stand between them and CUMASTRN. They write down the
 ! arguments and call the real ones.
 !
@@ -14,7 +15,7 @@ module record
   use parkind1, only : jpim, jprb
   use columns, only : nc, nl, put
   implicit none
-  integer(kind=jpim) :: first = 0
+  integer(kind=jpim) :: first = 0, second
 contains
 
   subroutine real1(name, a)
@@ -61,7 +62,7 @@ program closure
   use spp_mod, only : tspp_config
   use columns, only : nc, nl, u, rand, put
   use moist_air, only : make_air, saturated
-  use record, only : first, real1, real2, log1
+  use record, only : first, second, int1, real1, real2, log1
   implicit none
   type(model_physics_ecmwf_type) :: ec
   type(model_physics_simplinear_type) :: linear
@@ -69,7 +70,7 @@ program closure
   type(tchem) :: chem
   type(tspp_config) :: spp
   integer(kind=jpim), parameter :: nt = 1
-  integer(kind=jpim) :: i, k, run
+  integer(kind=jpim) :: i, k, run, main
   integer(kind=jpim), dimension(nc) :: ktype, kbot, ktop, kbot_l, ktop_l, kbotsc
   logical, dimension(nc) :: land, cum, cum_l, sc, shallow
   real(kind=jprb) :: dt, x
@@ -79,9 +80,9 @@ program closure
   real(kind=jprb) :: pludeli(nc,nl,4), snde(nc,nl,2), rsud(nc,nl,2), tracer(nc,nl,nt), tentr(nc,nl,nt), scav(nt)
   real(kind=jprb), dimension(nc) :: stress, area, pattern, rain, cape, wmean, vdis
   real(kind=jprb) :: perturb(nc,1)
-  character(len=512) :: path
+  character(len=512) :: path, path2
 
-  call get_command_argument(1, path)
+  call get_command_argument(1, path); call get_command_argument(2, path2)
   call make_air(ph, geoh, geo, t0, q0, qs0, heat, moisture, stress)
   p = 0.5_jprb * (ph(:,1:nl) + ph(:,2:))
   ! The levels where the model looks for clouds, as in sucumf.F90, but for the air of column 1.
@@ -89,7 +90,11 @@ program closure
     cumf%njkt1 = count(p(1,:) <= 3.5e4_jprb) + 1; cumf%njkt2 = count(p(1,:) <= 6.0e3_jprb) + 1
     cumf%njkt3 = min(nl - 2, count(p(1,:) <= 9.5e4_jprb) + 1); cumf%njkt5 = count(p(1,:) <= 5.0e4_jprb) + 1
     cumf%njkt7 = count(p(1,:) <= 1.0e4_jprb) + 1
-    open(newunit=u, file=trim(path), status='replace', action='write')
+    open(newunit=second, file=trim(path2), status='replace', action='write')
+    u = second
+    call put('const', 0, 0, rcpd); call put('const', 1, 0, retv); call put('const', 2, 0, rg); call put('const', 3, 0, rd)
+    open(newunit=main, file=trim(path), status='replace', action='write')
+    u = main
     call put('const', 0, 0, rcpd); call put('const', 1, 0, retv); call put('const', 2, 0, rlvtt)
     call put('const', 3, 0, rg); call put('const', 4, 0, ra); call put('const', 5, 0, rpi)
     call put('const', 6, 0, real(cumf%njkt2, jprb)); call put('const', 7, 0, real(cumf%njkt3, jprb))
@@ -123,7 +128,7 @@ program closure
         tenu(i,k) = 1.0e-4_jprb * (rand() - 0.5_jprb); tenv(i,k) = 1.0e-4_jprb * (rand() - 0.5_jprb)
       end do
     end do
-    t = t0; q = q0; qs = qs0; tentr = 0.0_jprb
+    t = t0; q = q0; qs = qs0; tentr = 0.0_jprb; u = main
     do i = 1, nc
       if (mod(i + run, 3) == 0) where (p(i,:) > 3.0e4_jprb .and. p(i,:) < 7.5e4_jprb) q(i,:) = 0.3_jprb * q0(i,:)
       if (mod(i, 10) == 6) then
@@ -144,12 +149,22 @@ program closure
     call real1('area', area); call log1('land', land); call real1('heat', heat(:,nl+1))
     call real1('moisture', moisture(:,nl+1)); call put('step', 0, run, dt)
     call put('depth', 0, run, ec%yrecumf%rdepths)
+    u = second
+    call real2('ten', t); call real2('qen', q); call real2('p', p); call real2('ph', ph); call real2('geoh', geoh)
+    call real2('wu', wu); call real2('wv', wv); call real2('tenu0', tenu); call real2('tenv0', tenv); call put('step', 0, run, dt)
+    u = main
     call cumastrn(linear, ec, gfl, chem, spp, 1, nc, nc, nl, land, dt, t, q, wu, wv, cloud, omega, qs, moisture, heat, p, ph, &
       & geo, geoh, area, pattern, perturb, tent, tenq, tenu, tenv, tenta, tenqa, cum, ktype, kbot, ktop, cum_l, kbot_l, &
       & ktop_l, kbotsc, sc, shallow, aero, tu, qu, lu, plude, pludeli, snde, enth, flxr, flxs, rain, lrain, rsud, mfu, mfd, &
       & mfude, mfdde, cape, wmean, vdis, diss, nt, tracer, tentr, scav)
+    call real2('tent2', tent); call real2('tuo', tu); call real2('quo', qu); call real2('pludeo', plude)
+    call real2('liquido', pludeli(:,:,1)); call real2('iceo', pludeli(:,:,2)); call real2('excessq', pludeli(:,:,3))
+    call real2('excesst', pludeli(:,:,4)); call real2('mfuo', mfu); call real2('mfdo', mfd); call real2('mfudeo', mfude)
+    call real2('mfddeo', mfdde); call real2('rsudr', rsud(:,:,1)); call real2('rsuds', rsud(:,:,2)); call real2('diss', diss)
+    call real1('vdis', vdis); call real2('luo', lu); call real2('entho', enth); call real2('rainso', snde(:,:,1))
+    call real2('snowso', snde(:,:,2))
   end do
-  close(u)
+  close(main); close(second)
 end program closure
 
 subroutine cubasen(ydephli, ydecldp, ydecumf, ydspp_config, kidia, kfdia, klon, klev, kindex, ldmixs, ptenh, pqenh, pgeoh, paph, &
@@ -188,9 +203,11 @@ subroutine cuascn(ydephli, ydecldp, ydecumf, ydspp_config, ygfl, kidia, kfdia, k
   use yoecumf, only : tecumf
   use spp_mod, only : tspp_config
   use yom_ygfl, only : type_gfld
-  use record, only : int1, real1, real2, log1
+  use columns, only : u
+  use record, only : second, int1, real1, real2, log1
   implicit none
-  integer(kind=jpim) :: kidia, kfdia, klon, klev, ktype(klon), kcbot(klon), kctop(klon), kctop0(klon), kdpl(klon), klab(klon,klev)
+  integer(kind=jpim) :: main, kidia, kfdia, klon, klev, ktype(klon), kcbot(klon), kctop(klon), kctop0(klon), kdpl(klon), &
+    & klab(klon,klev)
   type(tecldp) :: ydecldp
   type(tecumf) :: ydecumf
   type(tephli) :: ydephli
@@ -226,6 +243,9 @@ subroutine cuascn(ydephli, ydecldp, ydecumf, ydspp_config, ygfl, kidia, kfdia, k
   call real2('ice0', pludeli(:,:,2))
   call real2('dmfup0', pdmfup)
   call real2('mfude0', pmfude_rate)
+  main = u; u = second
+  call real2('tu', ptu); call real2('qu', pqu); call real2('lu', plu); call int1('departure', kdpl)
+  u = main
 end subroutine cuascn
 
 subroutine cudlfsn(ydephli, ydecumf, kidia, kfdia, klon, klev, kcbot, kctop, ldcum, ptenh, pqenh, pten, pqsen, pgeo, pgeoh, &
@@ -252,9 +272,10 @@ subroutine cuddrafn(ydephli, ydecumf, kidia, kfdia, klon, klev, lddraf, ptenh, p
   use parkind1, only : jpim, jprb
   use yoephli, only : tephli
   use yoecumf, only : tecumf
-  use record, only : int1, real1, real2, log1
+  use columns, only : u
+  use record, only : second, int1, real1, real2, log1
   implicit none
-  integer(kind=jpim) :: kidia, kfdia, klon, klev
+  integer(kind=jpim) :: main, kidia, kfdia, klon, klev
   type(tecumf) :: ydecumf
   type(tephli) :: ydephli
   logical :: lddraf(klon)
@@ -272,6 +293,9 @@ subroutine cuddrafn(ydephli, ydecumf, kidia, kfdia, klon, klev, lddraf, ptenh, p
   call real2('mfdq0', pmfdq)
   call real2('dmfdp0', pdmfdp)
   call real2('mfdde0', pmfdde_rate)
+  main = u; u = second
+  call real2('td', ptd); call real2('qd', pqd)
+  u = main
 end subroutine cuddrafn
 
 subroutine cuflxn(ydephli, ydecumf, kidia, kfdia, klon, klev, ptsphy, pten, pqen, pqsen, ptenh, pqenh, paph, pap, pgeoh, &
@@ -281,9 +305,11 @@ subroutine cuflxn(ydephli, ydecumf, kidia, kfdia, klon, klev, ptsphy, pten, pqen
   use parkind1, only : jpim, jprb
   use yoephli, only : tephli
   use yoecumf, only : tecumf
-  use record, only : int1, real1, real2, log1
+  use columns, only : u
+  use record, only : second, int1, real1, real2, log1
   implicit none
-  integer(kind=jpim) :: kidia, kfdia, klon, klev, ktopm2, kcbot(klon), kctop(klon), kdtop(klon), ktype(klon)
+  integer(kind=jpim) :: i, kidia, kfdia, klon, klev, ktopm2, kcbot(klon), kctop(klon), kdtop(klon), ktype(klon)
+  real(kind=jprb) :: x
   type(tecumf) :: ydecumf
   type(tephli) :: ydephli
   logical :: ldland(klon), ldcum(klon), lddraf(klon)
@@ -310,8 +336,106 @@ subroutine cuflxn(ydephli, ydecumf, kidia, kfdia, klon, klev, ptsphy, pten, pqen
   call real2('dmfdp', pdmfdp)
   call real2('mfude', pmfude_rate)
   call real2('mfdde', pmfdde_rate)
+  ! From here on the numbers go to the second file.
+  u = second
   call real_cuflxn(ydephli, ydecumf, kidia, kfdia, klon, klev, ptsphy, pten, pqen, pqsen, ptenh, pqenh, paph, pap, pgeoh, &
     & ldland, ldcum, kcbot, kctop, kdtop, ktopm2, ktype, lddraf, pmfu, pmfd, pmfus, pmfds, pmfuq, pmfdq, pmful, &
     & plude, pludeli, plrain, psnde, pdmfup, pdmfdp, pdpmel, plglac, pmflxr, pmflxs, prain, pmfude_rate, &
     & pmfdde_rate)
+  ! Change some of the results, so that what follows has more cases to treat.
+  do i = 1, klon
+    x = 1.0_jprb
+    if (mod(i, 4) == 1) x = 10.0_jprb
+    if (mod(i, 4) == 2) x = 3.0_jprb
+    if (mod(i, 8) == 3) x = -1.0_jprb
+    plude(i,:) = x * plude(i,:); pludeli(i,:,:) = x * pludeli(i,:,:)
+    if (mod(i, 3) == 0) where (pmfd(i,1:klev-1) == 0.0_jprb) pmfdde_rate(i,2:) = pmfdde_rate(i,2:) + 0.01_jprb
+    if (.not. ldcum(i)) pmfude_rate(i,:) = 0.01_jprb
+  end do
+  call log1('cum', ldcum); call log1('down', lddraf); call int1('type', ktype)
+  call int1('base', kcbot); call int1('top', kctop); call int1('kdown', kdtop); call real1('rain', prain)
+  call real2('th', ptenh)
+  call real2('qh', pqenh)
+  call real2('mfu2', pmfu)
+  call real2('mfd2', pmfd)
+  call real2('mfus2', pmfus)
+  call real2('mfds2', pmfds)
+  call real2('mfuq2', pmfuq)
+  call real2('mfdq2', pmfdq)
+  call real2('mful2', pmful)
+  call real2('dmfup2', pdmfup)
+  call real2('plude2', plude)
+  call real2('liquid2', pludeli(:,:,1))
+  call real2('ice2', pludeli(:,:,2))
+  call real2('mfude2', pmfude_rate)
+  call real2('mfdde2', pmfdde_rate)
+  call real2('rains', psnde(:,:,1))
+  call real2('snows', psnde(:,:,2))
+  call real2('flxr', pmflxr)
+  call real2('flxs', pmflxs)
 end subroutine cuflxn
+
+subroutine cudtdqn(ydephli, ydphnc, ydecumf, ydephy, kidia, kfdia, klon, klev, ktopm2, ktype, kctop, kcbot, kdtop, ldcum, &
+    & lddraf, lscvflag, ptsphy, paph, pap, pgeoh, pgeo, pten, ptenh, pqen, pqenh, pqsen, plglac, plude, pludeli, &
+    & psnde, pmfu, pmfd, pmfus, pmfds, pmfuq, pmfdq, pmful, pdmfup, pdpmel, pmflxr, pmflxs, ptent, ptenq, penth)
+  use parkind1, only : jpim, jprb
+  use yoephli, only : tephli
+  use yophnc, only : tphnc
+  use yoecumf, only : tecumf
+  use yoephy, only : tephy
+  use record, only : int1, real1, real2, log1
+  implicit none
+  integer(kind=jpim) :: kidia, kfdia, klon, klev, ktopm2, ktype(klon), kctop(klon), kcbot(klon), kdtop(klon)
+  type(tecumf) :: ydecumf
+  type(tephli) :: ydephli
+  type(tephy) :: ydephy
+  type(tphnc) :: ydphnc
+  logical :: ldcum(klon), lddraf(klon), lscvflag(klon)
+  real(kind=jprb) :: ptsphy, paph(klon,klev+1), pgeoh(klon,klev+1), pmflxr(klon,klev+1), pmflxs(klon,klev+1), pap(klon,klev), &
+      & pgeo(klon,klev), pten(klon,klev), ptenh(klon,klev), pqen(klon,klev), pqenh(klon,klev), pqsen(klon,klev), &
+      & plglac(klon,klev), plude(klon,klev), pmfu(klon,klev), pmfd(klon,klev), pmfus(klon,klev), &
+      & pmfds(klon,klev), pmfuq(klon,klev), pmfdq(klon,klev), pmful(klon,klev), pdmfup(klon,klev), &
+      & pdpmel(klon,klev), ptent(klon,klev), ptenq(klon,klev), penth(klon,klev), pludeli(klon,klev,2), &
+      & psnde(klon,klev,2)
+  call real2('mfu3', pmfu)
+  call real2('mfd3', pmfd)
+  call real2('mfus3', pmfus)
+  call real2('mfds3', pmfds)
+  call real2('mfuq3', pmfuq)
+  call real2('mfdq3', pmfdq)
+  call real2('mful3', pmful)
+  call real2('dmfup3', pdmfup)
+  call real2('plude3', plude)
+  call real2('liquid3', pludeli(:,:,1))
+  call real2('ice3', pludeli(:,:,2))
+  call real_cudtdqn(ydephli, ydphnc, ydecumf, ydephy, kidia, kfdia, klon, klev, ktopm2, ktype, kctop, kcbot, kdtop, ldcum, &
+    & lddraf, lscvflag, ptsphy, paph, pap, pgeoh, pgeo, pten, ptenh, pqen, pqenh, pqsen, plglac, plude, pludeli, &
+    & psnde, pmfu, pmfd, pmfus, pmfds, pmfuq, pmfdq, pmful, pdmfup, pdpmel, pmflxr, pmflxs, ptent, ptenq, penth)
+  call real2('tent1', ptent); call real2('enth', penth)
+end subroutine cudtdqn
+
+subroutine cududv(ydecumf, ydspp_config, kidia, kfdia, klon, klev, ktopm2, ktype, kcbot, kctop, ldcum, ptsphy, paph, pap, puen, &
+    & pven, pmfu, pmfd, pmfuo, pmfdo, puu, pud, pvu, pvd, pgp2dspp, ptenu, ptenv)
+  use parkind1, only : jpim, jprb
+  use yoecumf, only : tecumf
+  use spp_mod, only : tspp_config
+  use record, only : int1, real1, real2, log1
+  implicit none
+  integer(kind=jpim) :: kidia, kfdia, klon, klev, ktopm2, ktype(klon), kcbot(klon), kctop(klon)
+  type(tecumf) :: ydecumf
+  type(tspp_config) :: ydspp_config
+  logical :: ldcum(klon)
+  real(kind=jprb) :: ptsphy, paph(klon,klev+1), pap(klon,klev), puen(klon,klev), pven(klon,klev), pmfu(klon,klev), &
+      & pmfd(klon,klev), pmfuo(klon,klev), pmfdo(klon,klev), puu(klon,klev), pud(klon,klev), pvu(klon,klev), &
+      & pvd(klon,klev), ptenu(klon,klev), ptenv(klon,klev), pgp2dspp(klon,ydspp_config%sm%nrftotal)
+  call real2('mfu4', pmfu)
+  call real2('mfd4', pmfd)
+  call real2('uu', puu)
+  call real2('ud', pud)
+  call real2('vu', pvu)
+  call real2('vd', pvd)
+  call real_cududv(ydecumf, ydspp_config, kidia, kfdia, klon, klev, ktopm2, ktype, kcbot, kctop, ldcum, ptsphy, paph, pap, puen, &
+    & pven, pmfu, pmfd, pmfuo, pmfdo, puu, pud, pvu, pvd, pgp2dspp, ptenu, ptenv)
+  call real2('tenu1', ptenu)
+  call real2('tenv1', ptenv)
+end subroutine cududv

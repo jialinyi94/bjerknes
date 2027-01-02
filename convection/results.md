@@ -23,7 +23,7 @@ Errors and estimates are divided by the largest value in the column. The estimat
 
 **What it shows.** On these cases the three routines compute what the definitions in Lean say, up to rounding, also where the net mass flux is downward. To see whether the comparison would notice an error, we repeated the calculation of `CUDTDQN` in Python and put 24 errors into it, such as a wrong sign, a missing term, a downdraught left out, or a wrong first layer. The comparison rejected each of them. For `CUDUDV` we put 4 errors into the Lean program, for instance the wind of the layer below, and one into a copy of the Fortran, the second pair of mass fluxes instead of the first. It rejected them too.
 
-**What it does not show.** The columns are not states of the atmosphere, and the routines that compute the draughts were not run. `CUBIDIAG` was run only through the other two. In the lowest layer `CUDTDQN` ignores what the draughts hand over; here it is zero there, as we read from the code that it always is. With these options the routine does not use the precipitation fluxes and the type of convection, and the saturation humidity cancels. The heat from friction, which `CUMASTRN` adds after `CUDUDV`, was not compared. The surrounding modules are stand-ins written for this project.
+**What it does not show.** The columns are not states of the atmosphere, and the routines that compute the draughts were not run. `CUBIDIAG` was run only through the other two. In the lowest layer `CUDTDQN` ignores what the draughts hand over; here it is zero there, as we read from the code that it always is. With these options the routine does not use the precipitation fluxes and the type of convection, and the saturation humidity cancels. The heat from friction, which `CUMASTRN` adds after `CUDUDV`, is compared further below. The surrounding modules are stand-ins written for this project.
 
 ## `CUFLXN`
 
@@ -247,7 +247,7 @@ Errors and estimates are divided by the largest value in the column. The estimat
 
 ## `CUMASTRN`, up to the call of `CUFLXN`
 
-- **Fortran:** `cumastrn.F90` from the same commit, unmodified, double precision, same compiler, with the real routines that it calls. Five of them are compiled under other names, so that routines of the driver can write down what goes in and out.
+- **Fortran:** `cumastrn.F90` from the same commit, unmodified, double precision, same compiler, with the real routines that it calls. Seven of them are compiled under other names, so that routines of the driver can write down what goes in and out.
 - **Lean:** [Closure.lean](Closure.lean) repeats the formulas of `Bjerknes/Physics/ConvectiveClosure.lean` with 200 binary digits after the point. Nothing proves that it repeats them correctly. What `CUININ`, `CUBASEN`, `CUASCN`, `CUDLFSN` and `CUDDRAFN` return is taken from the Fortran; `CUASCN` can change the values between the layers, and the first guess uses them after that, which makes no difference at the cloud base in these columns. Some parts are written in this file only: the first guess, the type of the convection, the energy that the layer below the cloud receives, the warming at each level, the distance between the grid points from the area, the CAPE and its corrections, the excess of energy in the draughts with the part of the downdraught in it, the mass flux of mid-level convection, the limits for each layer, which levels and fluxes the factors apply to, where the downdraught starts, and when a cloud at the lowest levels is given up.
 - **Columns:** four runs of 40 made-up columns with 60 levels, and time steps of 400, 1200, 3600 and 400 s. The air is that of the comparison of `CUBASEN`, changed so that downdraughts and mid-level convection form too. The distances between the grid points are from 50 m to 320 km. In the last run clouds up to 600 hPa deep count as shallow, not 200 hPa, because thinner clouds seldom have a downdraught here.
 - **Options:** the defaults, without stochastic perturbations, tracers and lightning.
@@ -281,4 +281,61 @@ Errors and estimates are divided by the largest value in the column. The type of
 - The limit for the layer in shallow convection: the final limits for the updraught do the same. Only a downdraught would show the difference.
 - The air that leaves the downdraught at its start is set to zero, but it is zero already.
 
-**What it does not show.** The columns are not states of the atmosphere. What `CUMASTRN` does after the call of `CUFLXN` ran, but was not compared. The options `LMFWSTAR`, `LMFCUCA` and `RMFADVW` and the other values of `RCAPDCYCL` were not run, and shallow convection was never switched off by `LDSHCV`. In these columns some limits never act: the absolute limit of 2 kg/m²/s, the least values of the mass flux, of the warming, of the final factor and of the excess of energy, both in the first guess and after, the upper limits for mid-level convection, and the limit for the depth of the boundary layer over sea. The cloud always begins at least 1500 m²/s² above the ground in mid-level convection, the downdraught always starts below the top of the updraught, no cloud grows from shallow to deep in the ascent, and none is given up for lying at the lowest levels.
+**What it does not show.** The columns are not states of the atmosphere. What `CUMASTRN` does after the call of `CUFLXN` is the subject of the next section. The options `LMFWSTAR`, `LMFCUCA` and `RMFADVW` and the other values of `RCAPDCYCL` were not run, and shallow convection was never switched off by `LDSHCV`. In these columns some limits never act: the absolute limit of 2 kg/m²/s, the least values of the mass flux, of the warming, of the final factor and of the excess of energy, both in the first guess and after, the upper limits for mid-level convection, and the limit for the depth of the boundary layer over sea. The cloud always begins at least 1500 m²/s² above the ground in mid-level convection, the downdraught always starts below the top of the updraught, no cloud grows from shallow to deep in the ascent, and none is given up for lying at the lowest levels.
+
+## `CUMASTRN`, after the call of `CUFLXN`
+
+- **Fortran:** the same program and the same run as in the section before. It writes a second file.
+- **Lean:** [Rest.lean](Rest.lean) repeats the formulas of `Bjerknes/Physics/WindInDraughts.lean`, `DetrainmentCorrection.lean` and `ConvectiveMomentum.lean` with 200 binary digits after the point. Nothing proves that it repeats them correctly. What `CUFLXN`, `CUDTDQN` and `CUDUDV` return is taken from the Fortran, and so are the temperature, humidity and cloud water of the draughts from `CUASCN` and `CUDDRAFN` and the level where the air departs. Some parts are written in this file only: the mass flux at the start of the downdraught, which the program makes 0.3 times the one at the next level where the downward flux of vapour is more than 0.3 times the one there (`newStart` in `ConvectiveFluxes.lean`); the precipitation that forms in each layer, from the fluxes of rain and snow; the temperature and humidity of the draughts below the cloud base and the whole fluxes of heat and vapour, which the implicit solution needs; where cloud water that leaves and air that leaves are set to zero; the wind at the cloud base and at the start of the downdraught, the one of the downdraught below the cloud base; how the mass flux of the downdraught for the momentum decreases from there to the ground; the levels to which each step applies; and what the routine returns for other parts of the model, which are the excess of temperature and humidity in the air that leaves, the rates per metre of height, the rain and snow in the air, and the dissipation.
+- **Columns and options:** those of the section before. But the driver changes some of what `CUFLXN` returns, so that more cases happen: in five of eight columns it multiplies the cloud water that leaves by 10, 3 or -1, in every third column it adds to the air that leaves the downdraught where there is none, and where there is no convection it lets air leave the updraught. Without this the correction against negative humidity only acts at 11 levels, where it always doubles the cloud water that leaves, and this water is never negative.
+
+144 columns have convection. By more than rounding, the correction of the air that leaves acts at 17 levels in the updraught and at 0 in the downdraught. The mass flux at the start of the downdraught is made smaller in 43 columns. The correction against negative humidity doubles the cloud water that leaves at 11 levels and increases it by less at 147. At 595 levels this water is set to zero. In 71 columns the mass flux is reduced for the momentum.
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `CUMASTRN` | mass flux, updraught | 9600 | 0 | 0 | 0 |
+| `CUMASTRN` | mass flux, downdraught | 9600 | 2.03e-17 | 1.62e-16 | 1.97e-1 |
+| `CUMASTRN` | whole heat flux, updraught | 9600 | 2.68e-16 | 7.67e-16 | 4.22e-1 |
+| `CUMASTRN` | whole heat flux, downdraught | 9600 | 2.61e-16 | 8.81e-16 | 4.34e-1 |
+| `CUMASTRN` | whole vapour flux, updraught | 9600 | 1.58e-16 | 6.59e-16 | 4.85e-1 |
+| `CUMASTRN` | whole vapour flux, downdraught | 9600 | 1.72e-16 | 7.84e-16 | 4.67e-1 |
+| `CUMASTRN` | cloud water flux | 9600 | 0 | 0 | 0 |
+| `CUMASTRN` | precipitation that forms | 9600 | 2.46e-15 | 8.72e-15 | 3.80e-1 |
+| `CUMASTRN` | temperature of the updraught | 9600 | 9.72e-17 | 2.26e-16 | 4.60e-1 |
+| `CUMASTRN` | humidity of the updraught | 9600 | 1.27e-16 | 3.83e-16 | 4.44e-1 |
+| `CUMASTRN` | cloud water that leaves | 9600 | 1.87e-16 | 2.31e-15 | 1.64e-1 |
+| `CUMASTRN` | liquid part | 9600 | 1.66e-16 | 2.44e-15 | 1.95e-1 |
+| `CUMASTRN` | ice part | 9600 | 1.52e-16 | 1.78e-15 | 2.19e-1 |
+| `CUMASTRN` | mass flux for the momentum, updraught | 9600 | 2.59e-16 | 1.33e-15 | 2.47e-1 |
+| `CUMASTRN` | mass flux for the momentum, downdraught | 9600 | 2.28e-16 | 2.64e-15 | 1.77e-1 |
+| `CUMASTRN` | wind of the updraught, `ZUU` | 9600 | 4.90e-16 | 1.38e-11 | 3.55e-1 |
+| `CUMASTRN` | wind of the updraught, `ZVU` | 9600 | 5.42e-16 | 1.63e-11 | 3.59e-1 |
+| `CUMASTRN` | wind of the downdraught, `ZUD` | 9600 | 2.17e-16 | 1.25e-7 | 4.20e-1 |
+| `CUMASTRN` | wind of the downdraught, `ZVD` | 9600 | 2.47e-16 | 1.77e-7 | 4.73e-1 |
+| `CUMASTRN` | energy lost by friction | 160 | 6.32e-16 | 1.08e-14 | 1.19e-1 |
+| `CUMASTRN` | rate of change of temperature | 9600 | 1.12e-16 | 2.05e-15 | 4.48e-1 |
+| `CUMASTRN` | excess humidity that leaves | 9600 | 3.39e-16 | 2.16e-15 | 3.00e-1 |
+| `CUMASTRN` | excess temperature that leaves | 9600 | 5.80e-15 | 1.73e-14 | 4.10e-1 |
+| `CUMASTRN` | air that leaves the updraught | 9600 | 2.32e-16 | 1.33e-15 | 2.97e-1 |
+| `CUMASTRN` | air that leaves the downdraught | 9600 | 1.84e-16 | 1.08e-15 | 2.89e-1 |
+| `CUMASTRN` | mass flux returned, updraught | 9600 | 0 | 0 | 0 |
+| `CUMASTRN` | mass flux returned, downdraught | 9600 | 2.03e-17 | 1.62e-16 | 1.97e-1 |
+| `CUMASTRN` | cloud water in the updraught | 9600 | 0 | 0 | 0 |
+| `CUMASTRN` | heat from phase changes | 9600 | 0 | 0 | 0 |
+| `CUMASTRN` | rain for the cloud scheme | 9600 | 0 | 0 | 0 |
+| `CUMASTRN` | snow for the cloud scheme | 9600 | 0 | 0 | 0 |
+| `CUMASTRN` | rain in the air | 9600 | 1.01e-15 | 8.31e-15 | 5.02e-1 |
+| `CUMASTRN` | snow in the air | 9600 | 5.31e-16 | 9.01e-15 | 5.89e-2 |
+| `CUMASTRN` | dissipation | 9600 | 6.83e-16 | 4.77e-15 | 1.60e-1 |
+
+Errors and estimates are divided by the largest value in the column. The estimate for the wind in the downdraught is large where its mass flux is small, because the program divides by it; for the wind the program allows estimates up to 1e-6, otherwise up to 1e-11. The temperature and humidity of the updraught down to the cloud base, its cloud water, the heat from phase changes, and the rain and snow for the cloud scheme come from other routines. For them the table only shows that they are kept in the cloud and reset elsewhere.
+
+**What it shows.** On these columns the routine computes what the formulas say, up to rounding. We put 66 errors into the Lean program, such as another level for the wind around, a limit for the momentum that is three times as large, a flux that is not scaled, or a wrong power for the snow. The comparison rejected 53. The other 13 have no effect here:
+
+- Three remove a least value that never acts.
+- Six change the levels to which a step applies, or whether it applies without a downdraught, where the quantities are zero or change only by rounding.
+- One lets downdraughts start at level 2, which never happens.
+- One takes the mass flux in place of the flux of vapour in the condition at the start of the downdraught. Both conditions hold in all 43 columns.
+- Two leave out a condition or a step whose effect a later step removes: the correction for cloud water that is not positive, and setting the air that leaves to zero where there is no convection.
+
+**What it does not show.** The columns are not states of the atmosphere. Only the default implicit solution for heat, vapour and momentum was run, without tracers and lightning. The routine also returns the rates of change of humidity and wind and the fluxes of rain and snow, which `CUFLXN`, `CUDTDQN` and `CUDUDV` compute; they are not compared again. The correction of the air that leaves acts on the updraught only in the layer above the cloud, where no wind is computed, and on the downdraught only by rounding. No downdraught starts at the top of the cloud or above it, the least values of 1e-8 and 1e-15 kg/m²/s never act for the updraught, and neither does that for the sum in the heat from friction. Only two columns have mid-level convection with a downdraught.
