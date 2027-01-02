@@ -70,6 +70,7 @@ public import Bjerknes.Physics.RainFreezing
 public import Bjerknes.Physics.Saturation
 public import Bjerknes.Physics.SaturationAdjustment
 public import Bjerknes.Physics.SupersaturationCheck
+public import Bjerknes.Physics.TestParcel
 public import Bjerknes.Physics.Updraught
 public import Bjerknes.Physics.VapourGrowth
 public import Bjerknes.Spectral.Belousov

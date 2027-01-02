@@ -61,10 +61,10 @@ def exp (a : Approx) : Approx :=
 def sqrt (a : Approx) : Approx :=
   let y := Fix.sqrt (most a.val 0)
   round y (if size a.val ≤ 2 * a.err then (3 * a.err).sqrt else a.err / size y)
-/-- `a ^ 0.2` for `a` between 0 and 1. -/
-def fifthRoot (a : Approx) : Approx :=
-  let y := Fix.exp (Fix.log a.val / 5)
-  round y (size y * a.err / (4 * size a.val)) 4
+/-- `a ^ b` for `a` between 0 and `e`, and `b` between 0 and 1. -/
+def power (a : Approx) (b : ℚ) : Approx :=
+  let y := Fix.exp (Fix.log a.val * dec b)
+  round y (1.25 * toFloat b * size y * a.err / size a.val) 4
 
 /-! ### Formulas of the convection scheme -/
 
@@ -87,6 +87,24 @@ def adjustStep (e₀ r Lv Ls p : Approx) (l : Approx → Approx) (y : Approx × 
     + (1 - w) * (lit (22.587 * (273.16 + 0.7)) * Ls / (i * i))
   let d := (q * (z * z) - x * z) / (z * z + x * slope)
   ((T + (w * Lv + (1 - w) * Ls) * d, q - d), 0 < d)
+
+/-- `condense` of `ConvectiveAdjustment.lean`, with the mix down to -38 °C. The result also says whether vapour
+condenses. Within a step the effects of one error of temperature or humidity partly cancel, so they are computed from
+small changes of the two numbers, not operation by operation. -/
+def condense (e₀ r Lv Ls p : Approx) (y : Approx × Approx) : (Approx × Approx) × Bool :=
+  let run (T q : Fix) : (Approx × Approx) × Bool :=
+    let (y, condenses) := adjustStep e₀ r Lv Ls p liquid (⟨T, 0⟩, ⟨q, 0⟩)
+    if condenses then ((adjustStep e₀ r Lv Ls p liquid y).1, true) else ((⟨T, 0⟩, ⟨q, 0⟩), false)
+  let (T, q) := (y.1.val, y.2.val)
+  let ((T', q'), condenses) := run T q
+  if !condenses then (y, false) else
+  let δ := dec (1 / 2 ^ 80)
+  let change (a : (Approx × Approx) × Bool) := (size (a.1.1.val - T'.val) / size δ, size (a.1.2.val - q'.val) / size δ)
+  let worst (a b : Float × Float) := (Max.max a.1 b.1, Max.max a.2 b.2)
+  let byT := worst (change (run (T + δ) q)) (change (run (T - δ) q))
+  let byq := worst (change (run T (q + δ))) (change (run T (q - δ)))
+  ((⟨T'.val, T'.err + 1.1 * (byT.1 * y.1.err + byq.1 * y.2.err)⟩,
+    ⟨q'.val, q'.err + 1.1 * (byT.2 * y.1.err + byq.2 * y.2.err)⟩), true)
 
 end Approx
 
