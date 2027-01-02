@@ -89,7 +89,7 @@ program updraught
   call look_for_negative_water()
 contains
 
-  ! A well mixed layer, a jump, and stable air above it. `dry` leaves out columns with moist air.
+  ! A well mixed layer, in most columns a jump, and stable air above it. `dry` leaves out columns with moist air.
   subroutine make_columns(dry)
     logical, intent(in) :: dry
     integer(kind=jpim) :: i, k
@@ -163,14 +163,15 @@ contains
   subroutine look_for_negative_water()
     integer(kind=jpim) :: b, i, k, mixing
     integer(kind=jpim), dimension(nc) :: low
-    real(kind=jprb) :: n(0:1), limited, negative(0:1), after(0:1), least(0:1), share
+    real(kind=jprb) :: n(0:1), limited, negative(0:1), after(0:1), least(0:1), share, lowest(0:1), still(0:1), enough
+    logical :: has
     real(kind=jprb), dimension(nc) :: zero, z0, tskrad
     real(kind=jprb), dimension(nc,nl) :: none, cfm, cfh, kh, km, tdif, qdif, tt, qt
     real(kind=jprb), dimension(nc,nt) :: fr, off, one, flux, tsk, out1, out2, out3, out4, out5, out6, out7, out8
     external :: vdfdifh
     zero = 0.0_jprb; none = 0.0_jprb; off = 0.0_jprb; one = 1.0_jprb; low = 1; tskrad = 280.0_jprb; tsk = 280.0_jprb
     fr = 0.0_jprb; fr(:,8) = 1.0_jprb; n = 0.0_jprb; limited = 0.0_jprb; negative = 0.0_jprb; after = 0.0_jprb
-    least = 1.0_jprb
+    least = 1.0_jprb; lowest = 0.0_jprb; still = 0.0_jprb; enough = 0.0_jprb
     do b = 1, batches
       dt = 450.0_jprb * 2.0_jprb ** mod(b, 4)
       call make_columns(.true.)
@@ -196,9 +197,23 @@ contains
           if (kind(i) /= 1 .or. mf(i,nl-1) == 0.0_jprb) cycle
           n(mixing) = n(mixing) + 1.0_jprb
           share = minval(qdif(i,:) / q(i,:)); least(mixing) = min(least(mixing), share)
-          if (share < 0.0_jprb) negative(mixing) = negative(mixing) + 1.0_jprb
+          if (share < 0.0_jprb) then
+            negative(mixing) = negative(mixing) + 1.0_jprb
+            if (minloc(qdif(i,:) / q(i,:), 1) == nl) lowest(mixing) = lowest(mixing) + 1.0_jprb
+            if (kqfl(i) == 0.0_jprb) still(mixing) = still(mixing) + 1.0_jprb
+          end if
           if (minval(q(i,:) + dt * qt(i,:)) < 0.0_jprb) after(mixing) = after(mixing) + 1.0_jprb
-          if (mixing == 0) cycle
+          if (mixing == 0) then
+            ! The condition of `nonneg_new` in HeatDiffusion.lean.
+            has = .true.
+            do k = 2, nl
+              share = -kqfl(i) * ph(i,nl) / (rd * t(i,nl) * (1.0_jprb + retv * q(i,nl)))
+              if (k < nl) share = mf(i,k) * qtu(i,k)
+              has = has .and. (mf(i,k-1) * qtu(i,k-1) - share) * 1.5_jprb * dt * rg / (ph(i,k) - ph(i,k-1)) <= q(i,k)
+            end do
+            if (has) enough = enough + 1.0_jprb
+            cycle
+          end if
           do k = 2, nl - 1
             if (mf(i,k-1) >= 0.999_jprb * 3.0_jprb * (p(i,k) - p(i,k-1)) / (rg * dt)) then
               limited = limited + 1.0_jprb
@@ -210,9 +225,9 @@ contains
     end do
     do i = 0, 1
       call put('water', 0, i, n(i)); call put('water', 1, i, negative(i)); call put('water', 2, i, after(i))
-      call put('water', 3, i, least(i))
+      call put('water', 3, i, least(i)); call put('water', 4, i, lowest(i)); call put('water', 5, i, still(i))
     end do
-    call put('water', 4, 1, limited)
+    call put('water', 6, 1, limited); call put('water', 6, 0, enough)
   end subroutine look_for_negative_water
 
   subroutine write2(name, a, low)

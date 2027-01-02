@@ -28,7 +28,8 @@ solves the system by elimination (`new`).
   negative; an example is in the tests. **With updraughts this can happen without other processes**, because the water
   that they take from a layer does not depend on what is left there. An example is in the tests too. Whether either
   happens in the model is not known.
-* `nonneg_new`: **the same with updraughts, if from no layer they take more than it has.**
+* `nonneg_new`: **the same with updraughts, if from no layer they take more than it has.** This is sufficient, not
+  necessary: it leaves out what the sinking air and the mixing bring.
 
 By default (`RVDIFTS = 1.5`, `LWDS = .FALSE.`) the program solves for a step that is 1.5 times as long, and takes the
 mean rate of change over it (`tendency`). So the new value is a mean (`last_eq`).

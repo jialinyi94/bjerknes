@@ -113,12 +113,15 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
   IO.println s!"{kinds[0]!} columns are stable at the ground, {kinds[1]!} have no cloud, {kinds[2]!} a sheet of \
     stratocumulus and {kinds[3]!} cumulus.\n\n{carrying} columns have updraughts here. In {limited} the limit acts, \
     and in {lowest} already at the lowest level. In {capped} columns the top is higher than the program allows. In {thin} \
-    the cloud has one level only. In {thick} the inversion is strong enough for stratocumulus and the cloud \
-    too thick.\n"
+    the cloud has one level only. \
+    In {thick} the inversion is strong enough for stratocumulus \
+    and the cloud too thick.\n"
   for (mixing, text) in [(1, "with the mixing of VDFEXCU"), (0, "without mixing")] do
-    let w ← d.values path "water" mixing 0 4
+    let w ← d.values path "water" mixing 0 6
     IO.println s!"Of {w[0]!} more columns, {text}, {w[1]!} have negative water at the end of the longer step and \
-      {w[2]!} after the step. The least part of its water that a layer keeps is {toFloat w[3]!}.\n"
-  IO.println s!"In {(← d.values path "water" 1 4 1)[0]!} of them the limit acts.\n"
+      {w[2]!} after the step. The least part of its water that a layer keeps is {toFloat w[3]!}. In {w[4]!} of the \
+      columns with negative water this is the lowest layer, and in {w[5]!} the ground gives no water.\n"
+  IO.println s!"In {(← d.values path "water" 1 6 1)[0]!} of them the limit acts. In \
+    {(← d.values path "water" 0 6 1)[0]!} the updraughts take from no layer more than it has.\n"
 
 def main (args : List String) : IO UInt32 := compareAll compareFile args

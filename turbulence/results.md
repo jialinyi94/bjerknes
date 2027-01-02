@@ -119,7 +119,7 @@ We put 36 deliberate errors into the program for the comparison, such as a missi
 - **Fortran:** `vdfhghtn.F90` from the same commit, with `satur.F90`, `cuinin.F90`, `cubasen.F90` and `cuadjtq.F90`, which it calls, all unmodified, double precision, same compiler.
 - **Lean:** [Updraught.lean](Updraught.lean) repeats the formulas of `Bjerknes/Physics/MixedLayerUpdraught.lean` with 200 binary digits after the point. Nothing proves that it repeats them correctly. The Richardson number, the rules for the four kinds of boundary layer, the heights and the static energy of the updraughts are written in `Updraught.lean` only.
 - **The parcel:** the driver calls the routines that let it rise before, in the same way, and writes down what they give. The comparison starts from there. `CUBASEN` has its own comparison in [convection/results.md](../convection/results.md).
-- **Columns:** 160 made-up columns with 60 levels, for steps of 900 s and 3600 s, each with a well mixed layer, a jump of temperature and stable air above it. 17 are stable at the ground, 73 have no cloud, 15 stratocumulus and 55 cumulus. All 73 columns without cloud have updraughts. In 68 of them the limit on the mass flux acts, in 48 already at the lowest level. In 23 columns the top is higher than the 500 hPa that the program allows. In the last run a cloud may be only 50 hPa thick to count as stratocumulus, in place of 200 hPa, so that the thickness decides in one column.
+- **Columns:** 160 made-up columns with 60 levels, for steps of 900 s and 3600 s, each with a well mixed layer and, in all but 20, a jump of temperature and stable air above it. In the 20 the air above is neutral, so that a parcel can rise above 500 hPa. 17 are stable at the ground, 73 have no cloud, 15 stratocumulus and 55 cumulus. All 73 columns without cloud have updraughts. In 68 of them the limit on the mass flux acts, in 48 already at the lowest level. In 23 columns the top is higher than the 500 hPa that the program allows. In the last run a cloud may be only 50 hPa thick to count as stratocumulus, in place of 200 hPa, so that the thickness decides in one column.
 - **Options:** the defaults, so the strength of the inversion comes from the static energy (`LLEIS`).
 
 | Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
@@ -143,13 +143,15 @@ We put 43 deliberate errors into the program for the comparison. It rejects 42. 
 
 ### Do the updraughts make water negative?
 
-`HeatDiffusion.lean` leaves this open. The driver makes 10000 more columns with dry air near the ground, takes the updraughts from `VDFHGHTN` and the strength of mixing from `VDFEXCU`, and gives both to `VDFDIFH`, for steps between 450 s and 3600 s. No other process changes the water, and the ground gives water or nothing. 9120 of the columns have updraughts, and in 7999 of these the limit acts.
+`HeatDiffusion.lean` leaves this open. The driver makes 10000 more columns with dry air near the ground, takes the updraughts from `VDFHGHTN` and the strength of mixing from `VDFEXCU`, and gives both to `VDFDIFH`, for steps between 450 s and 3600 s. No other process changes the water. The flux of water from the ground is given, while in the model it changes with the new value of the lowest layer. In about 30 % of the columns it is zero. 9120 of the columns have updraughts, and in 7999 of these the limit acts.
 
-| | Columns | Negative for the longer step | Negative after the step | Least part of its water that a layer keeps |
+| | Columns | Negative at the end of the longer step | Negative after the step | Least part of its water that a layer keeps over the longer step |
 |---|---|---|---|---|
 | With the mixing of `VDFEXCU` | 9120 | 0 | 0 | 0.088 |
 | Without mixing | 9120 | 800 | 398 | -5.6 |
 
-The second column of numbers is for the value that the program solves for, and so is the last one. So in these columns the updraughts alone often take more water from a layer than it has, and the mixing prevents this. This is a test on made-up columns, not a proof, and it does not include what the other processes do.
+The longer step is the one that the program solves for. Without mixing 800 columns get negative water, 799 of them in the lowest layer and 772 over ground that gives no water. How many columns this happens in depends mostly on how many of them have such ground. In these columns the mixing prevents it. This is a test on made-up columns, not a proof, and it does not include what the other processes do.
+
+The condition under which the library proves that the water is not negative (`nonneg_new`) holds in only 88 of the 9120 columns. It is sufficient, not necessary: it leaves out the water that the sinking air and the mixing bring.
 
 **What it does not show.** The columns are not states of the atmosphere. In no column has the cloud only one level, so the rule for this case is not tested. That the parcel is right is not tested here.

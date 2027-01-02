@@ -15,15 +15,16 @@ in it carry. This is `lift` in `HeatDiffusion.lean`. For the height it lets a pa
 one. Nothing here says that it is right.
 
 What is proved:
-* `highestLayer_le`, `not_of_lt_highestLayer`: the top of the layer is the highest level that fulfils a condition, or
-  the lowest level if there is none. In the program the condition is that the parcel rises and that the Richardson
-  number is below 50.
+* `highestLayer_le`, `highestLayer_spec`, `not_of_lt_highestLayer`: the top of the layer is the highest level that
+  fulfils a condition, or the lowest level if there is none. In the program the condition is that the parcel rises and
+  that the Richardson number is below 50. With stratocumulus the program takes the top of the cloud in its place.
 * `baseFlux_eq_zero`: **without a flux of buoyancy from the ground there are no updraughts.**
 * `liftAt_mem`: **the mass flux goes up only**, as `HeatDiffusion.lean` assumes, **and at most to the limit** that the
   program sets.
-* `liftAt_le`: it is strongest at a third of the height of the layer.
-* `abs_windAbove_sub_le`: **on its way up the wind in the updraughts never gets further from the wind around.** By
-  default the mixing of the wind does not use it (`ZMF` is zero in `VDFDIFM`).
+* `liftAt_le`: it is nowhere more than what the formula without the limit gives at a third of the height of the layer.
+  The limit moves the highest value up in many columns.
+* `abs_windAbove_sub_le`: **at each level the exchange with the air around never takes the wind in the updraughts
+  further from the wind there.** By default the mixing of the wind does not use it (`ZMF` is zero in `VDFDIFM`).
 
 The program finds four kinds of boundary layer: stable at the ground (0), without cloud (1), with a sheet of
 stratocumulus (2) and with cumulus (3). The rules are written only in `turbulence/Updraught.lean`. The top is at most at
@@ -58,6 +59,13 @@ theorem highestLayer_le (p : ℕ → Bool) {L : ℕ} (hL : 2 ≤ L) : 2 ≤ high
     rw [List.mem_range'_1] at this
     simp only [Option.getD_some]; omega
 
+/-- The highest layer satisfies `p`, if any does. -/
+theorem highestLayer_spec (p : ℕ → Bool) (L : ℕ) : p (highestLayer p L) = true ∨ highestLayer p L = L := by
+  rw [highestLayer]
+  cases h : (List.range' 2 (L - 1)).find? p with
+  | none => exact Or.inr rfl
+  | some k => exact Or.inl (List.find?_some h)
+
 /-- **Above the top no layer satisfies the condition.** -/
 theorem not_of_lt_highestLayer {p : ℕ → Bool} {L k : ℕ} (hk : 2 ≤ k) (h : k < highestLayer p L) (hL : k ≤ L) :
     p k = false := by
@@ -83,7 +91,7 @@ noncomputable def baseFlux (κ g z zi T J ρ : ℝ) : ℝ :=
 /-- `ZMFMAX`, for the difference of pressure `dp` between the middle of the two layers and the step `dt`. -/
 noncomputable def fluxLimit (g dt dp : ℝ) : ℝ := dp * (3 / (g * dt))
 
-/-- `PMFLX`: the mass flux at the height `h`, for the value `M` at the height `z`. -/
+/-- `PMFLX`: the mass flux at the height `h` of a level above the one at `z`, which has the value `M`. -/
 noncomputable def liftAt (M z zi limit h : ℝ) : ℝ := if h < zi then min (M * h / z * (1 - h / zi) ^ 2) limit else 0
 
 theorem baseFlux_nonneg {κ g z zi T J ρ : ℝ} (hκ : 0 ≤ κ) (hg : 0 ≤ g) (hz : 0 ≤ z) (hi : z ≤ zi) (hT : 0 ≤ T)
@@ -105,7 +113,7 @@ theorem liftAt_mem {M z zi limit h : ℝ} (hM : 0 ≤ M) (hz : 0 ≤ z) (hl : 0 
   · exact ⟨le_min (by positivity) hl, min_le_right _ _⟩
   · exact ⟨le_rfl, hl⟩
 
-/-- **They are strongest at a third of the mixed layer.** -/
+/-- **They are nowhere stronger than the formula without the limit at a third of the mixed layer.** -/
 theorem liftAt_le {M z zi limit h : ℝ} (hM : 0 ≤ M) (hz : 0 < z) (hi : 0 < zi) :
     liftAt M z zi limit h ≤ 4 / 27 * (M * zi / z) := by
   rw [liftAt]
