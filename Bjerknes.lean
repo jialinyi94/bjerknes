@@ -67,6 +67,7 @@ public import Bjerknes.Physics.HalfLevels
 public import Bjerknes.Physics.HeatDiffusion
 public import Bjerknes.Physics.HumidityBorrowing
 public import Bjerknes.Physics.MeltingFreezing
+public import Bjerknes.Physics.MixedLayerUpdraught
 public import Bjerknes.Physics.MixingStrength
 public import Bjerknes.Physics.PowerLaw
 public import Bjerknes.Physics.PrecipitationEvaporation

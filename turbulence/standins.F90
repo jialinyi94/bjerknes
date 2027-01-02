@@ -16,7 +16,7 @@ module yoevdf
   use parkind1, only : jprb
   implicit none
   type tvdf
-    real(kind=jprb) :: rtofdalpha = 24._jprb
+    real(kind=jprb) :: rtofdalpha = 24._jprb, reisthsc = 5.0_jprb
   end type tvdf
 end module yoevdf
 
@@ -53,6 +53,17 @@ module yomrip
     real(kind=jprb) :: tstep = 3600.0_jprb
   end type trip
 end module yomrip
+
+! CUININ calls this one only if LPHYLIN is set, and VDFHGHTN the other one only if LLEIS is.
+subroutine cuadjtqs
+  implicit none
+  error stop 'cuadjtqs: not used in the comparisons'
+end subroutine cuadjtqs
+
+subroutine vdfeis
+  implicit none
+  error stop 'vdfeis: not used in the comparisons'
+end subroutine vdfeis
 
 ! Stands for the energy balance of the surface. It takes the fluxes from the values of the lowest layer that VDFDIFH
 ! would find without them, and then the values of that layer from the fluxes. The real routine does both at once.
