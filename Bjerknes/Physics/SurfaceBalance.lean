@@ -21,8 +21,8 @@ everything together.
   together**.
 * `le_loss`, `loss_pos`, `one_le_det`: **the program never divides by zero, and the last determinant is at least 1**,
   if, where one tile evaporates and another sublimates, the difference of the latent heats matters less than radiation
-  and conduction (`Regular.close`). Without this condition the determinant can be negative; an example with made-up numbers
-  is in the tests. Whether the condition always holds in the model is not known.
+  and conduction (`Regular.close`). Without this condition the determinant can be negative; an example with made-up
+  numbers is in the tests. Whether the condition always holds in the model is not known.
 * `sum_tiled`: at the end the program computes the longwave radiation of each tile again. **Over the cell it is then
   what the radiation scheme gave.**
 * `sum_returned`: so the fluxes that the program returns do not add up to the heat conducted down that it returns
