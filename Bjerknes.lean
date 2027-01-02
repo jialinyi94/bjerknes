@@ -75,6 +75,7 @@ public import Bjerknes.Physics.SupersaturationCheck
 public import Bjerknes.Physics.TestParcel
 public import Bjerknes.Physics.Updraught
 public import Bjerknes.Physics.VapourGrowth
+public import Bjerknes.Physics.WindDiffusion
 public import Bjerknes.Physics.WindInDraughts
 public import Bjerknes.Spectral.Belousov
 public import Bjerknes.Spectral.CosineSeries
