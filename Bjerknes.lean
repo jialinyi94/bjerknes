@@ -53,6 +53,7 @@ public import Bjerknes.Physics.CloudSolver
 public import Bjerknes.Physics.ConvectionColumn
 public import Bjerknes.Physics.ConvectionTendency
 public import Bjerknes.Physics.ConvectiveAdjustment
+public import Bjerknes.Physics.ConvectiveClosure
 public import Bjerknes.Physics.ConvectiveFluxes
 public import Bjerknes.Physics.ConvectiveMomentum
 public import Bjerknes.Physics.ConvectivePrecipitation

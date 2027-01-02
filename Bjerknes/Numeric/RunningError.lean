@@ -61,6 +61,7 @@ def exp (a : Approx) : Approx :=
 def sqrt (a : Approx) : Approx :=
   let y := Fix.sqrt (most a.val 0)
   round y (if size a.val ≤ 2 * a.err then (3 * a.err).sqrt else a.err / size y)
+def log (a : Approx) : Approx := round (Fix.log a.val) (1.1 * a.err / size a.val) 2
 /-- `a ^ b` for `a` between 0 and `e`, and `b` between 0 and 1. -/
 def power (a : Approx) (b : ℚ) : Approx :=
   let y := Fix.exp (Fix.log a.val * dec b)

@@ -244,3 +244,41 @@ Errors and estimates are divided by the largest value in the column. The estimat
 **What it shows.** On these columns the two routines together compute what the formulas say, up to rounding. We put 15 errors into the Lean program, such as another limit for the air that enters, no weight of the rain, or a mass flux from the wrong level. The comparison rejected each of them.
 
 **What it does not show.** The columns are not states of the atmosphere, and the downdraughts start from made-up values, not from `CUDLFSN`. Only two of them end for lack of precipitation. The program keeps the temperature between 100 K and 400 K and divides by a mass flux of at least 1e-8; neither limit acts here. Nor do the cap on the vapour pressure and the limits of the kinetic energy: at least zero, and a drag of at most 1. `PDMFDE` was not compared.
+
+## `CUMASTRN`, up to the call of `CUFLXN`
+
+- **Fortran:** `cumastrn.F90` from the same commit, unmodified, double precision, same compiler, with the real routines that it calls. Five of them are compiled under other names, so that routines of the driver can write down what goes in and out.
+- **Lean:** [Closure.lean](Closure.lean) repeats the formulas of `Bjerknes/Physics/ConvectiveClosure.lean` with 200 binary digits after the point. Nothing proves that it repeats them correctly. What `CUININ`, `CUBASEN`, `CUASCN`, `CUDLFSN` and `CUDDRAFN` return is taken from the Fortran; `CUASCN` can change the values between the layers, and the first guess uses them after that, which makes no difference at the cloud base in these columns. Some parts are written in this file only: the first guess, the type of the convection, the energy that the layer below the cloud receives, the warming at each level, the distance between the grid points from the area, the CAPE and its corrections, the excess of energy in the draughts with the part of the downdraught in it, the mass flux of mid-level convection, the limits for each layer, which levels and fluxes the factors apply to, where the downdraught starts, and when a cloud at the lowest levels is given up.
+- **Columns:** four runs of 40 made-up columns with 60 levels, and time steps of 400, 1200, 3600 and 400 s. The air is that of the comparison of `CUBASEN`, changed so that downdraughts and mid-level convection form too. The distances between the grid points are from 50 m to 320 km. In the last run clouds up to 600 hPa deep count as shallow, not 200 hPa, because thinner clouds seldom have a downdraught here.
+- **Options:** the defaults, without stochastic perturbations, tracers and lightning.
+
+After the ascent 90 columns have deep convection, 36 shallow and 18 mid-level convection, and 43 have a downdraught. Of the deep ones, the departure level is in the lowest 50 hPa in 22 over land and 30 over sea. The air is close to saturation in 19, and rises very fast in 10 of these. At least 5 % of the CAPE counts: that decides in 12, and the upper limit in 12. The time scale is at its lower limit in 9 and at its upper limit in 21. The mass flux has its least value in 0. In 5 shallow columns the other value of the energy replaces a small one. The final limits act at the cloud base or below in 0 columns and above it in 13. A cloud at the lowest levels is given up in 0.
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `CUMASTRN` | first guess | 160 | 2.60e-16 | 1.44e-14 | 1.67e-1 |
+| `CUMASTRN` | mass flux, updraught | 9600 | 9.14e-15 | 4.18e-13 | 2.22e-1 |
+| `CUMASTRN` | heat flux, updraught | 9600 | 9.14e-15 | 4.18e-13 | 2.17e-1 |
+| `CUMASTRN` | vapour flux, updraught | 9600 | 9.07e-15 | 4.18e-13 | 2.28e-1 |
+| `CUMASTRN` | cloud water flux | 9600 | 9.11e-15 | 4.18e-13 | 2.40e-1 |
+| `CUMASTRN` | rain made in the updraught | 9600 | 9.04e-15 | 4.18e-13 | 2.40e-1 |
+| `CUMASTRN` | cloud water that leaves | 9600 | 9.14e-15 | 4.18e-13 | 2.15e-1 |
+| `CUMASTRN` | liquid part | 9600 | 9.08e-15 | 4.18e-13 | 2.15e-1 |
+| `CUMASTRN` | ice part | 9600 | 9.09e-15 | 1.45e-13 | 2.21e-1 |
+| `CUMASTRN` | air that leaves the updraught | 9600 | 9.07e-15 | 4.18e-13 | 2.29e-1 |
+| `CUMASTRN` | mass flux, downdraught | 9600 | 9.04e-15 | 1.02e-13 | 1.53e-1 |
+| `CUMASTRN` | heat flux, downdraught | 9600 | 9.04e-15 | 1.02e-13 | 1.50e-1 |
+| `CUMASTRN` | vapour flux, downdraught | 9600 | 9.08e-15 | 1.02e-13 | 1.47e-1 |
+| `CUMASTRN` | evaporation in the downdraught | 9600 | 9.12e-15 | 1.02e-13 | 1.61e-1 |
+| `CUMASTRN` | air that leaves the downdraught | 9600 | 9.12e-15 | 1.02e-13 | 1.32e-1 |
+
+Errors and estimates are divided by the largest value in the column. The type of the convection, the flag for it and the highest level of the downdraught must agree exactly, and so must the first type and flag.
+
+**What it shows.** On these columns the routine computes what the formulas say, up to rounding. We put 82 errors into the Lean program, such as another limit for the time scale, the downdraught left out of the warming, a wrong level in the CAPE, or a flux that is not scaled. The comparison rejected 64. Of the other 18, 14 concern cases that do not happen in these columns; they are listed below. Four have no effect here:
+
+- The least distance of 100 m between the grid points: below it the time scale is at its upper limit anyway.
+- The limit for the correction by the air below the cloud, at twice the CAPE. It acts in one column, where at least 5 % of the CAPE counts in any case.
+- The limit for the layer in shallow convection: the final limits for the updraught do the same. Only a downdraught would show the difference.
+- The air that leaves the downdraught at its start is set to zero, but it is zero already.
+
+**What it does not show.** The columns are not states of the atmosphere. What `CUMASTRN` does after the call of `CUFLXN` ran, but was not compared. The options `LMFWSTAR`, `LMFCUCA` and `RMFADVW` and the other values of `RCAPDCYCL` were not run, and shallow convection was never switched off by `LDSHCV`. In these columns some limits never act: the absolute limit of 2 kg/m²/s, the least values of the mass flux, of the warming, of the final factor and of the excess of energy, both in the first guess and after, the upper limits for mid-level convection, and the limit for the depth of the boundary layer over sea. The cloud always begins at least 1500 m²/s² above the ground in mid-level convection, the downdraught always starts below the top of the updraught, no cloud grows from shallow to deep in the ascent, and none is given up for lying at the lowest levels.
