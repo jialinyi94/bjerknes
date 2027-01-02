@@ -187,7 +187,7 @@ VDFINCR	step	turbulence	arpifs/phys_ec/vdfincr.F90	231	Tendencies, fluxes and di
 CUCALLN	step	convection	arpifs/phys_ec/cucalln.F90	496	Input and output of the convection scheme	no	no	no
 CUMASTRN	step	convection	arpifs/phys_ec/cumastrn.F90	1574	Mass-flux convection, main routine	no	no	no
 CUININ	step	convection	arpifs/phys_ec/cuinin.F90	212	Half-level values and initialisation	yes	yes	yes
-CUBASEN	step	convection	arpifs/phys_ec/cubasen.F90	714	Cloud base and first ascent	no	no	no
+CUBASEN	step	convection	arpifs/phys_ec/cubasen.F90	714	Cloud base and first ascent	yes	yes	yes
 CUASCN	step	convection	arpifs/phys_ec/cuascn.F90	842	Ascent in updraughts	yes	yes	yes
 CUBASMCN	step	convection	arpifs/phys_ec/cubasmcn.F90	159	Mid-level convection base	yes	no	yes
 CUENTR	step	convection	arpifs/phys_ec/cuentr.F90	166	Entrainment and detrainment	yes	no	yes

@@ -9,6 +9,7 @@ bash convection/build.sh "$work/build"
 "$work/build/double/fluxes" "$work/fluxes.out"
 "$work/build/double/adjust" "$work/adjust.out"
 "$work/build/double/halves" "$work/halves.out"
+"$work/build/double/base" "$work/base.out"
 "$work/build/double/ascent" "$work/ascent.out"
 "$work/build/double/start" "$work/start.out"
 "$work/build/double/descent" "$work/descent.out"
@@ -22,6 +23,8 @@ lake build Bjerknes.Physics.{ConvectionTendency,ConvectiveMomentum,ConvectiveFlu
   lake env lean --run convection/Adjust.lean "$work/adjust.out"
   echo
   lake env lean --run convection/Halves.lean "$work/halves.out"
+  echo
+  lake env lean --run convection/Base.lean "$work/base.out"
   echo
   lake env lean --run convection/Ascent.lean "$work/ascent.out"
   echo

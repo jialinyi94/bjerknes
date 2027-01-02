@@ -75,7 +75,8 @@ module yoecumf
     logical :: lmfdd = .true., lmfmid = .true., lscvliq = .true.
     real(kind=jprb) :: entrorg = 1.75e-3_jprb, entshalp = 2.0_jprb, detrpen = 0.75e-4_jprb, rprcon = 1.4e-3_jprb, &
       & rmflia = 2.0_jprb
-    real(kind=jprb) :: rmfdeps = 0.3_jprb
+    real(kind=jprb) :: rmfdeps = 0.3_jprb, rdepths = 2.0e4_jprb, entstpc1 = 0.8_jprb, &
+      & entstpc2 = 2.0e-4_jprb, entstpc3 = 3.0_jprb
     real(kind=jprb) :: rmfsoltq = 1.0_jprb, rmfsoluv = 1.0_jprb, rmfsolrhs = 0.0_jprb, rmfadvw = 0.0_jprb, rmfadvwdd = 0.0_jprb
   end type tecumf
 end module yoecumf
@@ -116,7 +117,7 @@ module spp_mod
   type spp_pointers
     integer(kind=jpim) :: qsatvervel = 1, ramid = 2, rcldiff = 0, rclcrit = 0, rlcritsnow = 0, rainevap = 0, &
       & snowsublim = 0, cloudinhom = 0, cududv = 0, cududvs = 0, &
-      & entrorg = 0, entshalp = 0, detrpen = 0, rprcon = 0
+      & entrorg = 0, entshalp = 0, detrpen = 0, rprcon = 0, entstpc1 = 0
   end type spp_pointers
   type tspp_config
     logical :: lspp = .false., lramidlimit1 = .false.

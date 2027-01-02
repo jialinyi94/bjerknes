@@ -118,6 +118,37 @@ Errors and estimates are divided by the largest value in the column. The draught
 
 **What it does not show.** The columns are not states of the atmosphere. That no humidity becomes negative in the columns with the saturation of the model does not say that it never does. The formulas with `LPHYLIN` were not run.
 
+## `CUBASEN` with `CUADJTQ`
+
+- **Fortran:** `cubasen.F90`, which calls `cuadjtq.F90`, from the same commit, unmodified, double precision, same compiler. `cuinin.F90` prepares the values between the layers.
+- **Lean:** [Base.lean](Base.lean) repeats the formulas of `Bjerknes/Physics/TestParcel.lean` and `Bjerknes/Physics/ConvectiveAdjustment.lean` with 200 binary digits after the point. Nothing proves that it repeats them correctly. Some parts are written in this file only: how one parcel rises from level to level, its speed at the start, the limits of the excess at the second level, the mean over up to three levels for parcels that start in the lowest 60 hPa, the freezing of new cloud water, the choice of the cloud base level, and what the routine keeps of each parcel.
+- **Columns:** 40 made-up columns with 60 levels, each used in two ways: as the convection scheme does, where parcels from all levels up to level 27 are tried, and as the boundary layer scheme does, with the parcel from the ground alone and stronger mixing inside the cloud. In most columns the layers near the ground are thin. In some the air near the ground is cold and dry, in some a warm layer stops the clouds, in some the ground cools the air or makes it much warmer, and in two only the parcel from the highest level makes a cloud.
+- **From start to end:** each parcel is followed with the numbers of the Lean program alone. In the condensation the effects of one error partly cancel, so they are estimated from small changes of temperature and humidity.
+
+546 parcels rise, and 146 of them make a cloud that ends below the highest level. The cloud base is the lower level 198 times and the upper one 41 times. Vapour condenses in 5597 layers, and a part of it freezes in 1719. In 5 layers the number of the mixing is above one half. 93 parcels reach the highest level. In the convection scheme 2 columns have shallow convection and 34 deep convection, 17 of them from a level above the lowest two. The cloud of the parcel from the ground is too thick in 11.
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `CUBASEN` | temperature of the parcel | 4800 | 3.77e-15 | 3.63e-12 | 2.00e-1 |
+| `CUBASEN` | humidity of the parcel | 4800 | 9.71e-15 | 3.21e-12 | 3.54e-1 |
+| `CUBASEN` | cloud water of the parcel | 4800 | 1.19e-12 | 4.19e-10 | 5.98e-2 |
+| `CUBASEN` | square of the speed | 4800 | 7.18e-13 | 4.97e-11 | 1.09e-1 |
+| `CUBASEN` | CAPE | 80 | 3.68e-13 | 6.85e-11 | 2.66e-2 |
+| `CUBASEN` | speed at the cloud base | 80 | 2.69e-13 | 3.49e-11 | 2.96e-2 |
+
+Errors and estimates are divided by the largest value in the column. The routine must also give exactly the same flags (cloud found, cloud of the boundary layer), cloud base, cloud top, departure level and label of each level; the program checks this in every column.
+
+**What it shows.** On these columns the routine computes what the formulas say, up to rounding, and makes the same choices. We put 58 errors into the Lean program, such as another mixing, the freezing left out of the buoyancy, a wrong cloud base level, or the numbers of an earlier parcel lost. The comparison rejected 50. The other eight:
+
+- One can never show: the cloud base pressure of a parcel that is already saturated at the level below. The program takes that level in any case, and it does not return the pressure.
+- Two happen only for parcels whose numbers the routine does not return: conditions for a parcel that stops in the very layer where its first cloud water forms.
+- Two change no choice here: 50 instead of 60 hPa for the layer where parcels begin with a mean, and the other mix of liquid and ice in the cloud base pressure, which matters only below 0 °C.
+- Three do not happen in these columns. The mixing would reach its limit of 1 in layers about 1.4 km deep for parcels from above the ground. For the parcel from the ground it would in layers about 2 km deep, or a few hundred metres inside the clouds of the boundary layer scheme. And the mean ends after two levels if these make up 50 hPa, which they do not here where the mean is used.
+
+With five other sets of random numbers the results agree too.
+
+**What it does not show.** The routine returns the numbers of a parcel only for the 68 from the ground and the 34 of deep convection. The other 444 are tested only by not being chosen and by the largest CAPE. The counts of layers above come from the Lean program and include them. The columns are not states of the atmosphere. The stochastic perturbations and the formulas with `LPHYLIN` were not run.
+
 ## `CUASCN` with `CUADJTQ`, `CUBASMCN` and `CUENTR`
 
 - **Fortran:** `cuascn.F90`, which calls `cuadjtq.F90`, `cubasmcn.F90` and `cuentr.F90`, from the same commit, unmodified, double precision, same compiler.

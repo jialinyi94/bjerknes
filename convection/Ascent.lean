@@ -223,7 +223,7 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
           rain := rain + newRain
           l := stays
         if goes && 0 < rain then
-          let fast := lit 21.18 * fifthRoot rain
+          let fast := lit 21.18 * power rain (1 / 5)
           let s := if allLiquid then 1 else liquid T
           let D := (s * fast + (1 - s) * (exact (1 / 2) * fast)) / min 15 (sqrt (2 * max (lit 0.1) kin))
           let e := exp (-D)
