@@ -29,6 +29,9 @@ module yomcst
     & rmd = 28.9644_jprb, rmv = 18.0153_jprb, rd = 1000._jprb * r / rmd, rv = 1000._jprb * r / rmv, &
     & rcpd = 3.5_jprb * rd, retv = rv / rd - 1.0_jprb, rtt = 273.16_jprb, rlvtt = 2.5008e+6_jprb, &
     & rlstt = 2.8345e+6_jprb, rlmlt = rlstt - rlvtt, rg = 9.80665_jprb, ra = 6371229._jprb, rpi = 3.14159265358979323846_jprb
+  ! For functions that CUCALLN defines and does not use.
+  real(kind=jprb), parameter :: rcpv = 0, rcw = 0, rcs = 0, ralpw = 0, rbetw = 0, rgamw = 0, ralps = 0, rbets = 0, rgams = 0, &
+    & ralpd = 0, rbetd = 0, rgamd = 0
 end module yomcst
 
 ! Computed as in suphec.F90 and, for the range of convection, sucumf.F90.
@@ -42,7 +45,7 @@ module yoethf
     & ralsdcp = rlstt / rcpd, ralfdcp = (rlstt - rlvtt) / rcpd, rtwat = rtt, rtice = rtt - 23._jprb, rticecu = rtt - 38._jprb, &
     & rtbercu = rtt - 5.0_jprb, &
     & rtwat_rtice_r = 1.0_jprb / (rtwat - rtice), rtwat_rticecu_r = 1.0_jprb / (rtwat - rticecu), &
-    & rkoop1 = 2.583_jprb, rkoop2 = 0.48116e-2_jprb
+    & rkoop1 = 2.583_jprb, rkoop2 = 0.48116e-2_jprb, rvtmp2 = 0.0_jprb
 end module yoethf
 
 module yoephli
@@ -88,7 +91,7 @@ end module yoecumf
 module yoephy
   implicit none
   type tephy
-    logical :: lepcld = .true., lbud23 = .false., lrad_cloud_inhomog = .false.
+    logical :: lepcld = .true., lecumf = .true., leradi = .true., lbud23 = .false., lrad_cloud_inhomog = .false.
     ! Tracers and lightning, which the comparisons leave out.
     logical :: lmftrac = .false., lmfscav = .false., lelight = .false.
   end type tephy

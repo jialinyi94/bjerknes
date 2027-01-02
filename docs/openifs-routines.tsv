@@ -184,7 +184,7 @@ VDFTOFDC	step	turbulence	arpifs/phys_ec/vdftofdc.F90	169	Drag of small-scale oro
 VDFDIFM	step	turbulence	arpifs/phys_ec/vdfdifm.F90	301	Implicit diffusion of momentum	no	no	no
 VDFDIFH	step	turbulence	arpifs/phys_ec/vdfdifh.F90	581	Implicit diffusion of heat and moisture	no	no	no
 VDFINCR	step	turbulence	arpifs/phys_ec/vdfincr.F90	231	Tendencies, fluxes and dissipation	no	no	no
-CUCALLN	step	convection	arpifs/phys_ec/cucalln.F90	496	Input and output of the convection scheme	no	no	no
+CUCALLN	step	convection	arpifs/phys_ec/cucalln.F90	496	Input and output of the convection scheme	yes	yes	yes
 CUMASTRN	step	convection	arpifs/phys_ec/cumastrn.F90	1574	Mass-flux convection, main routine	yes	yes	yes
 CUININ	step	convection	arpifs/phys_ec/cuinin.F90	212	Half-level values and initialisation	yes	yes	yes
 CUBASEN	step	convection	arpifs/phys_ec/cubasen.F90	714	Cloud base and first ascent	yes	yes	yes
@@ -198,7 +198,7 @@ CUFLXN	step	convection	arpifs/phys_ec/cuflxn.F90	490	Final fluxes and precipitat
 CUDTDQN	step	convection	arpifs/phys_ec/cudtdqn.F90	445	Tendencies of temperature and moisture	yes	yes	yes
 CUDUDV	step	convection	arpifs/phys_ec/cududv.F90	400	Tendencies of wind	yes	yes	yes
 CUBIDIAG	step	convection	arpifs/phys_ec/cubidiag.F90	104	Solves bidiagonal systems	yes	yes	yes
-CUCCDIA	step	convection	arpifs/phys_ec/cuccdia.F90	138	Diagnosed convective cloud	no	no	no
+CUCCDIA	step	convection	arpifs/phys_ec/cuccdia.F90	138	Diagnosed convective cloud	yes	no	yes
 SATUR	step	cloud	arpifs/phys_ec/satur.F90	134	Saturation specific humidity	yes	yes	yes
 CLOUD_SATADJ	step	cloud	arpifs/phys_ec/cloud_satadj.F90	1064	Saturation adjustment of cloud	yes	yes	yes
 CLOUD_SUPERSATCHECK	step	cloud	arpifs/phys_ec/cloud_supersatcheck.F90	213	Limits supersaturation	yes	yes	yes

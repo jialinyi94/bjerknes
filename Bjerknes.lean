@@ -51,6 +51,7 @@ public import Bjerknes.Physics.CloudErosion
 public import Bjerknes.Physics.CloudLimiter
 public import Bjerknes.Physics.CloudSolver
 public import Bjerknes.Physics.ConvectionColumn
+public import Bjerknes.Physics.ConvectionOutput
 public import Bjerknes.Physics.ConvectionTendency
 public import Bjerknes.Physics.ConvectiveAdjustment
 public import Bjerknes.Physics.ConvectiveClosure

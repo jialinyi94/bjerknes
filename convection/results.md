@@ -339,3 +339,39 @@ Errors and estimates are divided by the largest value in the column. The estimat
 - Two leave out a condition or a step whose effect a later step removes: the correction for cloud water that is not positive, and setting the air that leaves to zero where there is no convection.
 
 **What it does not show.** The columns are not states of the atmosphere. Only the default implicit solution for heat, vapour and momentum was run, without tracers and lightning. The routine also returns the rates of change of humidity and wind and the fluxes of rain and snow, which `CUFLXN`, `CUDTDQN` and `CUDUDV` compute; they are not compared again. The correction of the air that leaves acts on the updraught only in the layer above the cloud, where no wind is computed, and on the downdraught only by rounding. No downdraught starts at the top of the cloud or above it, the least values of 1e-8 and 1e-15 kg/m²/s never act for the updraught, and neither does that for the sum in the heat from friction. Only two columns have mid-level convection with a downdraught.
+
+## `CUCALLN` and `CUCCDIA`
+
+- **Fortran:** `cucalln.F90`, `cuccdia.F90` and `satur.F90` from the same commit, unmodified, double precision, same compiler, with the whole scheme below them. `CUMASTRN` is compiled under another name, so that a routine of the driver can write down what goes in and out.
+- **Lean:** [Call.lean](Call.lean) repeats the formulas of `Bjerknes/Physics/ConvectionOutput.lean` and `Saturation.lean` with 200 binary digits after the point. Nothing proves that it repeats them correctly. What `CUMASTRN` returns is taken from the Fortran. Some parts are written in this file only: the state after the rates of change of the other processes, with a humidity of at least 1e-8; the level from which the humidity at saturation is computed, above which the routine hands over the humidity itself; the heat fluxes of rain and snow, and the zeros at the top; and that `CUCCDIA` changes nothing without convection or before a step with radiation, replaces what it keeps if radiation is computed in every step, and else adds to it, divided by the number of steps between.
+- **Columns:** four runs of the 40 columns of the comparison of `CUBASEN` with made-up rates of change, and time steps of 900 and 3600 s. In the first run radiation is computed in every step, and what `CUCCDIA` keeps starts with values that it must replace. The others are the steps 0, 1 and 3 with radiation in every fourth step, and what `CUCCDIA` keeps goes from one to the next. In the last two runs the pressure for the fluxes differs by up to 0.2 % from the one for the scheme, as in the model, where the pressure at the ground changes in the step.
+- **Options:** the defaults, without stochastic perturbations, tracers and lightning.
+
+In 482 layers the program raises the humidity to its least value. In 111 columns `CUCCDIA` changes what it keeps, and in 101 of these more vapour condenses than precipitation falls. In the first two runs the largest flux of vapour at the ground is 7.44e1 mm per day, where 6.89e2 mm per day of precipitation fall. In 15 columns of these runs a part of it is water that the correction against negative humidity loses, and 18 columns have convection without ice.
+
+| Routine | Quantity | Numbers | Largest error | Largest estimate | Error / estimate |
+|---|---|---|---|---|---|
+| `CUCALLN` | temperature | 9600 | 9.96e-17 | 2.23e-16 | 4.98e-1 |
+| `CUCALLN` | humidity | 9600 | 1.05e-16 | 2.35e-16 | 4.85e-1 |
+| `CUCALLN` | wind, `ZUP1` | 9600 | 6.37e-17 | 2.25e-16 | 4.88e-1 |
+| `CUCALLN` | wind, `ZVP1` | 9600 | 9.73e-17 | 2.26e-16 | 4.98e-1 |
+| `CUCALLN` | humidity at saturation | 9600 | 3.66e-15 | 2.82e-14 | 4.66e-1 |
+| `CUCALLN` | rate of change, temperature | 9600 | 1.09e-16 | 2.22e-16 | 5.00e-1 |
+| `CUCALLN` | rate of change, humidity | 9600 | 9.59e-17 | 2.22e-16 | 4.99e-1 |
+| `CUCALLN` | rate of change, wind `U` | 9600 | 9.75e-17 | 2.22e-16 | 4.90e-1 |
+| `CUCALLN` | rate of change, wind `V` | 9600 | 1.00e-16 | 2.22e-16 | 4.98e-1 |
+| `CUCALLN` | vapour flux | 9760 | 1.28e-15 | 2.85e-14 | 2.75e-1 |
+| `CUCALLN` | flux of dry static energy | 9760 | 6.39e-15 | 1.33e-13 | 1.77e-1 |
+| `CUCALLN` | heat flux of the rain | 9760 | 1.06e-16 | 2.22e-16 | 4.85e-1 |
+| `CUCALLN` | heat flux of the snow | 9760 | 9.99e-17 | 2.22e-16 | 4.95e-1 |
+| `CUCALLN` | stress, `PSTRCU` | 9760 | 6.38e-16 | 2.14e-14 | 2.14e-1 |
+| `CUCALLN` | stress, `PSTRCV` | 9760 | 9.05e-16 | 2.61e-14 | 2.35e-1 |
+| `CUCALLN` | liquid handed over | 9760 | 5.65e-16 | 8.71e-15 | 4.25e-1 |
+| `CUCALLN` | ice handed over | 9760 | 4.34e-16 | 1.02e-14 | 3.94e-1 |
+| `CUCCDIA` | precipitation | 160 | 2.28e-16 | 2.71e-15 | 2.45e-1 |
+
+Errors and estimates are divided by the largest value in the column. The top and the base that `CUCCDIA` keeps must agree exactly. In each column of the first two runs the program also checks the flux of vapour at the ground against `vapourFlux_ground`, up to 1e-15 kg per m² and s, and in the columns with convection without ice the sum of both fluxes against `energyFlux_ground`, with the latent heat of the water that the correction loses.
+
+Of 40 deliberate errors in the program for the comparison it finds 38. The other two change nothing in these columns: a limit of 1 instead of 1/2 for the saturation, which never acts, and no zeros set at the top, where the fluxes are zero anyway.
+
+**What it does not show.** The columns are not states of the atmosphere, and how large the flux of vapour at the ground is in the model is not known from them. The branch without the cloud scheme, which calls `CUSTRAT`, was not run. Of what `CUCALLN` hands over to `CUMASTRN` only the temperature, humidity, wind and humidity at saturation are compared. The upper limit of the saturation never acts. Radiation in every step and in every fourth step was tried, nothing else. `CUCALLN` declares what `CUCCDIA` keeps as `INTENT(OUT)`, so by the Fortran standard the old values are lost; with this compiler they stay.
