@@ -112,9 +112,8 @@ def compareFile (rows : IO.Ref (Array Row)) (path : System.FilePath) : IO Unit :
       test s!"wind in the updraughts, {text}" name w 1e-8
   IO.println s!"{kinds[0]!} columns are stable at the ground, {kinds[1]!} have no cloud, {kinds[2]!} a sheet of \
     stratocumulus and {kinds[3]!} cumulus.\n\n{carrying} columns have updraughts here. In {limited} the limit acts, \
-    and in {lowest} already at the lowest level. In {capped} columns the top is higher than the program allows. In {thin} \
-    the cloud has one level only. \
-    In {thick} the inversion is strong enough for stratocumulus \
+    and in {lowest} already at the lowest level. In {capped} columns the top is higher than the program allows. \
+    In {thin} the cloud has one level only. In {thick} the inversion is strong enough for stratocumulus \
     and the cloud too thick.\n"
   for (mixing, text) in [(1, "with the mixing of VDFEXCU"), (0, "without mixing")] do
     let w ← d.values path "water" mixing 0 6
